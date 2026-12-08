@@ -177,6 +177,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   /// 新 location 重建本页，回声经 [_syncFromRoute] 的一致性检查跳过。
   void _replaceRouteLocation() {
     if (!mounted) return;
+    // 顶层页面保活时，用户切到其他分支后迟到的加载结果不得改写当前路由。
+    final currentPath = GoRouter.maybeOf(context)?.state.uri.path;
+    if (currentPath != null && currentPath != AppDestination.history.path) {
+      return;
+    }
     final state = ref.read(historyPaginationProvider);
     final uri = Uri(
       path: AppDestination.history.path,
@@ -229,7 +234,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 await ref
                     .read(chatSessionsProvider.notifier)
                     .createConversation();
-                if (context.mounted) context.push(AppDestination.chat.path);
+                if (context.mounted) {
+                  AppShellHost.openChat(
+                    context,
+                    returnDestination: AppDestination.history,
+                  );
+                }
               },
               onEnterSelection: () =>
                   setState(() => _selectionRequested = true),
@@ -345,12 +355,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     }
 
     ref.read(chatSessionsProvider.notifier).selectConversation(conversation.id);
-    // push 打开会话：pop 后历史页连同 location 与滚动一起恢复。
-    context.push(
-      Uri(
+    // 常驻保活壳内切回唯一对话分支并记录返回目标；独立路由回退为 push。
+    AppShellHost.openChat(
+      context,
+      location: Uri(
         path: AppDestination.chat.path,
         queryParameters: {AppRouteParameter.conversationId: conversation.id},
       ).toString(),
+      returnDestination: AppDestination.history,
     );
   }
 

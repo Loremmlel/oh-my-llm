@@ -145,7 +145,8 @@ class _FavoriteDetailScreenState extends ConsumerState<FavoriteDetailScreen> {
   }
 
   void _openCollection(String collectionId) {
-    context.pushNamed(
+    // 详情页挂在根导航上，跳回壳层内的收藏夹列表应走 goNamed 避免重复压栈壳层。
+    context.goNamed(
       AppRouteName.favoriteCollectionItems,
       pathParameters: {AppRouteParameter.collectionId: collectionId},
     );

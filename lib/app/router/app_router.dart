@@ -27,7 +27,7 @@ import 'app_material_route.dart';
 
 /// 应用顶层路由配置。
 ///
-/// 顶层导航目的地通过 [ShellRoute] 共用常驻壳层（侧栏/底栏保持静止，仅内容区过渡）；
+/// 顶层导航目的地通过 [StatefulShellRoute] 共用常驻壳层并保活各分支页面状态与滚动位置；
 /// 全屏编辑页、详情页与媒体预览经根导航压栈，保留平台原生转场与预测性返回手势。
 /// 收藏浏览为三级结构：总览网格 -> 收藏夹内容 -> 收藏详情，详情经 pushNamed 进入、
 /// pop 回到上一级。初始落地页为聊天页。
@@ -51,18 +51,28 @@ GoRouter createAppRouter({
   required VideoPlayerPlatformBindingsFactory videoPlayerBindingsFactory,
 }) {
   final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'app-root');
-  final shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'app-shell');
+  final branchNavigatorKeys = {
+    for (final destination in AppDestination.values)
+      destination: GlobalKey<NavigatorState>(
+        debugLabel: 'app-shell-${destination.name}',
+      ),
+  };
 
-  Widget? resolveShellAuxiliary(GoRouterState state) {
+  AppDestination? resolveActiveAuxiliary(GoRouterState state) {
     final path = state.uri.path;
     if (path == AppDestination.chat.path) {
-      return const ChatWorkspaceSidebar();
+      return AppDestination.chat;
     }
     if (path == AppDestination.agent.path) {
-      return const AgentNavigationDrawer();
+      return AppDestination.agent;
     }
     return null;
   }
+
+  final auxiliaryBuilders = <AppDestination, WidgetBuilder>{
+    AppDestination.chat: (_) => const ChatWorkspaceSidebar(),
+    AppDestination.agent: (_) => const AgentNavigationDrawer(),
+  };
 
   return GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -74,187 +84,232 @@ GoRouter createAppRouter({
         builder: (context, state) =>
             ChatImagePreviewPage(imageId: state.pathParameters['imageId']!),
       ),
-      ShellRoute(
-        navigatorKey: shellNavigatorKey,
-        builder: (context, state, child) => AppShellHost(
-          currentDestination: AppDestination.fromPath(state.uri.path),
-          auxiliary: resolveShellAuxiliary(state),
-          child: child,
-        ),
-        routes: [
-          appShellDestinationRoute(
-            path: AppDestination.chat.path,
-            name: AppDestination.chat.name,
-            builder: (context, state) => ChatScreen(
-              initialConversationId:
-                  state.pathParameters[AppRouteParameter.conversationId] ??
-                  state.uri.queryParameters[AppRouteParameter.conversationId],
+      StatefulShellRoute(
+        navigatorContainerBuilder: (context, navigationShell, children) =>
+            AppStatefulBranchContainer(
+              currentIndex: navigationShell.currentIndex,
+              children: children,
             ),
+        builder: (context, state, navigationShell) {
+          final currentDestination =
+              AppDestination.values[navigationShell.currentIndex];
+          return AppShellHost(
+            currentDestination: currentDestination,
+            activeAuxiliaryDestination: resolveActiveAuxiliary(state),
+            auxiliaryBuilders: auxiliaryBuilders,
+            onDestinationSelected: (destination) =>
+                navigationShell.goBranch(destination.index),
+            child: navigationShell,
+          );
+        },
+        branches: [
+          StatefulShellBranch(
+            navigatorKey: branchNavigatorKeys[AppDestination.chat],
             routes: [
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path:
-                    'conversations/:${AppRouteParameter.conversationId}/messages/:${AppRouteParameter.messageId}/edit',
-                name: AppRouteName.chatAssistantMessageEditor,
-                builder: (_, state) {
-                  final conversationId =
-                      state.pathParameters[AppRouteParameter.conversationId]!;
-                  final messageId =
-                      state.pathParameters[AppRouteParameter.messageId]!;
-                  return ChatAssistantMessageEditorScreen(
-                    key: ValueKey((conversationId, messageId)),
-                    conversationId: conversationId,
-                    messageId: messageId,
-                  );
-                },
-              ),
-            ],
-          ),
-          appShellDestinationRoute(
-            path: AppDestination.history.path,
-            name: AppDestination.history.name,
-            // 只消费 query 中的可序列化浏览窗口参数；校验与夹取在 controller。
-            builder: (context, state) => HistoryScreen(
-              routeQuery: HistoryBrowseRouteQuery.fromQueryParameters(
-                state.uri.queryParameters,
-              ),
-            ),
-          ),
-          appShellDestinationRoute(
-            path: AppDestination.settings.path,
-            name: AppDestination.settings.name,
-            builder: (context, state) => const SettingsScreen(),
-            routes: [
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'presets/new',
-                builder: (context, state) => const PresetEditorScreen(),
-              ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'presets/:presetId',
-                builder: (context, state) => PresetEditorScreen(
-                  presetId: state.pathParameters['presetId'],
+              appShellDestinationRoute(
+                path: AppDestination.chat.path,
+                name: AppDestination.chat.name,
+                builder: (context, state) => ChatScreen(
+                  initialConversationId:
+                      state.pathParameters[AppRouteParameter.conversationId] ??
+                      state.uri.queryParameters[AppRouteParameter
+                          .conversationId],
                 ),
-              ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'worldbooks/new',
-                builder: (_, _) => const WorldBookEditorScreen(),
-              ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'worldbooks/:worldBookId',
-                builder: (_, state) => WorldBookEditorScreen(
-                  worldBookId: state.pathParameters['worldBookId'],
-                ),
-              ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'memory-prompts/new',
-                builder: (_, _) => const MemoryPromptEditorScreen(),
-              ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'memory-prompts/:promptId',
-                builder: (_, state) => MemoryPromptEditorScreen(
-                  promptId: state.pathParameters['promptId'],
-                ),
-              ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'template-prompts/new',
-                builder: (_, _) => const TemplatePromptEditorScreen(),
-              ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'template-prompts/:promptId',
-                builder: (_, state) => TemplatePromptEditorScreen(
-                  promptId: state.pathParameters['promptId'],
-                ),
-              ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'fixed-sequences/new',
-                builder: (_, _) => const FixedPromptSequenceEditorScreen(),
-              ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'fixed-sequences/:sequenceId',
-                builder: (_, state) => FixedPromptSequenceEditorScreen(
-                  sequenceId: state.pathParameters['sequenceId'],
-                ),
-              ),
-            ],
-          ),
-          appShellDestinationRoute(
-            path: AppDestination.agent.path,
-            name: AppDestination.agent.name,
-            builder: (context, state) => const AgentScreen(),
-            routes: [
-              appMaterialRoute(
-                path: 'workspaces/:workspaceId/runs/:runId',
-                name: 'agentRun',
-                builder: (context, state) => AgentRunScreen(
-                  workspaceId: state.pathParameters['workspaceId']!,
-                  runId: state.pathParameters['runId']!,
-                ),
-              ),
-            ],
-          ),
-          appShellDestinationRoute(
-            path: AppDestination.favorites.path,
-            name: AppDestination.favorites.name,
-            builder: (context, state) => const FavoriteCollectionsScreen(),
-            routes: [
-              appMaterialRoute(
-                path: 'collections/:${AppRouteParameter.collectionId}',
-                name: AppRouteName.favoriteCollectionItems,
-                builder: (context, state) => FavoriteCollectionItemsScreen(
-                  routeCollectionId:
-                      state.pathParameters[AppRouteParameter.collectionId],
-                  routePage: int.tryParse(
-                    state.uri.queryParameters[AppRouteParameter.page] ?? '',
+                routes: [
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path:
+                        'conversations/:${AppRouteParameter.conversationId}/messages/:${AppRouteParameter.messageId}/edit',
+                    name: AppRouteName.chatAssistantMessageEditor,
+                    builder: (_, state) {
+                      final conversationId = state
+                          .pathParameters[AppRouteParameter.conversationId]!;
+                      final messageId =
+                          state.pathParameters[AppRouteParameter.messageId]!;
+                      return ChatAssistantMessageEditorScreen(
+                        key: ValueKey((conversationId, messageId)),
+                        conversationId: conversationId,
+                        messageId: messageId,
+                      );
+                    },
                   ),
-                  routePageSize: int.tryParse(
-                    state.uri.queryParameters[AppRouteParameter.pageSize] ?? '',
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: branchNavigatorKeys[AppDestination.history],
+            routes: [
+              appShellDestinationRoute(
+                path: AppDestination.history.path,
+                name: AppDestination.history.name,
+                // 只消费 query 中的可序列化浏览窗口参数；校验与夹取在 controller。
+                builder: (context, state) => HistoryScreen(
+                  routeQuery: HistoryBrowseRouteQuery.fromQueryParameters(
+                    state.uri.queryParameters,
                   ),
                 ),
               ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'items/:${AppRouteParameter.favoriteId}',
-                name: AppRouteName.favoriteItemDetail,
-                builder: (context, state) => FavoriteDetailScreen(
-                  favoriteId:
-                      state.pathParameters[AppRouteParameter.favoriteId],
-                ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: branchNavigatorKeys[AppDestination.agent],
+            routes: [
+              appShellDestinationRoute(
+                path: AppDestination.agent.path,
+                name: AppDestination.agent.name,
+                builder: (context, state) => const AgentScreen(),
+                routes: [
+                  appMaterialRoute(
+                    path: 'workspaces/:workspaceId/runs/:runId',
+                    name: 'agentRun',
+                    builder: (context, state) => AgentRunScreen(
+                      workspaceId: state.pathParameters['workspaceId']!,
+                      runId: state.pathParameters['runId']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          appShellDestinationRoute(
-            path: AppDestination.sync.path,
-            name: AppDestination.sync.name,
-            builder: (context, state) => const SyncWorkspaceScreen(),
+          StatefulShellBranch(
+            navigatorKey: branchNavigatorKeys[AppDestination.favorites],
             routes: [
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'media/image',
-                name: AppRouteName.mediaImage,
-                builder: (context, state) => MediaImageRoutePage(
-                  relativePath:
-                      state.uri.queryParameters[AppRouteParameter.mediaPath],
-                ),
+              appShellDestinationRoute(
+                path: AppDestination.favorites.path,
+                name: AppDestination.favorites.name,
+                builder: (context, state) => const FavoriteCollectionsScreen(),
+                routes: [
+                  appMaterialRoute(
+                    path: 'collections/:${AppRouteParameter.collectionId}',
+                    name: AppRouteName.favoriteCollectionItems,
+                    builder: (context, state) => FavoriteCollectionItemsScreen(
+                      routeCollectionId:
+                          state.pathParameters[AppRouteParameter.collectionId],
+                      routePage: int.tryParse(
+                        state.uri.queryParameters[AppRouteParameter.page] ?? '',
+                      ),
+                      routePageSize: int.tryParse(
+                        state.uri.queryParameters[AppRouteParameter.pageSize] ??
+                            '',
+                      ),
+                    ),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'items/:${AppRouteParameter.favoriteId}',
+                    name: AppRouteName.favoriteItemDetail,
+                    builder: (context, state) => FavoriteDetailScreen(
+                      favoriteId:
+                          state.pathParameters[AppRouteParameter.favoriteId],
+                    ),
+                  ),
+                ],
               ),
-              appMaterialRoute(
-                parentNavigatorKey: rootNavigatorKey,
-                path: 'media/video',
-                name: AppRouteName.mediaVideo,
-                builder: (context, state) => MediaVideoRoutePage(
-                  relativePath:
-                      state.uri.queryParameters[AppRouteParameter.mediaPath],
-                  bindingsFactory: videoPlayerBindingsFactory,
-                ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: branchNavigatorKeys[AppDestination.settings],
+            routes: [
+              appShellDestinationRoute(
+                path: AppDestination.settings.path,
+                name: AppDestination.settings.name,
+                builder: (context, state) => const SettingsScreen(),
+                routes: [
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'presets/new',
+                    builder: (context, state) => const PresetEditorScreen(),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'presets/:presetId',
+                    builder: (context, state) => PresetEditorScreen(
+                      presetId: state.pathParameters['presetId'],
+                    ),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'worldbooks/new',
+                    builder: (_, _) => const WorldBookEditorScreen(),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'worldbooks/:worldBookId',
+                    builder: (_, state) => WorldBookEditorScreen(
+                      worldBookId: state.pathParameters['worldBookId'],
+                    ),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'memory-prompts/new',
+                    builder: (_, _) => const MemoryPromptEditorScreen(),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'memory-prompts/:promptId',
+                    builder: (_, state) => MemoryPromptEditorScreen(
+                      promptId: state.pathParameters['promptId'],
+                    ),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'template-prompts/new',
+                    builder: (_, _) => const TemplatePromptEditorScreen(),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'template-prompts/:promptId',
+                    builder: (_, state) => TemplatePromptEditorScreen(
+                      promptId: state.pathParameters['promptId'],
+                    ),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'fixed-sequences/new',
+                    builder: (_, _) => const FixedPromptSequenceEditorScreen(),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'fixed-sequences/:sequenceId',
+                    builder: (_, state) => FixedPromptSequenceEditorScreen(
+                      sequenceId: state.pathParameters['sequenceId'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: branchNavigatorKeys[AppDestination.sync],
+            routes: [
+              appShellDestinationRoute(
+                path: AppDestination.sync.path,
+                name: AppDestination.sync.name,
+                builder: (context, state) => const SyncWorkspaceScreen(),
+                routes: [
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'media/image',
+                    name: AppRouteName.mediaImage,
+                    builder: (context, state) => MediaImageRoutePage(
+                      relativePath: state
+                          .uri
+                          .queryParameters[AppRouteParameter.mediaPath],
+                    ),
+                  ),
+                  appMaterialRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: 'media/video',
+                    name: AppRouteName.mediaVideo,
+                    builder: (context, state) => MediaVideoRoutePage(
+                      relativePath: state
+                          .uri
+                          .queryParameters[AppRouteParameter.mediaPath],
+                      bindingsFactory: videoPlayerBindingsFactory,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

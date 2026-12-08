@@ -118,6 +118,14 @@ class _FavoriteCollectionItemsScreenState
     _scheduledRouteLocation = location;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _scheduledRouteLocation != location) return;
+      final currentPath = GoRouter.maybeOf(context)?.state.uri.path;
+      if (currentPath != null &&
+          !currentPath.startsWith(
+            '${AppDestination.favorites.path}/collections/',
+          )) {
+        _scheduledRouteLocation = null;
+        return;
+      }
       context.replace(location);
     });
   }
@@ -141,6 +149,13 @@ class _FavoriteCollectionItemsScreenState
     required int pageSize,
   }) {
     if (!mounted) return;
+    final currentPath = GoRouter.maybeOf(context)?.state.uri.path;
+    if (currentPath != null &&
+        !currentPath.startsWith(
+          '${AppDestination.favorites.path}/collections/',
+        )) {
+      return;
+    }
     context.replace(
       _routeLocation(
         collectionId: collectionId,
