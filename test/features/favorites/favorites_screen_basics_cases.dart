@@ -42,7 +42,7 @@ void registerFavoritesScreenBasicsTests() {
     // 新卡片出现在总览中，且没有自动打开空收藏夹。
     expect(find.text('旅行计划'), findsOneWidget);
     expect(
-      router.routerDelegate.currentConfiguration.matches.last.matchedLocation,
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
       '/favorites',
     );
 
@@ -51,7 +51,7 @@ void registerFavoritesScreenBasicsTests() {
     await tester.pumpAndSettle();
 
     expect(
-      router.routerDelegate.currentConfiguration.matches.last.matchedLocation,
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
       startsWith('/favorites/collections/'),
     );
     expect(

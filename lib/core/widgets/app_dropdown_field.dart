@@ -42,6 +42,10 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
 
   @override
   void dispose() {
+    // 下拉控件随选中键重建卸载时，不把焦点回弹给先前聚焦的长正文框。
+    if (_focus.hasFocus) {
+      _focus.unfocus(disposition: UnfocusDisposition.scope);
+    }
     _focus.dispose();
     super.dispose();
   }

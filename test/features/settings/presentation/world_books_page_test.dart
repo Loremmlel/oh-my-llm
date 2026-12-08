@@ -149,4 +149,94 @@ void main() {
     expect(find.text('编辑'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('移动端进入世界书编辑页与切换长正文条目时不误聚焦也不强制跳底', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final longContent1 = List.generate(
+      80,
+      (i) => '条目一第 $i 行设定正文内容。',
+    ).join('\n');
+    final longContent2 = List.generate(
+      80,
+      (i) => '条目二第 $i 行设定正文内容。',
+    ).join('\n');
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push('/edit'),
+              child: const Text('打开世界书'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/edit',
+          builder: (_, _) => WorldBookEditor(
+            initialValue: TestFixtures.worldBook(
+              entries: [
+                WorldBookEntry(id: 'e1', title: '条目一', content: longContent1),
+                WorldBookEntry(id: 'e2', title: '条目二', content: longContent2),
+              ],
+            ),
+            onSubmit: (_) async {},
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await pumpTestApp(
+      tester,
+      router: router,
+      preferences: await SharedPreferences.getInstance(),
+      viewportSize: const Size(390, 760),
+    );
+
+    await tester.tap(find.text('打开世界书'));
+    await tester.pumpAndSettle();
+
+    final scrollView = find.byKey(
+      const ValueKey('settings-form-dialog-outer-scroll-view'),
+    );
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(of: scrollView, matching: find.byType(Scrollable)).first,
+    );
+    final contentField = find.widgetWithText(AppTextField, '正文');
+    final contentEditable = find.descendant(
+      of: contentField,
+      matching: find.byType(EditableText),
+    );
+    final contentState = tester.state<EditableTextState>(contentEditable);
+
+    expect(contentState.widget.focusNode.hasFocus, isFalse);
+    expect(scrollable.position.pixels, 0);
+
+    // 点击随内容增高的正文静态标签，不抢焦点也不滚动。
+    await tester.tap(find.text('正文'));
+    await tester.pumpAndSettle();
+    expect(contentState.widget.focusNode.hasFocus, isFalse);
+    expect(scrollable.position.pixels, 0);
+
+    // 非点击聚焦到多行正文时，无效选区应落到开头而不是跳到文末。
+    contentState.widget.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    expect(contentState.widget.focusNode.hasFocus, isTrue);
+    expect(contentState.widget.controller.selection.baseOffset, 0);
+
+    // 滚动后通过紧凑下拉框切换条目：不应把焦点回弹到正文，且滚动位置回到顶部。
+    scrollable.position.jumpTo(400);
+    await tester.pump();
+    scrollable.position.jumpTo(0);
+    await tester.pump();
+    await tester.tap(find.text('1. 条目一'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2. 条目二').last);
+    await tester.pumpAndSettle();
+
+    expect(contentState.widget.focusNode.hasFocus, isFalse);
+    expect(scrollable.position.pixels, 0);
+    expect(find.textContaining('条目二第 0 行'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_identity.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
@@ -9,10 +10,87 @@ import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
 
 import '../navigation/app_destination.dart';
 
+/// 外层常驻壳通过 InheritedWidget 向下传递壳层布局状态，避免页面重复渲染侧栏/底栏。
+class _AppShellHostScope extends InheritedWidget {
+  const _AppShellHostScope({
+    required this.shellWidth,
+    required this.isCompact,
+    required this.spacious,
+    required super.child,
+  });
+
+  final double shellWidth;
+  final bool isCompact;
+  final bool spacious;
+
+  static _AppShellHostScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_AppShellHostScope>();
+
+  @override
+  bool updateShouldNotify(_AppShellHostScope oldWidget) =>
+      shellWidth != oldWidget.shellWidth ||
+      isCompact != oldWidget.isCompact ||
+      spacious != oldWidget.spacious;
+}
+
+/// 顶层路由共享的常驻导航壳层。
+///
+/// 负责固定桌面侧栏与移动端底部导航栏，使顶层目的地切换时导航栏保持静止，
+/// 并独立驱动选中高亮与宽屏辅助面板的平滑过渡，只让右侧/上方内容区执行转场。
+class AppShellHost extends StatelessWidget {
+  const AppShellHost({
+    required this.currentDestination,
+    required this.child,
+    this.auxiliary,
+    super.key,
+  });
+
+  final AppDestination currentDestination;
+  final Widget child;
+  final Widget? auxiliary;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = AppBreakpoints.useCompactShell(constraints.maxWidth);
+        final spacious =
+            constraints.maxWidth >= AppBreakpoints.workspaceSidebarWidth &&
+            constraints.maxHeight >= AppBreakpoints.workspaceSidebarHeight;
+        final scopedChild = _AppShellHostScope(
+          shellWidth: constraints.maxWidth,
+          isCompact: isCompact,
+          spacious: spacious,
+          child: child,
+        );
+
+        return Scaffold(
+          bottomNavigationBar: isCompact
+              ? _CompactNavigationBar(currentDestination: currentDestination)
+              : null,
+          body: Row(
+            children: [
+              if (!isCompact) ...[
+                _DesktopNavigationRail(
+                  currentDestination: currentDestination,
+                  spacious: spacious,
+                  auxiliary: spacious ? auxiliary : null,
+                ),
+                const VerticalDivider(width: 1),
+              ],
+              Expanded(child: scopedChild),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// 应用顶层页面共用的脚手架。
 ///
-/// 它负责在桌面侧边栏布局和紧凑底部导航布局之间切换，让业务页面只需
-/// 关注页面内容和可选动作。
+/// 在 [AppShellHost] 内仅渲染页面级顶栏、局部抽屉与返回拦截，把常驻侧栏与底栏
+/// 交给外层壳持有；脱离外层壳独立挂载（如组件测试）时自动回退为自包含完整布局。
 class AppShellScaffold extends StatelessWidget {
   const AppShellScaffold({
     required this.currentDestination,
@@ -86,29 +164,31 @@ class AppShellScaffold extends StatelessWidget {
 
   /// 构建自适应页面脚手架，并把路由切换交给 GoRouter。
   Widget _buildShellLayout(BuildContext context) {
+    final host = _AppShellHostScope.maybeOf(context);
+    if (host != null) {
+      return _buildHostedPage(
+        shellWidth: host.shellWidth,
+        isCompact: host.isCompact,
+        spacious: host.spacious,
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = AppBreakpoints.useCompactShell(constraints.maxWidth);
         final spacious =
             constraints.maxWidth >= AppBreakpoints.workspaceSidebarWidth &&
             constraints.maxHeight >= AppBreakpoints.workspaceSidebarHeight;
-        final hasWorkspaceSidebar =
-            currentDestination == AppDestination.chat ||
-            currentDestination == AppDestination.agent;
-        final showEndDrawer =
-            endDrawer != null &&
-            (isCompact ||
-                (endDrawerOnWide && (!hasWorkspaceSidebar || !spacious)));
-
-        final appBar = AppBar(
-          title: Text(title),
-          actions: [
-            ...?actions,
-            // 响应式动作跟随壳层断点切换紧凑/宽侧分支，排在固定动作之后。
-            ...?adaptiveActions?.resolve(constraints.maxWidth),
-            if (showEndDrawer) _buildDrawerButton(),
-          ],
+        final hasWorkspaceSidebar = _hasWorkspaceSidebar;
+        final showEndDrawer = _shouldShowEndDrawer(
+          isCompact: isCompact,
+          spacious: spacious,
         );
+        final appBar = _buildAppBar(
+          shellWidth: constraints.maxWidth,
+          showEndDrawer: showEndDrawer,
+        );
+
         return Scaffold(
           appBar: spacious ? null : appBar,
           endDrawer: showEndDrawer ? endDrawer : null,
@@ -117,35 +197,7 @@ class AppShellScaffold extends StatelessWidget {
           // barrier 点击或系统返回关闭。
           endDrawerEnableOpenDragGesture: false,
           bottomNavigationBar: isCompact
-              ? DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                      ),
-                    ),
-                  ),
-                  child: NavigationBar(
-                    height: 60,
-                    selectedIndex: currentDestination.index,
-                    onDestinationSelected: (index) {
-                      final destination = AppDestination.values[index];
-                      if (destination == currentDestination) {
-                        return;
-                      }
-
-                      context.go(destination.path);
-                    },
-                    destinations: [
-                      for (final destination in AppDestination.values)
-                        NavigationDestination(
-                          icon: Icon(destination.icon),
-                          selectedIcon: Icon(destination.selectedIcon),
-                          label: destination.label,
-                        ),
-                    ],
-                  ),
-                )
+              ? _CompactNavigationBar(currentDestination: currentDestination)
               : null,
           body: Row(
             children: [
@@ -173,6 +225,90 @@ class AppShellScaffold extends StatelessWidget {
       },
     );
   }
+
+  bool get _hasWorkspaceSidebar =>
+      currentDestination == AppDestination.chat ||
+      currentDestination == AppDestination.agent;
+
+  bool _shouldShowEndDrawer({
+    required bool isCompact,
+    required bool spacious,
+  }) =>
+      endDrawer != null &&
+      (isCompact || (endDrawerOnWide && (!_hasWorkspaceSidebar || !spacious)));
+
+  AppBar _buildAppBar({
+    required double shellWidth,
+    required bool showEndDrawer,
+  }) => AppBar(
+    title: Text(title),
+    actions: [
+      ...?actions,
+      // 响应式动作跟随壳层断点切换紧凑/宽侧分支，排在固定动作之后。
+      ...?adaptiveActions?.resolve(shellWidth),
+      if (showEndDrawer) _buildDrawerButton(),
+    ],
+  );
+
+  /// 在 [AppShellHost] 内仅构建内容页自身的顶栏、浮动抽屉与正文。
+  Widget _buildHostedPage({
+    required double shellWidth,
+    required bool isCompact,
+    required bool spacious,
+  }) {
+    final showEndDrawer = _shouldShowEndDrawer(
+      isCompact: isCompact,
+      spacious: spacious,
+    );
+    final appBar = _buildAppBar(
+      shellWidth: shellWidth,
+      showEndDrawer: showEndDrawer,
+    );
+    return Scaffold(
+      appBar: appBar,
+      endDrawer: showEndDrawer ? endDrawer : null,
+      endDrawerEnableOpenDragGesture: false,
+      body: body,
+    );
+  }
+}
+
+/// 紧凑窗口使用的底部导航栏，在常驻壳内保持静止并播放原生选中指示器动画。
+class _CompactNavigationBar extends StatelessWidget {
+  const _CompactNavigationBar({required this.currentDestination});
+
+  final AppDestination currentDestination;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+      ),
+      child: NavigationBar(
+        height: 60,
+        selectedIndex: currentDestination.index,
+        onDestinationSelected: (index) {
+          final destination = AppDestination.values[index];
+          if (destination == currentDestination) {
+            return;
+          }
+
+          context.go(destination.path);
+        },
+        destinations: [
+          for (final destination in AppDestination.values)
+            NavigationDestination(
+              icon: Icon(destination.icon),
+              selectedIcon: Icon(destination.selectedIcon),
+              label: destination.label,
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 构建打开 endDrawer 的按钮；仅在当前布局提供抽屉时使用。
@@ -190,16 +326,16 @@ Widget _buildDrawerButton() {
   );
 }
 
-/// 供 [AppShellScaffold] 在桌面端使用的导航栏。
+/// 供 [AppShellHost] 与独立 [AppShellScaffold] 在桌面端使用的导航栏。
 class _DesktopNavigationRail extends StatelessWidget {
   const _DesktopNavigationRail({
     required this.currentDestination,
     required this.spacious,
     this.auxiliary,
   });
+
   final Widget? auxiliary;
   final bool spacious;
-
   final AppDestination currentDestination;
 
   /// 构建侧边导航栏，并在入口变化时跳转到对应页面。
@@ -261,10 +397,19 @@ class _DesktopNavigationRail extends StatelessWidget {
                 ),
               ),
             if (spacious)
-              if (auxiliary != null)
-                Expanded(child: auxiliary!)
-              else
-                const Spacer(),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: AppAnimations.panelTransition,
+                  switchInCurve: AppAnimations.standardCurve,
+                  switchOutCurve: Curves.easeInCubic,
+                  child: auxiliary != null
+                      ? KeyedSubtree(
+                          key: ValueKey(currentDestination),
+                          child: auxiliary!,
+                        )
+                      : const SizedBox.shrink(key: ValueKey('empty-auxiliary')),
+                ),
+              ),
             for (final destination in const [
               AppDestination.settings,
               AppDestination.sync,
@@ -277,29 +422,61 @@ class _DesktopNavigationRail extends StatelessWidget {
   }
 
   Widget _navigationItem(BuildContext context, AppDestination destination) {
-    final item = ListTile(
-      dense: true,
-      minTileHeight: 48,
-      contentPadding: spacious ? null : EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
+    final theme = Theme.of(context);
+    final selected = destination == currentDestination;
+    final iconWidget = AnimatedSwitcher(
+      duration: AppAnimations.quickTransition,
+      switchInCurve: AppAnimations.standardCurve,
+      switchOutCurve: Curves.easeInCubic,
+      child: Icon(
+        selected ? destination.selectedIcon : destination.icon,
+        key: ValueKey(selected),
+        size: 22,
+        color: selected
+            ? theme.colorScheme.onSurface
+            : theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+
+    final item = AnimatedContainer(
+      duration: AppAnimations.quickTransition,
+      curve: AppAnimations.standardCurve,
+      decoration: BoxDecoration(
+        color: selected ? theme.uiColors.selection : Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
-      selected: destination == currentDestination,
-      selectedTileColor: Theme.of(context).uiColors.selection,
-      leading: spacious ? Icon(destination.icon, size: 22) : null,
-      title: spacious
-          ? Text(
-              destination.label,
-              style: TextStyle(
-                fontWeight: destination == currentDestination
-                    ? FontWeight.w600
-                    : FontWeight.w400,
-              ),
-            )
-          : Icon(destination.icon, size: 22),
-      onTap: () {
-        if (destination != currentDestination) context.go(destination.path);
-      },
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          dense: true,
+          minTileHeight: 48,
+          contentPadding: spacious ? null : EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+          ),
+          selected: selected,
+          selectedTileColor: Colors.transparent,
+          leading: spacious ? iconWidget : null,
+          title: spacious
+              ? AnimatedDefaultTextStyle(
+                  duration: AppAnimations.quickTransition,
+                  curve: AppAnimations.standardCurve,
+                  style: (theme.textTheme.bodyMedium ?? const TextStyle())
+                      .copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
+                  child: Text(destination.label),
+                )
+              : iconWidget,
+          onTap: () {
+            if (!selected) context.go(destination.path);
+          },
+        ),
+      ),
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),

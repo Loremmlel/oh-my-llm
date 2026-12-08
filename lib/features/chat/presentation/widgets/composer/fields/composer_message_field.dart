@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 
 class ComposerMessageField extends StatelessWidget {
@@ -33,22 +34,27 @@ class ComposerMessageField extends StatelessWidget {
             const SingleActivator(LogicalKeyboardKey.enter, meta: true): () =>
                 onSendPressed?.call(),
           },
-          child: TextField(
-            key: const ValueKey('chat-message-composer'), // test-key
-            controller: messageController,
-            focusNode: messageFocusNode,
-            minLines: 2,
-            maxLines: isFocused ? 5 : 2,
-            textInputAction: TextInputAction.newline,
-            decoration: InputDecoration(
-              hintText: selectedTemplatePrompt == null
-                  ? '写下你的问题或想法…'
-                  : '输入模板正文…',
-              contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
+          child: AnimatedSize(
+            duration: AppAnimations.quickTransition,
+            curve: AppAnimations.standardCurve,
+            alignment: Alignment.bottomCenter,
+            child: TextField(
+              key: const ValueKey('chat-message-composer'), // test-key
+              controller: messageController,
+              focusNode: messageFocusNode,
+              minLines: 2,
+              maxLines: isFocused ? 5 : 2,
+              textInputAction: TextInputAction.newline,
+              decoration: InputDecoration(
+                hintText: selectedTemplatePrompt == null
+                    ? '写下你的问题或想法…'
+                    : '输入模板正文…',
+                contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
             ),
           ),
         );

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/date_formatting.dart';
@@ -89,81 +90,98 @@ class HistoryConversationTile extends StatelessWidget {
       selected: selected,
       container: true,
       label: conversation.resolvedTitle,
-      child: Material(
-        color: selected ? theme.uiColors.selection : Colors.transparent,
-        shape: Border(
-          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+      child: AnimatedContainer(
+        duration: AppAnimations.quickTransition,
+        curve: AppAnimations.standardCurve,
+        decoration: BoxDecoration(
+          color: selected ? theme.uiColors.selection : Colors.transparent,
+          border: Border(
+            bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
         ),
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          onSecondaryTapUp: (details) =>
-              _showContextMenu(context, details.globalPosition),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.md,
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final wide =
-                    constraints.maxWidth /
-                        MediaQuery.textScalerOf(context).scale(1) >=
-                    AppBreakpoints.contentMasterDetail;
-                final date = Text(
-                  formatDateTime(conversation.updatedAt.toLocal()),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                );
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (selectionMode) ...[
-                      Checkbox(
-                        value: selected,
-                        onChanged: (_) => onSelectRequested(),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            onSecondaryTapUp: (details) =>
+                _showContextMenu(context, details.globalPosition),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.md,
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide =
+                      constraints.maxWidth /
+                          MediaQuery.textScalerOf(context).scale(1) >=
+                      AppBreakpoints.contentMasterDetail;
+                  final date = Text(
+                    formatDateTime(conversation.updatedAt.toLocal()),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  );
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AnimatedSize(
+                        duration: AppAnimations.quickTransition,
+                        curve: AppAnimations.standardCurve,
+                        alignment: Alignment.centerLeft,
+                        child: selectionMode
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Checkbox(
+                                    value: selected,
+                                    onChanged: (_) => onSelectRequested(),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                              )
+                            : const SizedBox.shrink(),
                       ),
-                      const SizedBox(width: 8),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            conversation.resolvedTitle,
-                            style: theme.textTheme.titleMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (!conversation.hasCustomTitle) ...[
-                            const SizedBox(height: AppSpacing.xxs),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              conversation.previewText,
-                              style: theme.textTheme.bodyMedium,
+                              conversation.resolvedTitle,
+                              style: theme.textTheme.titleMedium,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
+                            if (!conversation.hasCustomTitle) ...[
+                              const SizedBox(height: AppSpacing.xxs),
+                              Text(
+                                conversation.previewText,
+                                style: theme.textTheme.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                            if (!wide) ...[
+                              const SizedBox(height: AppSpacing.xxs),
+                              date,
+                            ],
                           ],
-                          if (!wide) ...[
-                            const SizedBox(height: AppSpacing.xxs),
-                            date,
-                          ],
-                        ],
+                        ),
                       ),
-                    ),
-                    if (wide) ...[const SizedBox(width: AppSpacing.lg), date],
-                    const SizedBox(width: AppSpacing.sm),
-                    PopupMenuButton<String>(
-                      tooltip: '更多操作',
-                      icon: const Icon(Icons.more_vert_rounded),
-                      onSelected: (action) =>
-                          _handleMenuAction(action, context: context),
-                      itemBuilder: (_) => _buildMenuItems(selectionMode),
-                    ),
-                  ],
-                );
-              },
+                      if (wide) ...[const SizedBox(width: AppSpacing.lg), date],
+                      const SizedBox(width: AppSpacing.sm),
+                      PopupMenuButton<String>(
+                        tooltip: '更多操作',
+                        icon: const Icon(Icons.more_vert_rounded),
+                        onSelected: (action) =>
+                            _handleMenuAction(action, context: context),
+                        itemBuilder: (_) => _buildMenuItems(selectionMode),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

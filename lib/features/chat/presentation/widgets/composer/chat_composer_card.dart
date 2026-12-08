@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
 import 'package:oh_my_llm/features/chat/application/composer/template_prompt_compilation_provider.dart';
 import 'package:oh_my_llm/features/settings/domain/template_prompt_language/template_prompt_evaluator.dart';
@@ -67,7 +69,7 @@ class ChatComposerCard extends ConsumerWidget {
     // AnimatedSize+AnimatedSwitcher 组合时 fade 期间旧 child 仍占满高度、
     // 高度动画延迟到 fade 结束才触发的「dead zone」中间态。
     return AnimatedCrossFade(
-      duration: const Duration(milliseconds: 220),
+      duration: AppAnimations.panelTransition,
       firstChild: _buildCollapsed(context, theme),
       secondChild: _buildExpanded(context, theme, compilation),
       crossFadeState: state.readModel.isComposerCollapsed
@@ -75,7 +77,7 @@ class ChatComposerCard extends ConsumerWidget {
           : CrossFadeState.showSecond,
       firstCurve: Curves.easeOut,
       secondCurve: Curves.easeIn,
-      sizeCurve: Curves.easeInOutCubic,
+      sizeCurve: AppAnimations.emphasizedCurve,
       alignment: Alignment.topCenter,
     );
   }
@@ -189,67 +191,72 @@ class ChatComposerCard extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   if (state.isEditingMessage)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 8,
+                                    AppEntranceTransition(
+                                      offset: const Offset(0, 4),
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 8,
                                         ),
-                                        decoration: BoxDecoration(
-                                          border: Border(
-                                            left: BorderSide(
-                                              color: theme.colorScheme.primary,
-                                              width: 2,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            border: Border(
+                                              left: BorderSide(
+                                                color:
+                                                    theme.colorScheme.primary,
+                                                width: 2,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              Icons.edit_rounded,
-                                              size: 18,
-                                              color: theme
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                '正在编辑消息…',
-                                                style: theme
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.copyWith(
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.edit_rounded,
+                                                size: 18,
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  '正在编辑消息…',
+                                                  style: theme
+                                                      .textTheme
+                                                      .bodyMedium
+                                                      ?.copyWith(
+                                                        color: theme
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                ),
+                                              ),
+                                              Tooltip(
+                                                message: '取消编辑',
+                                                child: InkWell(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        AppRadii.dialog,
+                                                      ),
+                                                  onTap: bindings.onCancelEdit,
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.all(4),
+                                                    child: Icon(
+                                                      Icons.close_rounded,
+                                                      size: 18,
                                                       color: theme
                                                           .colorScheme
                                                           .onSurfaceVariant,
                                                     ),
-                                              ),
-                                            ),
-                                            Tooltip(
-                                              message: '取消编辑',
-                                              child: InkWell(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                      AppRadii.dialog,
-                                                    ),
-                                                onTap: bindings.onCancelEdit,
-                                                child: Padding(
-                                                  padding: const EdgeInsets.all(
-                                                    4,
-                                                  ),
-                                                  child: Icon(
-                                                    Icons.close_rounded,
-                                                    size: 18,
-                                                    color: theme
-                                                        .colorScheme
-                                                        .onSurfaceVariant,
                                                   ),
                                                 ),
                                               ),
-                                            ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -298,57 +305,75 @@ class ChatComposerCard extends ConsumerWidget {
                                       ),
                                     ],
                                   ],
-                                  if (state.images.isNotEmpty) ...[
-                                    ChatImageStrip(
-                                      images: state.images,
-                                      onRemove: bindings.onRemoveImage,
+                                  if (state.images.isNotEmpty ||
+                                      state.isImportingImages)
+                                    AppEntranceTransition(
+                                      offset: const Offset(0, 4),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (state.images.isNotEmpty) ...[
+                                            ChatImageStrip(
+                                              images: state.images,
+                                              onRemove: bindings.onRemoveImage,
+                                            ),
+                                            const SizedBox(height: 8),
+                                          ],
+                                          Row(
+                                            children: [
+                                              if (state.isImportingImages)
+                                                Expanded(
+                                                  child: Semantics(
+                                                    liveRegion: true,
+                                                    child: const Text(
+                                                      '正在处理图片…',
+                                                    ),
+                                                  ),
+                                                )
+                                              else if (state.images.isNotEmpty)
+                                                Expanded(
+                                                  child: Text(
+                                                    '${state.images.length}/8 张图片 · 点击预览',
+                                                    style: theme
+                                                        .textTheme
+                                                        .bodySmall,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                    const SizedBox(height: 8),
-                                  ],
-                                  if (state.isImportingImages ||
-                                      state.images.isNotEmpty)
-                                    Row(
-                                      children: [
-                                        if (state.isImportingImages)
+                                  if (state.imageError != null)
+                                    AppEntranceTransition(
+                                      offset: const Offset(0, 4),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.error_outline),
+                                          const SizedBox(width: 8),
                                           Expanded(
                                             child: Semantics(
                                               liveRegion: true,
-                                              child: const Text('正在处理图片…'),
-                                            ),
-                                          )
-                                        else if (state.images.isNotEmpty)
-                                          Expanded(
-                                            child: Text(
-                                              '${state.images.length}/8 张图片 · 点击预览',
-                                              style: theme.textTheme.bodySmall,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  if (state.imageError != null)
-                                    Row(
-                                      children: [
-                                        const Icon(Icons.error_outline),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Semantics(
-                                            liveRegion: true,
-                                            child: Text(
-                                              state.imageError!,
-                                              style: TextStyle(
-                                                color: theme.colorScheme.error,
+                                              child: Text(
+                                                state.imageError!,
+                                                style: TextStyle(
+                                                  color:
+                                                      theme.colorScheme.error,
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                        if (!state.imageInputBlocked)
-                                          IconButton(
-                                            tooltip: '关闭图片提示',
-                                            onPressed:
-                                                bindings.onDismissImageError,
-                                            icon: const Icon(Icons.close),
-                                          ),
-                                      ],
+                                          if (!state.imageInputBlocked)
+                                            IconButton(
+                                              tooltip: '关闭图片提示',
+                                              onPressed:
+                                                  bindings.onDismissImageError,
+                                              icon: const Icon(Icons.close),
+                                            ),
+                                        ],
+                                      ),
                                     ),
                                   ComposerMessageField(
                                     messageController:
@@ -598,32 +623,50 @@ class ChatComposerCard extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      if (state.readModel.supportsReasoning &&
-                          localReasoningEnabled) ...[
-                        const SizedBox(height: 12),
-                        Text('思考强度', style: theme.textTheme.labelLarge),
-                        const SizedBox(height: 8),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: SegmentedButton<ReasoningEffort>(
-                            showSelectedIcon: false,
-                            selected: {localEffort},
-                            onSelectionChanged: (values) {
-                              setModalState(() => localEffort = values.first);
-                              bindings.onReasoningEffortChanged?.call(
-                                values.first,
-                              );
-                            },
-                            segments: [
-                              for (final effort in ReasoningEffort.values)
-                                ButtonSegment<ReasoningEffort>(
-                                  value: effort,
-                                  label: Text(effortLabel(effort)),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      AnimatedSize(
+                        duration: AppAnimations.quickTransition,
+                        curve: AppAnimations.standardCurve,
+                        alignment: Alignment.topCenter,
+                        child:
+                            state.readModel.supportsReasoning &&
+                                localReasoningEnabled
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    '思考强度',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: SegmentedButton<ReasoningEffort>(
+                                      showSelectedIcon: false,
+                                      selected: {localEffort},
+                                      onSelectionChanged: (values) {
+                                        setModalState(
+                                          () => localEffort = values.first,
+                                        );
+                                        bindings.onReasoningEffortChanged?.call(
+                                          values.first,
+                                        );
+                                      },
+                                      segments: [
+                                        for (final effort
+                                            in ReasoningEffort.values)
+                                          ButtonSegment<ReasoningEffort>(
+                                            value: effort,
+                                            label: Text(effortLabel(effort)),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                       const SizedBox(height: 12),
                       SizedBox(
                         width: double.infinity,

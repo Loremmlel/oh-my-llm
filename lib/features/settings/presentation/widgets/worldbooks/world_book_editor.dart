@@ -79,6 +79,7 @@ class _WorldBookEditorState extends State<WorldBookEditor>
     syncSelectedItem();
     final current = selectedItem;
     if (current == null) return;
+    clearEditorFocus();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AppConfirmDialog(
@@ -140,6 +141,7 @@ class _WorldBookEditorState extends State<WorldBookEditor>
         child: AppTextField.form(
           controller: nameController,
           readOnly: isSaving,
+          textInputAction: TextInputAction.done,
           validator: validateRequired,
           decoration: const InputDecoration(labelText: '世界书名称'),
         ),
@@ -157,6 +159,7 @@ class _WorldBookEditorState extends State<WorldBookEditor>
               AppTextField.form(
                 controller: itemTitleController,
                 readOnly: isSaving,
+                textInputAction: TextInputAction.done,
                 validator: validateRequired,
                 decoration: const InputDecoration(labelText: '标题'),
               ),
@@ -170,11 +173,14 @@ class _WorldBookEditorState extends State<WorldBookEditor>
                       value: current.enabled,
                       onChanged: isSaving
                           ? null
-                          : (value) => setState(() {
-                              syncSelectedItem();
-                              items[selectedIndex] = items[selectedIndex]
-                                  .copyWith(enabled: value);
-                            }),
+                          : (value) {
+                              clearEditorFocus();
+                              setState(() {
+                                syncSelectedItem();
+                                items[selectedIndex] = items[selectedIndex]
+                                    .copyWith(enabled: value);
+                              });
+                            },
                     ),
                   ),
                   IconButton(

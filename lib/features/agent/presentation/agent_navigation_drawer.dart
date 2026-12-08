@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_side_drawer.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/rename_conversation_dialog.dart';
@@ -122,31 +123,36 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                     itemCount: entries.length,
                     itemBuilder: (context, index) {
                       final entry = entries[index];
-                      return Material(
-                        color: Colors.transparent,
-                        child: ListTile(
-                          selectedTileColor: Theme.of(context)
-                              .uiColors
-                              .selection,
-                          selected: entry.id == state.workspace?.id,
-                          enabled: !state.busy,
-                          title: Tooltip(
-                            message: entry.title,
-                            child: Text(
-                              entry.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                      final isSelected = entry.id == state.workspace?.id;
+                      return AnimatedContainer(
+                        duration: AppAnimations.quickTransition,
+                        curve: AppAnimations.standardCurve,
+                        color: isSelected
+                            ? Theme.of(context).uiColors.selection
+                            : Colors.transparent,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            selected: isSelected,
+                            enabled: !state.busy,
+                            title: Tooltip(
+                              message: entry.title,
+                              child: Text(
+                                entry.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                          trailing: IconButton(
-                            tooltip: '重命名作品「${entry.title}」',
-                            icon: const Icon(Icons.edit_outlined),
-                            onPressed: state.busy
-                                ? null
-                                : () => _rename(entry.id, entry.title),
-                          ),
-                          onTap: () => select(
-                            () => controller.selectWorkspace(entry.id),
+                            trailing: IconButton(
+                              tooltip: '重命名作品「${entry.title}」',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: state.busy
+                                  ? null
+                                  : () => _rename(entry.id, entry.title),
+                            ),
+                            onTap: () => select(
+                              () => controller.selectWorkspace(entry.id),
+                            ),
                           ),
                         ),
                       );

@@ -8,9 +8,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 
 import '../application/agent_workspace_controller.dart';
@@ -200,28 +202,34 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                         ),
                       ),
                     if (activeChildren.isNotEmpty)
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.xs,
-                        ),
-                        child: Row(
-                          children: [
-                            for (final child in activeChildren)
-                              AgentChildLink(record: child),
-                          ],
+                      AppEntranceTransition(
+                        offset: const Offset(0, -4),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                          ),
+                          child: Row(
+                            children: [
+                              for (final child in activeChildren)
+                                AgentChildLink(record: child),
+                            ],
+                          ),
                         ),
                       ),
                     const Divider(height: 1),
                     if (state.error.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xs),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            state.error,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
+                      AppEntranceTransition(
+                        offset: const Offset(0, -4),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.xs),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              state.error,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
                             ),
                           ),
                         ),
@@ -239,46 +247,54 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
               )
             else ...[
               Expanded(
-                child: _view == _WorkspaceView.story
-                    ? const AgentStoryPanel()
-                    : _view == _WorkspaceView.documents
-                    ? const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                        ),
-                        child: AgentDocumentsPanel(),
-                      )
-                    : AgentTranscript(
-                        key: ValueKey(workspace.id),
-                        records: roots,
-                        allRuns: state.runs,
-                        retryReplyId: latest?.id,
-                        onRetry: state.busy || latest == null
-                            ? null
-                            : () async {
-                                final confirmed = await showDialog<bool>(
-                                  context: context,
-                                  builder: (_) => const AppConfirmDialog(
-                                    title: '重试最新回复？',
-                                    message: '将撤回这次回复写入的正文和剧情状态，按原指令重新生成。原回复及子任务会被覆盖，不保留版本。当前未发送的输入会保留。',
-                                    confirmLabel: '重试并覆盖',
-                                  ),
-                                );
-                                if (confirmed == true && mounted) {
-                                  unawaited(
-                                    controller.send(retryReplyId: latest.id),
+                child: AppEntranceTransition(
+                  key: ValueKey('agent-view-${_view.name}-${workspace.id}'),
+                  duration: AppAnimations.panelTransition,
+                  child: _view == _WorkspaceView.story
+                      ? const AgentStoryPanel()
+                      : _view == _WorkspaceView.documents
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                          ),
+                          child: AgentDocumentsPanel(),
+                        )
+                      : AgentTranscript(
+                          key: ValueKey(workspace.id),
+                          records: roots,
+                          allRuns: state.runs,
+                          retryReplyId: latest?.id,
+                          onRetry: state.busy || latest == null
+                              ? null
+                              : () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (_) => const AppConfirmDialog(
+                                      title: '重试最新回复？',
+                                      message: '将撤回这次回复写入的正文和剧情状态，按原指令重新生成。原回复及子任务会被覆盖，不保留版本。当前未发送的输入会保留。',
+                                      confirmLabel: '重试并覆盖',
+                                    ),
                                   );
-                                }
-                              },
-                        storyRounds: state.storyRounds,
-                      ),
+                                  if (confirmed == true && mounted) {
+                                    unawaited(
+                                      controller.send(retryReplyId: latest.id),
+                                    );
+                                  }
+                                },
+                          storyRounds: state.storyRounds,
+                        ),
+                ),
               ),
               if (_view == _WorkspaceView.transcript)
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: viewport.maxHeight * .45,
+                AppEntranceTransition(
+                  key: ValueKey('composer-reveal/${workspace.id}'),
+                  duration: AppAnimations.panelTransition,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: viewport.maxHeight * .45,
+                    ),
+                    child: _Composer(key: ValueKey('composer/${workspace.id}')),
                   ),
-                  child: _Composer(key: ValueKey('composer/${workspace.id}')),
                 ),
             ],
           ],

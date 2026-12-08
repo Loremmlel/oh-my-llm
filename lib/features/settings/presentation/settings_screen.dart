@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
@@ -344,144 +345,156 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       case SettingsTab.prompts:
         return KeyedSubtree(
           key: const ValueKey('settings_tab_content_prompts'),
-          child: ListView(
-            key: PageStorageKey('settings-prompts-${_promptCategory ?? 'all'}'),
-            padding: const EdgeInsets.all(16),
-            children: [
-              Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppContentWidths.wide,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_promptCategory == null) ...[
-                        Text(
-                          '提示词总览',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          '3 个分类 · ${memoryPrompts.length + templatePrompts.length + fixedPromptSequences.length} 项',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        const Divider(height: 1),
-                        const SizedBox(height: AppSpacing.lg),
-                      ],
-                      if (_promptCategory == null || _promptCategory == 0)
-                        SettingsSectionCard(
-                          title: '记忆总结提示词',
-                          useSideHeader: _promptCategory == null,
-                          titleStyle: _promptCategory == null
-                              ? null
-                              : Theme.of(context).textTheme.titleLarge,
-                          status: Text(
-                            '${memoryPrompts.length} 项 · 检查点总结',
+          child: AnimatedSwitcher(
+            duration: AppAnimations.quickTransition,
+            switchInCurve: AppAnimations.standardCurve,
+            switchOutCurve: AppAnimations.standardCurve,
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              fit: StackFit.expand,
+              children: [...previousChildren, ?currentChild],
+            ),
+            child: ListView(
+              key: PageStorageKey(
+                'settings-prompts-${_promptCategory ?? 'all'}',
+              ),
+              padding: const EdgeInsets.all(16),
+              children: [
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppContentWidths.wide,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_promptCategory == null) ...[
+                          Text(
+                            '提示词总览',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            '3 个分类 · ${memoryPrompts.length + templatePrompts.length + fixedPromptSequences.length} 项',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
-                          description: '配置聊天页创建检查点时可选择的总结提示词，用于适配不同场景下的记忆沉淀方式。',
-                          action: FilledButton.icon(
-                            onPressed: () =>
-                                _showMemoryPromptDialog(context, ref),
-                            icon: const Icon(Icons.add_rounded),
-                            label: const Text('新增记忆提示词'),
+                          const SizedBox(height: AppSpacing.lg),
+                          const Divider(height: 1),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                        if (_promptCategory == null || _promptCategory == 0)
+                          SettingsSectionCard(
+                            title: '记忆总结提示词',
+                            useSideHeader: _promptCategory == null,
+                            titleStyle: _promptCategory == null
+                                ? null
+                                : Theme.of(context).textTheme.titleLarge,
+                            status: Text(
+                              '${memoryPrompts.length} 项 · 检查点总结',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            description:
+                                '配置聊天页创建检查点时可选择的总结提示词，用于适配不同场景下的记忆沉淀方式。',
+                            action: FilledButton.icon(
+                              onPressed: () =>
+                                  _showMemoryPromptDialog(context, ref),
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('新增记忆提示词'),
+                            ),
+                            child: MemoryPromptsList(
+                              onDelete: ref
+                                  .read(memoryPromptsProvider.notifier)
+                                  .deleteById,
+                              memoryPrompts: memoryPrompts,
+                              onEditRequested: (memoryPrompt) {
+                                _showMemoryPromptDialog(
+                                  context,
+                                  ref,
+                                  initialValue: memoryPrompt,
+                                );
+                              },
+                            ),
                           ),
-                          child: MemoryPromptsList(
-                            onDelete: ref
-                                .read(memoryPromptsProvider.notifier)
-                                .deleteById,
-                            memoryPrompts: memoryPrompts,
-                            onEditRequested: (memoryPrompt) {
-                              _showMemoryPromptDialog(
-                                context,
-                                ref,
-                                initialValue: memoryPrompt,
-                              );
-                            },
+                        if (_promptCategory == null) ...[
+                          const SizedBox(height: AppSpacing.lg),
+                          const Divider(height: 1),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                        if (_promptCategory == null || _promptCategory == 1)
+                          SettingsSectionCard(
+                            title: '模板提示词',
+                            useSideHeader: _promptCategory == null,
+                            titleStyle: _promptCategory == null
+                                ? null
+                                : Theme.of(context).textTheme.titleLarge,
+                            status: Text(
+                              '${templatePrompts.length} 项 · 输入与变量',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            description: '配置可在聊天页临时应用的变量模板。使用 {{变量名}} 声明注入位，{{正文}} 对应主输入框。',
+                            action: FilledButton.icon(
+                              onPressed: () =>
+                                  _showTemplatePromptDialog(context, ref),
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('新增模板提示词'),
+                            ),
+                            child: TemplatePromptsList(
+                              onDelete: ref
+                                  .read(templatePromptsProvider.notifier)
+                                  .deleteById,
+                              templatePrompts: templatePrompts,
+                              onEditRequested: (templatePrompt) {
+                                _showTemplatePromptDialog(
+                                  context,
+                                  ref,
+                                  initialValue: templatePrompt,
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                      if (_promptCategory == null) ...[
-                        const SizedBox(height: AppSpacing.lg),
-                        const Divider(height: 1),
-                        const SizedBox(height: AppSpacing.lg),
+                        if (_promptCategory == null) ...[
+                          const SizedBox(height: AppSpacing.lg),
+                          const Divider(height: 1),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                        if (_promptCategory == null || _promptCategory == 2)
+                          SettingsSectionCard(
+                            title: '固定顺序提示词',
+                            useSideHeader: _promptCategory == null,
+                            titleStyle: _promptCategory == null
+                                ? null
+                                : Theme.of(context).textTheme.titleLarge,
+                            status: Text(
+                              '${fixedPromptSequences.length} 项 · 分步发送',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            description: '配置可逐步发送的用户提示词序列，适合做模型对比测试，不会自动整组连发。',
+                            action: FilledButton.icon(
+                              onPressed: () =>
+                                  _showFixedPromptSequenceDialog(context, ref),
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('新增序列'),
+                            ),
+                            child: FixedPromptSequencesList(
+                              onDelete: ref
+                                  .read(fixedPromptSequencesProvider.notifier)
+                                  .deleteById,
+                              sequences: fixedPromptSequences,
+                              onEditRequested: (sequence) {
+                                _showFixedPromptSequenceDialog(
+                                  context,
+                                  ref,
+                                  initialValue: sequence,
+                                );
+                              },
+                            ),
+                          ),
                       ],
-                      if (_promptCategory == null || _promptCategory == 1)
-                        SettingsSectionCard(
-                          title: '模板提示词',
-                          useSideHeader: _promptCategory == null,
-                          titleStyle: _promptCategory == null
-                              ? null
-                              : Theme.of(context).textTheme.titleLarge,
-                          status: Text(
-                            '${templatePrompts.length} 项 · 输入与变量',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          description: '配置可在聊天页临时应用的变量模板。使用 {{变量名}} 声明注入位，{{正文}} 对应主输入框。',
-                          action: FilledButton.icon(
-                            onPressed: () =>
-                                _showTemplatePromptDialog(context, ref),
-                            icon: const Icon(Icons.add_rounded),
-                            label: const Text('新增模板提示词'),
-                          ),
-                          child: TemplatePromptsList(
-                            onDelete: ref
-                                .read(templatePromptsProvider.notifier)
-                                .deleteById,
-                            templatePrompts: templatePrompts,
-                            onEditRequested: (templatePrompt) {
-                              _showTemplatePromptDialog(
-                                context,
-                                ref,
-                                initialValue: templatePrompt,
-                              );
-                            },
-                          ),
-                        ),
-                      if (_promptCategory == null) ...[
-                        const SizedBox(height: AppSpacing.lg),
-                        const Divider(height: 1),
-                        const SizedBox(height: AppSpacing.lg),
-                      ],
-                      if (_promptCategory == null || _promptCategory == 2)
-                        SettingsSectionCard(
-                          title: '固定顺序提示词',
-                          useSideHeader: _promptCategory == null,
-                          titleStyle: _promptCategory == null
-                              ? null
-                              : Theme.of(context).textTheme.titleLarge,
-                          status: Text(
-                            '${fixedPromptSequences.length} 项 · 分步发送',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          description: '配置可逐步发送的用户提示词序列，适合做模型对比测试，不会自动整组连发。',
-                          action: FilledButton.icon(
-                            onPressed: () =>
-                                _showFixedPromptSequenceDialog(context, ref),
-                            icon: const Icon(Icons.add_rounded),
-                            label: const Text('新增序列'),
-                          ),
-                          child: FixedPromptSequencesList(
-                            onDelete: ref
-                                .read(fixedPromptSequencesProvider.notifier)
-                                .deleteById,
-                            sequences: fixedPromptSequences,
-                            onEditRequested: (sequence) {
-                              _showFixedPromptSequenceDialog(
-                                context,
-                                ref,
-                                initialValue: sequence,
-                              );
-                            },
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       case SettingsTab.network:

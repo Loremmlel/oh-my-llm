@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
@@ -266,12 +267,25 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
                       const SizedBox(height: 8),
                     ],
                     if (!isUser || message.content.isNotEmpty)
-                      _buildMessageContent(
-                        theme,
-                        isUser: isUser,
-                        content: isUser ? userContent : message.content,
-                        segments: isUser ? displaySegments : const [],
-                      ),
+                      if (isUser && needsCollapse)
+                        AnimatedSize(
+                          duration: AppAnimations.panelTransition,
+                          curve: AppAnimations.standardCurve,
+                          alignment: Alignment.topCenter,
+                          child: _buildMessageContent(
+                            theme,
+                            isUser: true,
+                            content: userContent,
+                            segments: displaySegments,
+                          ),
+                        )
+                      else
+                        _buildMessageContent(
+                          theme,
+                          isUser: isUser,
+                          content: isUser ? userContent : message.content,
+                          segments: isUser ? displaySegments : const [],
+                        ),
                     if (isUser && needsCollapse) ...[
                       const SizedBox(height: 8),
                       Align(

@@ -156,6 +156,7 @@ class _PresetPromptEditorState extends State<PresetPromptEditor>
                 flex: 3,
                 child: AppTextField.form(
                   controller: nameController,
+                  textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(
                     labelText: '预设 Prompt 名称',
                     hintText: '例如：代码审阅助手',
@@ -169,6 +170,7 @@ class _PresetPromptEditorState extends State<PresetPromptEditor>
           const SizedBox(height: 8),
           AppTextField.form(
             controller: _reasoningTagController,
+            textInputAction: TextInputAction.done,
             decoration: const InputDecoration(
               labelText: '自定义 CoT 标签（可选）',
               hintText: 'thinking_diy',
@@ -223,6 +225,7 @@ class _PresetPromptEditorState extends State<PresetPromptEditor>
   }) {
     final titleField = AppTextField.form(
       controller: itemTitleController,
+      textInputAction: TextInputAction.done,
       decoration: const InputDecoration(
         labelText: '标题',
         hintText: '例如：前置约束、最新输入前提醒、后置收尾说明',

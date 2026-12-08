@@ -114,6 +114,7 @@ class _FixedPromptSequenceEditorState extends State<FixedPromptSequenceEditor>
         child: AppTextField.form(
           controller: nameController,
           readOnly: isSaving,
+          textInputAction: TextInputAction.done,
           decoration: const InputDecoration(
             labelText: '序列名称',
             hintText: '例如：代码审阅对比流程',
@@ -140,6 +141,7 @@ class _FixedPromptSequenceEditorState extends State<FixedPromptSequenceEditor>
               AppTextField.form(
                 controller: itemTitleController,
                 readOnly: isSaving,
+                textInputAction: TextInputAction.done,
                 decoration: const InputDecoration(
                   labelText: '步骤标题',
                   hintText: '例如：先总结需求、再列方案',

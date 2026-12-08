@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
@@ -111,35 +112,42 @@ class SettingsEditorListTile extends StatelessWidget {
         : rawTitle.trim();
     return Semantics(
       selected: selected,
-      child: Material(
-        color: selected
-            ? Theme.of(context).uiColors.selection
-            : Colors.transparent,
-        shape: BorderDirectional(
-          start: BorderSide(
-            color: selected ? colors.primary : Colors.transparent,
-            width: 3,
+      child: AnimatedContainer(
+        duration: AppAnimations.quickTransition,
+        curve: AppAnimations.standardCurve,
+        decoration: BoxDecoration(
+          color: selected
+              ? Theme.of(context).uiColors.selection
+              : Colors.transparent,
+          border: BorderDirectional(
+            start: BorderSide(
+              color: selected ? colors.primary : Colors.transparent,
+              width: 3,
+            ),
           ),
         ),
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    resolvedTitle,
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      resolvedTitle,
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                if (status != null) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(status!, style: theme.textTheme.bodySmall),
+                  if (status != null) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(status!, style: theme.textTheme.bodySmall),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -171,10 +179,13 @@ class SettingsExpandedTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 随内容增高的多行正文框（expand == false）不在点击静态标签时抢焦点，
+    // 避免移动端浏览或误触标签时弹出键盘并强制滚动。
     final field = validator != null
         ? AppTextField.form(
             key: fieldKey,
             controller: controller,
+            focusOnLabelTap: expand,
             readOnly: readOnly,
             minLines: expand ? null : minLines,
             maxLines: null,
@@ -186,6 +197,7 @@ class SettingsExpandedTextField extends StatelessWidget {
         : AppTextField(
             key: fieldKey,
             controller: controller,
+            focusOnLabelTap: expand,
             readOnly: readOnly,
             minLines: expand ? null : minLines,
             maxLines: null,
@@ -245,6 +257,7 @@ mixin SettingsItemListEditorMixin<T extends StatefulWidget, E>
 
   void selectItem(int index) {
     syncSelectedItem();
+    clearEditorFocus(resetScroll: true);
     _loadSelected(index);
   }
 
@@ -256,6 +269,7 @@ mixin SettingsItemListEditorMixin<T extends StatefulWidget, E>
 
   void insertItem(E item, {int? at}) {
     syncSelectedItem();
+    clearEditorFocus(resetScroll: true);
     final index = at ?? (selectedIndex >= 0 ? selectedIndex + 1 : items.length);
     items.insert(index, item);
     _loadSelected(index);
@@ -263,6 +277,7 @@ mixin SettingsItemListEditorMixin<T extends StatefulWidget, E>
 
   void removeSelected({int minCount = 0}) {
     if (selectedIndex < 0 || items.length <= minCount) return;
+    clearEditorFocus(resetScroll: true);
     items.removeAt(selectedIndex);
     if (items.isEmpty) {
       selectedIndex = -1;
@@ -277,6 +292,7 @@ mixin SettingsItemListEditorMixin<T extends StatefulWidget, E>
     final next = selectedIndex + delta;
     if (selectedIndex < 0 || next < 0 || next >= items.length) return;
     syncSelectedItem();
+    clearEditorFocus();
     final item = items.removeAt(selectedIndex);
     items.insert(next, item);
     selectedIndex = next;

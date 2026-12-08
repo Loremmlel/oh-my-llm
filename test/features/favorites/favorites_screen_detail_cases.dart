@@ -60,7 +60,7 @@ void registerFavoriteDetailScreenTests() {
 
     // 生产路由下聊天页是真实 ChatScreen，用路由位置断言跳转成功。
     expect(
-      router.routerDelegate.currentConfiguration.matches.last.matchedLocation,
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
       AppDestination.chat.path,
     );
   });

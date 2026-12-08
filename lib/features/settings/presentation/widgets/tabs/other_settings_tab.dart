@@ -3,6 +3,7 @@ import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/core/widgets/app_field_group.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 import '../../../application/preferences/auto_retry_settings_controller.dart';
@@ -161,21 +162,30 @@ class OtherSettingsTab extends ConsumerWidget {
                       .save(settings.copyWith(retryOnTimeout: value));
                 },
               ),
-              if (settings.retryOnTimeout) ...[
-                const SizedBox(height: 16),
-                _AutoRetryNumberField(
-                  key: const ValueKey('auto-retry-timeout-seconds-field'),
-                  label: '超时时间（秒）',
-                  value: settings.timeoutSeconds,
-                  min: 1,
-                  max: 300,
-                  onChanged: (value) {
-                    ref
-                        .read(autoRetrySettingsProvider.notifier)
-                        .save(settings.copyWith(timeoutSeconds: value));
-                  },
-                ),
-              ],
+              AnimatedSize(
+                duration: AppAnimations.quickTransition,
+                curve: AppAnimations.standardCurve,
+                alignment: Alignment.topCenter,
+                child: settings.retryOnTimeout
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: _AutoRetryNumberField(
+                          key: const ValueKey(
+                            'auto-retry-timeout-seconds-field',
+                          ),
+                          label: '超时时间（秒）',
+                          value: settings.timeoutSeconds,
+                          min: 1,
+                          max: 300,
+                          onChanged: (value) {
+                            ref
+                                .read(autoRetrySettingsProvider.notifier)
+                                .save(settings.copyWith(timeoutSeconds: value));
+                          },
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ],
           ),
         ),

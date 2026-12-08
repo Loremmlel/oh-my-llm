@@ -81,6 +81,7 @@ class _MemoryPromptEditorState extends State<MemoryPromptEditor>
           AppTextField.form(
             controller: _name,
             readOnly: isSaving,
+            textInputAction: TextInputAction.done,
             decoration: const InputDecoration(
               labelText: '名称',
               hintText: '例如：研发任务总结 / 写作人设总结',

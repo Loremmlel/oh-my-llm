@@ -6,7 +6,9 @@ import 'package:oh_my_llm/core/widgets/app_scroll_to_latest_button.dart';
 import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart'
     as smooth_md;
 import 'package:go_router/go_router.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
 
@@ -302,9 +304,11 @@ class _RunTranscriptState extends State<_RunTranscript> {
               children: [
                 TextButton.icon(
                   onPressed: () => setState(() => _expanded = !_expanded),
-                  icon: Icon(
-                    _expanded ? Icons.expand_less : Icons.expand_more,
-                    size: 18,
+                  icon: AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: AppAnimations.quickTransition,
+                    curve: AppAnimations.standardCurve,
+                    child: const Icon(Icons.expand_more, size: 18),
                   ),
                   label: Text(
                     '${_expanded ? '收起' : '展开'}执行过程 · ${record.steps.length} 步',
@@ -319,26 +323,37 @@ class _RunTranscriptState extends State<_RunTranscript> {
               ],
             ),
           ),
-          if (_expanded) ...[
-            if (children.isNotEmpty)
-              Wrap(
-                spacing: AppSpacing.xs,
+          if (_expanded)
+            AppEntranceTransition(
+              duration: AppAnimations.panelTransition,
+              offset: const Offset(0, -4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final child in children)
-                    AgentChildLink(key: ValueKey(child.id), record: child),
+                  if (children.isNotEmpty)
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      children: [
+                        for (final child in children)
+                          AgentChildLink(
+                            key: ValueKey(child.id),
+                            record: child,
+                          ),
+                      ],
+                    ),
+                  for (var i = 0; i < record.steps.length; i++)
+                    _StepView(
+                      key: ValueKey('${record.id}/$i'),
+                      step: record.steps[i],
+                      record: record,
+                    ),
+                  Text(
+                    agentTreeUsageLabel(record, [record, ...children]),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ],
               ),
-            for (var i = 0; i < record.steps.length; i++)
-              _StepView(
-                key: ValueKey('${record.id}/$i'),
-                step: record.steps[i],
-                record: record,
-              ),
-            Text(
-              agentTreeUsageLabel(record, [record, ...children]),
-              style: theme.textTheme.bodySmall,
             ),
-          ],
           if (widget.round?.status == AgentStoryRoundStatus.pending)
             const Text('正文已选定，剧情状态待更新。'),
           if (record.status == AgentRunStatus.running &&
@@ -521,9 +536,11 @@ class _ReasoningViewState extends State<_ReasoningView> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => setState(() => _expanded = !_expanded),
-            icon: Icon(
-              _expanded ? Icons.expand_less : Icons.expand_more,
-              size: 18,
+            icon: AnimatedRotation(
+              turns: _expanded ? 0.5 : 0,
+              duration: AppAnimations.quickTransition,
+              curve: AppAnimations.standardCurve,
+              child: const Icon(Icons.expand_more, size: 18),
             ),
             label: Text(
               '${widget.running ? '思考中' : '思考过程'} · ${text.length} 字符${_expanded ? ' · 收起' : ' · 展开'}',
@@ -531,23 +548,26 @@ class _ReasoningViewState extends State<_ReasoningView> {
           ),
         ),
         if (_expanded || widget.running)
-          Container(
-            padding: const EdgeInsets.only(left: AppSpacing.md),
-            decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(
-                  color: theme.colorScheme.outlineVariant,
-                  width: 2,
+          AppEntranceTransition(
+            offset: const Offset(0, -4),
+            child: Container(
+              padding: const EdgeInsets.only(left: AppSpacing.md),
+              decoration: BoxDecoration(
+                border: Border(
+                  left: BorderSide(
+                    color: theme.colorScheme.outlineVariant,
+                    width: 2,
+                  ),
                 ),
               ),
-            ),
-            child: SelectableText(
-              _expanded || text.length <= 480
-                  ? text
-                  : '…${text.substring(text.length - 480)}',
-              maxLines: _expanded ? null : 4,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              child: SelectableText(
+                _expanded || text.length <= 480
+                    ? text
+                    : '…${text.substring(text.length - 480)}',
+                maxLines: _expanded ? null : 4,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),

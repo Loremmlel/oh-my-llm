@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 
@@ -44,35 +45,42 @@ class ConversationHistoryPanel extends StatelessWidget {
                     groups: groups,
                     itemBuilder: (context, conversation) {
                       final theme = Theme.of(context);
+                      final isSelected =
+                          conversation.id == activeConversationId;
                       return Padding(
                         padding: EdgeInsets.zero,
                         // 背景与墨水在行内绘制，才会随条目一起受到列表视口裁剪。
-                        child: Material(
-                          shape: RoundedRectangleBorder(
+                        child: AnimatedContainer(
+                          duration: AppAnimations.quickTransition,
+                          curve: AppAnimations.standardCurve,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? theme.uiColors.selection
+                                : Colors.transparent,
                             borderRadius: BorderRadius.circular(AppRadii.sm),
                           ),
                           clipBehavior: Clip.antiAlias,
-                          color: conversation.id == activeConversationId
-                              ? theme.uiColors.selection
-                              : Colors.transparent,
-                          child: ListTile(
-                            selected: conversation.id == activeConversationId,
-                            title: Tooltip(
-                              message: conversation.resolvedTitle,
-                              child: Text(
-                                conversation.resolvedTitle,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontWeight:
-                                      conversation.id == activeConversationId
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: ListTile(
+                              selected: isSelected,
+                              selectedTileColor: Colors.transparent,
+                              title: Tooltip(
+                                message: conversation.resolvedTitle,
+                                child: Text(
+                                  conversation.resolvedTitle,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
+                              onTap: () =>
+                                  onConversationSelected(conversation.id),
                             ),
-                            onTap: () =>
-                                onConversationSelected(conversation.id),
                           ),
                         ),
                       );
