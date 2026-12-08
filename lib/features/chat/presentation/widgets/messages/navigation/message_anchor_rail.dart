@@ -175,13 +175,15 @@ class _MessageAnchorRailState extends State<MessageAnchorRail> {
                         borderRadius: BorderRadius.circular(AppRadii.sm),
                         color: _isExpanded
                             ? theme.colorScheme.surface
-                            : Colors.transparent,
+                            : theme.colorScheme.surface.withValues(alpha: 0),
                         border: Border.all(
                           color: _isExpanded
                               ? theme.colorScheme.outlineVariant.withValues(
                                   alpha: 0.4,
                                 )
-                              : Colors.transparent,
+                              : theme.colorScheme.outlineVariant.withValues(
+                                  alpha: 0,
+                                ),
                         ),
                       ),
                       child: Padding(

@@ -298,29 +298,32 @@ class _RunTranscriptState extends State<_RunTranscript> {
                 bottom: BorderSide(color: theme.colorScheme.outlineVariant),
               ),
             ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton.icon(
-                  onPressed: () => setState(() => _expanded = !_expanded),
-                  icon: AnimatedRotation(
-                    turns: _expanded ? 0.5 : 0,
-                    duration: AppAnimations.quickTransition,
-                    curve: AppAnimations.standardCurve,
-                    child: const Icon(Icons.expand_more, size: 18),
-                  ),
-                  label: Text(
-                    '${_expanded ? '收起' : '展开'}执行过程 · ${record.steps.length} 步',
-                  ),
-                ),
-                if (widget.showRetry)
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
                   TextButton.icon(
-                    onPressed: widget.onRetry,
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('重试'),
+                    onPressed: () => setState(() => _expanded = !_expanded),
+                    icon: AnimatedRotation(
+                      turns: _expanded ? 0.5 : 0,
+                      duration: AppAnimations.quickTransition,
+                      curve: AppAnimations.standardCurve,
+                      child: const Icon(Icons.expand_more, size: 18),
+                    ),
+                    label: Text(
+                      '${_expanded ? '收起' : '展开'}执行过程 · ${record.steps.length} 步',
+                    ),
                   ),
-              ],
+                  if (widget.showRetry)
+                    TextButton.icon(
+                      onPressed: widget.onRetry,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('重试'),
+                    ),
+                ],
+              ),
             ),
           ),
           if (_expanded)

@@ -67,8 +67,9 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
               children: [
                 if (!Scaffold.of(context).hasEndDrawer)
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.sm,
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.sm,
+                      bottom: AppSpacing.xs,
                     ),
                     child: Align(
                       alignment: Alignment.centerLeft,
@@ -97,6 +98,7 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                           ),
                   ),
                 ),
+                const SizedBox(height: AppSpacing.sm),
                 TextButton.icon(
                   onPressed: state.busy
                       ? null
@@ -104,6 +106,7 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                   icon: const Icon(Icons.add),
                   label: const Text('新建作品'),
                 ),
+                const SizedBox(height: AppSpacing.sm),
                 if (state.busy) const Text('运行中，可浏览列表；停止后可切换或重命名。'),
                 if (state.error.isNotEmpty)
                   Text(
@@ -120,38 +123,58 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
             child: entries.isEmpty
                 ? Center(child: Text(query.isEmpty ? '新建作品后开始写作' : '没有匹配的作品'))
                 : ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
                     itemCount: entries.length,
                     itemBuilder: (context, index) {
                       final entry = entries[index];
                       final isSelected = entry.id == state.workspace?.id;
-                      return AnimatedContainer(
-                        duration: AppAnimations.quickTransition,
-                        curve: AppAnimations.standardCurve,
-                        color: isSelected
-                            ? Theme.of(context).uiColors.selection
-                            : Colors.transparent,
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: ListTile(
-                            selected: isSelected,
-                            enabled: !state.busy,
-                            title: Tooltip(
-                              message: entry.title,
-                              child: Text(
-                                entry.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                      final selectionColor = Theme.of(context)
+                          .uiColors
+                          .selection;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: AnimatedContainer(
+                          duration: AppAnimations.quickTransition,
+                          curve: AppAnimations.standardCurve,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? selectionColor
+                                : selectionColor.withValues(alpha: 0),
+                            borderRadius: BorderRadius.circular(AppRadii.sm),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: ListTile(
+                              selected: isSelected,
+                              selectedTileColor: Colors.transparent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.sm,
+                                ),
                               ),
-                            ),
-                            trailing: IconButton(
-                              tooltip: '重命名作品「${entry.title}」',
-                              icon: const Icon(Icons.edit_outlined),
-                              onPressed: state.busy
-                                  ? null
-                                  : () => _rename(entry.id, entry.title),
-                            ),
-                            onTap: () => select(
-                              () => controller.selectWorkspace(entry.id),
+                              enabled: !state.busy,
+                              title: Tooltip(
+                                message: entry.title,
+                                child: Text(
+                                  entry.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              trailing: IconButton(
+                                tooltip: '重命名作品「${entry.title}」',
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: state.busy
+                                    ? null
+                                    : () => _rename(entry.id, entry.title),
+                              ),
+                              onTap: () => select(
+                                () => controller.selectWorkspace(entry.id),
+                              ),
                             ),
                           ),
                         ),

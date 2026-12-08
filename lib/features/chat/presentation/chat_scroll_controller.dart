@@ -108,7 +108,7 @@ class ChatScrollController {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!itemScrollController.isAttached) return;
+      if (_disposed || !itemScrollController.isAttached) return;
       scrollToBottom(jump: true);
     });
   }

@@ -5,6 +5,7 @@ import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/date_formatting.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 
 import '../../domain/models/favorite.dart';
 
@@ -57,7 +58,9 @@ class FavoriteListItem extends StatelessWidget {
       duration: AppAnimations.quickTransition,
       curve: AppAnimations.standardCurve,
       decoration: BoxDecoration(
-        color: selected ? theme.uiColors.selection : Colors.transparent,
+        color: selected
+            ? theme.uiColors.selection
+            : theme.uiColors.selection.withValues(alpha: 0),
         border: Border(
           bottom: BorderSide(color: theme.colorScheme.outlineVariant),
         ),
@@ -165,18 +168,15 @@ class FavoriteListItem extends StatelessWidget {
 
                 return Row(
                   children: [
-                    AnimatedSize(
-                      duration: AppAnimations.quickTransition,
-                      curve: AppAnimations.standardCurve,
-                      alignment: Alignment.centerLeft,
-                      child: selectionMode
-                          ? Checkbox(
-                              value: selected,
-                              onChanged: (_) => onSelectToggle(),
-                              semanticLabel: '选择$titleText',
-                            )
-                          : const SizedBox.shrink(),
-                    ),
+                    if (selectionMode)
+                      AppEntranceTransition(
+                        offset: const Offset(-6, 0),
+                        child: Checkbox(
+                          value: selected,
+                          onChanged: (_) => onSelectToggle(),
+                          semanticLabel: '选择$titleText',
+                        ),
+                      ),
                     Expanded(child: summary),
                     if (isWide) ...[
                       const SizedBox(width: AppSpacing.lg),

@@ -1,18 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_side_drawer.dart';
 
 import '../../../application/composer/chat_composer_command.dart';
 import '../../../application/sessions/chat_sessions_controller.dart';
 import '../../../application/sidebar/chat_sidebar_controller.dart';
-import '../../../domain/chat_conversation_groups.dart';
 import '../prompts/preset_prompt_panel.dart';
 import 'conversation_history_panel.dart';
 
-/// 宽窄屏共用历史与预设入口，切换分段时保留两个面板的滚动状态并平滑交叉淡入。
-class ChatNavigationDrawer extends ConsumerWidget {
+/// 宽窄屏共用历史与预设入口，按需挂载面板并在切换分段时保留滚动状态与平滑揭示。
+class ChatNavigationDrawer extends ConsumerStatefulWidget {
   const ChatNavigationDrawer({
     required this.historyPanel,
     required this.presetPanel,
@@ -23,9 +22,23 @@ class ChatNavigationDrawer extends ConsumerWidget {
   final Widget presetPanel;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ChatNavigationDrawer> createState() =>
+      _ChatNavigationDrawerState();
+}
+
+class _ChatNavigationDrawerState extends ConsumerState<ChatNavigationDrawer> {
+  final Set<ChatSidebarFunction> _builtFunctions = <ChatSidebarFunction>{};
+
+  @override
+  Widget build(BuildContext context) {
     final activeFunction = ref.watch(chatSidebarProvider);
-    final panels = [historyPanel, presetPanel];
+    _builtFunctions.add(activeFunction);
+    final isEndDrawer = Scaffold.of(context).hasEndDrawer;
+    final theme = Theme.of(context);
+    final surfaceColor = isEndDrawer
+        ? theme.colorScheme.surface
+        : theme.colorScheme.surfaceContainer;
+    final panels = [widget.historyPanel, widget.presetPanel];
     return AppSideDrawer(
       title: '对话侧栏',
       width: AppContentWidths.chatDrawer,
@@ -59,15 +72,19 @@ class ChatNavigationDrawer extends ConsumerWidget {
             ),
           ),
           Expanded(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                for (var i = 0; i < panels.length; i++)
-                  _AnimatedSidebarPanel(
-                    active: i == activeFunction.index,
-                    child: panels[i],
-                  ),
-              ],
+            child: AppSurfaceReveal(
+              surfaceColor: surfaceColor,
+              revealKey: activeFunction,
+              slideOffsetY: 4,
+              child: IndexedStack(
+                index: activeFunction.index,
+                children: [
+                  for (final function in ChatSidebarFunction.values)
+                    _builtFunctions.contains(function)
+                        ? panels[function.index]
+                        : const SizedBox.shrink(),
+                ],
+              ),
             ),
           ),
         ],
@@ -84,7 +101,9 @@ class ChatWorkspaceSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final conversationSummaries = ref.watch(chatConversationSummariesProvider);
+    final groupedSummaries = ref.watch(
+      chatGroupedConversationSummariesProvider,
+    );
     final activeConversationId = ref.watch(activeConversationIdProvider);
     final isBusy = ref.watch(isChatBusyProvider);
     final selectedPresetPromptId = ref.watch(
@@ -96,7 +115,7 @@ class ChatWorkspaceSidebar extends ConsumerWidget {
     return ChatNavigationDrawer(
       historyPanel: ConversationHistoryPanel(
         key: const PageStorageKey('chat-drawer-history'),
-        groups: groupConversationSummariesByUpdatedAt(conversationSummaries),
+        groups: groupedSummaries,
         activeConversationId: activeConversationId,
         onCreateConversation: isBusy
             ? null
@@ -121,32 +140,6 @@ class ChatWorkspaceSidebar extends ConsumerWidget {
         selectedPresetPromptId: selectedPresetPromptId,
         onPresetPromptSelected: (id) =>
             ref.read(chatComposerCommandProvider).selectPreset(id),
-      ),
-    );
-  }
-}
-
-class _AnimatedSidebarPanel extends StatelessWidget {
-  const _AnimatedSidebarPanel({required this.active, required this.child});
-
-  final bool active;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      ignoring: !active,
-      child: ExcludeSemantics(
-        excluding: !active,
-        child: TickerMode(
-          enabled: active,
-          child: AnimatedOpacity(
-            opacity: active ? 1 : 0,
-            duration: AppAnimations.quickTransition,
-            curve: AppAnimations.standardCurve,
-            child: child,
-          ),
-        ),
       ),
     );
   }

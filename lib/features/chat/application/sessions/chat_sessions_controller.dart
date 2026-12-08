@@ -10,6 +10,7 @@ import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 
+import '../../domain/chat_conversation_groups.dart';
 import '../../domain/chat_error_messages.dart';
 import '../../domain/chat_message_parent.dart';
 import '../../domain/models/chat_checkpoint.dart';
@@ -51,6 +52,13 @@ final chatConversationSummariesProvider =
       return ref.watch(
         chatSessionsProvider.select((state) => state.conversationSummaries),
       );
+    });
+
+/// 按更新时间预分组的会话摘要缓存，避免侧栏重建或切页时反复全量分组排序。
+final chatGroupedConversationSummariesProvider =
+    Provider<List<ChatConversationSummaryGroup>>((ref) {
+      final summaries = ref.watch(chatConversationSummariesProvider);
+      return groupConversationSummariesByUpdatedAt(summaries);
     });
 
 /// 当前活动会话的 ID（仅在切换会话时重建）。

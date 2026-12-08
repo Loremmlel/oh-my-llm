@@ -127,9 +127,10 @@ class HistoryToolbar extends StatelessWidget {
             },
           );
 
-    return AppEntranceTransition(
-      key: ValueKey(mode),
-      offset: const Offset(0, -4),
+    return AppSurfaceReveal(
+      surfaceColor: Theme.of(context).scaffoldBackgroundColor,
+      revealKey: mode,
+      slideOffsetY: -4,
       child: child,
     );
   }

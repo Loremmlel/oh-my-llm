@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 
 import '../navigation/app_destination.dart';
 
@@ -396,25 +397,24 @@ class _DesktopNavigationRail extends StatelessWidget {
                   child: Column(children: primaryItems),
                 ),
               ),
-            if (spacious)
+            if (spacious) ...[
+              const SizedBox(height: AppSpacing.sm),
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: AppAnimations.panelTransition,
-                  switchInCurve: AppAnimations.standardCurve,
-                  switchOutCurve: Curves.easeInCubic,
-                  child: auxiliary != null
-                      ? KeyedSubtree(
-                          key: ValueKey(currentDestination),
-                          child: auxiliary!,
-                        )
-                      : const SizedBox.shrink(key: ValueKey('empty-auxiliary')),
+                child: AppSurfaceReveal(
+                  surfaceColor: theme.colorScheme.surfaceContainer,
+                  revealKey: auxiliary != null ? currentDestination : null,
+                  slideOffsetY: 4,
+                  child: auxiliary ?? const SizedBox.shrink(),
                 ),
               ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
             for (final destination in const [
               AppDestination.settings,
               AppDestination.sync,
             ])
               _navigationItem(context, destination),
+            const SizedBox(height: AppSpacing.sm),
           ],
         ),
       ),
@@ -438,11 +438,13 @@ class _DesktopNavigationRail extends StatelessWidget {
       ),
     );
 
+    final selectionColor = theme.uiColors.selection;
     final item = AnimatedContainer(
       duration: AppAnimations.quickTransition,
       curve: AppAnimations.standardCurve,
       decoration: BoxDecoration(
-        color: selected ? theme.uiColors.selection : Colors.transparent,
+        // 同色零透明终点，避免从 Colors.transparent (纯黑) 插值时发灰闪暗。
+        color: selected ? selectionColor : selectionColor.withValues(alpha: 0),
         borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
       clipBehavior: Clip.antiAlias,
@@ -479,7 +481,10 @@ class _DesktopNavigationRail extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 2,
+      ),
       child: spacious ? item : Tooltip(message: destination.label, child: item),
     );
   }

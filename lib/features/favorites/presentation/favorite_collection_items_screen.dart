@@ -390,9 +390,10 @@ class _FavoriteCollectionItemsScreenState
             ),
         ],
         body: AppPaginatedListShell(
-          header: AppEntranceTransition(
-            key: ValueKey(_selectionMode),
-            offset: const Offset(0, -4),
+          header: AppSurfaceReveal(
+            surfaceColor: Theme.of(context).scaffoldBackgroundColor,
+            revealKey: _selectionMode,
+            slideOffsetY: -4,
             child: _selectionMode
                 ? Padding(
                     padding: const EdgeInsets.symmetric(

@@ -48,7 +48,7 @@ class ConversationHistoryPanel extends StatelessWidget {
                       final isSelected =
                           conversation.id == activeConversationId;
                       return Padding(
-                        padding: EdgeInsets.zero,
+                        padding: const EdgeInsets.symmetric(vertical: 2),
                         // 背景与墨水在行内绘制，才会随条目一起受到列表视口裁剪。
                         child: AnimatedContainer(
                           duration: AppAnimations.quickTransition,
@@ -56,7 +56,7 @@ class ConversationHistoryPanel extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? theme.uiColors.selection
-                                : Colors.transparent,
+                                : theme.uiColors.selection.withValues(alpha: 0),
                             borderRadius: BorderRadius.circular(AppRadii.sm),
                           ),
                           clipBehavior: Clip.antiAlias,

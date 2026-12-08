@@ -67,9 +67,7 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
     _ => null,
   };
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  double _measurePreferredWidth(BuildContext context, ThemeData theme) {
     final style = theme.textTheme.titleMedium;
     final padding =
         (widget.decoration.contentPadding ??
@@ -104,56 +102,66 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
     if (widget.items.any((item) => _text(item.child) == null)) {
       preferredWidth = AppContentWidths.shortField;
     }
+    return preferredWidth;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
 
     return LayoutBuilder(
-      builder: (context, constraints) => Align(
-        alignment: AlignmentDirectional.centerStart,
-        widthFactor: 1,
-        child: SizedBox(
-          width: widget.fillWidth && constraints.hasBoundedWidth
-              ? constraints.maxWidth
-              : math.min(
-                  constraints.maxWidth,
-                  math.min(
-                    AppContentWidths.shortField,
-                    preferredWidth.ceilToDouble(),
-                  ),
+      builder: (context, constraints) {
+        final useFillWidth = widget.fillWidth && constraints.hasBoundedWidth;
+        final width = useFillWidth
+            ? constraints.maxWidth
+            : math.min(
+                constraints.maxWidth,
+                math.min(
+                  AppContentWidths.shortField,
+                  _measurePreferredWidth(context, theme).ceilToDouble(),
                 ),
-          child: AppInputLabel(
-            decoration: widget.decoration,
-            onLabelTap: widget.onChanged == null ? null : _focus.requestFocus,
-            child: DropdownButtonFormField<T>(
-              key: _fieldKey,
-              initialValue: widget.initialValue,
-              focusNode: _focus,
-              elevation: 0,
-              dropdownColor: theme.colorScheme.surface,
-              icon:
-                  widget.decoration.suffixIcon ??
-                  const Icon(Icons.expand_more, size: 18),
-              decoration: widget.decoration.labelText == null
-                  ? widget.decoration
-                  : AppInputLabel.fieldDecoration(widget.decoration),
-              items: widget.items,
-              // 由 FormField 选择提示，避免父级不重建时仍显示旧值。
-              selectedItemBuilder: (context) => [
-                for (final item in widget.items)
-                  Tooltip(
-                    message: _text(item.child) ?? '',
-                    excludeFromSemantics: true,
-                    child: item.child,
-                  ),
-              ],
-              onChanged: widget.onChanged,
-              validator: widget.validator,
-              borderRadius:
-                  widget.borderRadius ?? BorderRadius.circular(AppRadii.sm),
-              isExpanded: widget.isExpanded,
-              isDense: widget.isDense,
+              );
+        return Align(
+          alignment: AlignmentDirectional.centerStart,
+          widthFactor: 1,
+          child: SizedBox(
+            width: width,
+            child: AppInputLabel(
+              decoration: widget.decoration,
+              onLabelTap: widget.onChanged == null ? null : _focus.requestFocus,
+              child: DropdownButtonFormField<T>(
+                key: _fieldKey,
+                initialValue: widget.initialValue,
+                focusNode: _focus,
+                elevation: 0,
+                dropdownColor: theme.colorScheme.surface,
+                icon:
+                    widget.decoration.suffixIcon ??
+                    const Icon(Icons.expand_more, size: 18),
+                decoration: widget.decoration.labelText == null
+                    ? widget.decoration
+                    : AppInputLabel.fieldDecoration(widget.decoration),
+                items: widget.items,
+                // 由 FormField 选择提示，避免父级不重建时仍显示旧值。
+                selectedItemBuilder: (context) => [
+                  for (final item in widget.items)
+                    Tooltip(
+                      message: _text(item.child) ?? '',
+                      excludeFromSemantics: true,
+                      child: item.child,
+                    ),
+                ],
+                onChanged: widget.onChanged,
+                validator: widget.validator,
+                borderRadius:
+                    widget.borderRadius ?? BorderRadius.circular(AppRadii.sm),
+                isExpanded: widget.isExpanded,
+                isDense: widget.isDense,
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

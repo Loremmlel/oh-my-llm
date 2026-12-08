@@ -117,11 +117,13 @@ class SettingsEditorListTile extends StatelessWidget {
         curve: AppAnimations.standardCurve,
         decoration: BoxDecoration(
           color: selected
-              ? Theme.of(context).uiColors.selection
-              : Colors.transparent,
+              ? theme.uiColors.selection
+              : theme.uiColors.selection.withValues(alpha: 0),
           border: BorderDirectional(
             start: BorderSide(
-              color: selected ? colors.primary : Colors.transparent,
+              color: selected
+                  ? colors.primary
+                  : colors.primary.withValues(alpha: 0),
               width: 3,
             ),
           ),
