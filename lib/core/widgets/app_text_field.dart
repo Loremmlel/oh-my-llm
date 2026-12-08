@@ -17,6 +17,7 @@ class AppTextField extends StatefulWidget {
     this.textAlign = TextAlign.start,
     this.textAlignVertical,
     this.autofocus = false,
+    this.focusOnLabelTap = true,
     this.readOnly = false,
     this.enabled,
     this.autocorrect = true,
@@ -45,6 +46,7 @@ class AppTextField extends StatefulWidget {
     this.textAlign = TextAlign.start,
     this.textAlignVertical,
     this.autofocus = false,
+    this.focusOnLabelTap = true,
     this.readOnly = false,
     this.enabled,
     this.autocorrect = true,
@@ -72,7 +74,12 @@ class AppTextField extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final TextAlign textAlign;
   final TextAlignVertical? textAlignVertical;
-  final bool autofocus, readOnly, autocorrect, enableSuggestions, expands;
+  final bool autofocus,
+      focusOnLabelTap,
+      readOnly,
+      autocorrect,
+      enableSuggestions,
+      expands;
   final bool? enabled;
   final int? maxLines, minLines, maxLength;
   final List<TextInputFormatter>? inputFormatters;
@@ -86,15 +93,45 @@ class AppTextField extends StatefulWidget {
 
 class _AppTextFieldState extends State<AppTextField> {
   final _focus = FocusNode();
+
+  FocusNode get _effectiveFocusNode => widget.focusNode ?? _focus;
+
+  @override
+  void initState() {
+    super.initState();
+    _effectiveFocusNode.addListener(_handleFocusChange);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _focus).removeListener(_handleFocusChange);
+      _effectiveFocusNode.addListener(_handleFocusChange);
+    }
+  }
+
   @override
   void dispose() {
+    _effectiveFocusNode.removeListener(_handleFocusChange);
     _focus.dispose();
     super.dispose();
   }
 
+  void _handleFocusChange() {
+    if (!_effectiveFocusNode.hasFocus || widget.maxLines == 1) return;
+    // 多行输入框在无点击坐标的聚焦路径下（如焦点恢复、键盘切换）可能持有
+    // 无效选区（offset: -1），EditableText 默认会把光标落到文末并强制滚到底部；
+    // 提前归一化到开头，避免移动端长正文突然跳底，同时不影响点击正文精确落点。
+    final controller = widget.controller;
+    if (controller != null && !controller.selection.isValid) {
+      controller.selection = const TextSelection.collapsed(offset: 0);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final focus = widget.focusNode ?? _focus;
+    final focus = _effectiveFocusNode;
     final decoration = AppInputLabel.fieldDecoration(widget.decoration);
     final field = widget._form
         ? TextFormField(
@@ -150,7 +187,9 @@ class _AppTextFieldState extends State<AppTextField> {
     return AppInputLabel(
       decoration: widget.decoration,
       expands: widget.expands,
-      onLabelTap: widget.enabled == false ? null : focus.requestFocus,
+      onLabelTap: widget.enabled == false || !widget.focusOnLabelTap
+          ? null
+          : focus.requestFocus,
       child: field,
     );
   }

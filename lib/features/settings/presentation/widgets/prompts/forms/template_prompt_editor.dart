@@ -124,6 +124,7 @@ class _TemplatePromptEditorState extends State<TemplatePromptEditor>
           AppTextField.form(
             controller: _titleController,
             readOnly: isSaving,
+            textInputAction: TextInputAction.done,
             decoration: const InputDecoration(
               labelText: '标题',
               hintText: '例如：翻译润色模板',

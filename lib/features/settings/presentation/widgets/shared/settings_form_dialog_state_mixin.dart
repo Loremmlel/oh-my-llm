@@ -47,6 +47,22 @@ mixin SettingsFormDialogStateMixin<T extends StatefulWidget> on State<T> {
   @protected
   bool validateForm() => formKey.currentState?.validate() ?? false;
 
+  /// 清空表单编辑作用域内的输入焦点历史；需要时把外层表单滚回顶部。
+  @protected
+  void clearEditorFocus({bool resetScroll = false}) {
+    final formContext = formKey.currentContext;
+    if (formContext != null) {
+      SettingsFormDialogScaffold.clearFocus(
+        formContext,
+        resetScroll: resetScroll,
+      );
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus(
+      disposition: UnfocusDisposition.scope,
+    );
+  }
+
   @protected
   String? validateRequired(String? value) {
     if (value == null || value.trim().isEmpty) {
