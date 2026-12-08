@@ -167,22 +167,28 @@ class _MessageAnchorRailState extends State<MessageAnchorRail> {
                   onPointerCancel: (_) => _scheduleCollapse(),
                   child: SizedBox(
                     width: _isExpanded ? 264 : 28,
-                    child: DecoratedBox(
+                    child: AnimatedContainer(
                       key: const ValueKey('message-anchor-rail'), // test-key
+                      duration: AppAnimations.quickTransition,
+                      curve: AppAnimations.standardCurve,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadii.sm),
-                        color: _isExpanded ? theme.colorScheme.surface : null,
-                        border: _isExpanded
-                            ? Border.all(
-                                color: theme.colorScheme.outlineVariant
-                                    .withValues(alpha: 0.4),
-                              )
-                            : null,
+                        color: _isExpanded
+                            ? theme.colorScheme.surface
+                            : Colors.transparent,
+                        border: Border.all(
+                          color: _isExpanded
+                              ? theme.colorScheme.outlineVariant.withValues(
+                                  alpha: 0.4,
+                                )
+                              : Colors.transparent,
+                        ),
                       ),
                       child: Padding(
+                        // 外层 1px 透明/可见边框占去 1px，内边距相应减 1px 以保持 20px 点列宽不溢出。
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 8,
+                          horizontal: 3,
+                          vertical: 7,
                         ),
                         child: ScrollConfiguration(
                           behavior: ScrollConfiguration.of(context)
@@ -241,14 +247,41 @@ class _MessageAnchorRailState extends State<MessageAnchorRail> {
                                               // 预览文本只负责视觉；语义由父节点
                                               // 的 label 提供，避免展开后重复播报。
                                               child: ExcludeSemantics(
-                                                child: Text(
-                                                  previewText,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style:
-                                                      theme.textTheme.bodySmall,
-                                                  textAlign: TextAlign.right,
+                                                child: TweenAnimationBuilder<double>(
+                                                  tween: Tween<double>(
+                                                    begin: 0,
+                                                    end: 1,
+                                                  ),
+                                                  duration: AppAnimations
+                                                      .quickTransition,
+                                                  curve: AppAnimations
+                                                      .standardCurve,
+                                                  builder:
+                                                      (
+                                                        context,
+                                                        value,
+                                                        child,
+                                                      ) => Opacity(
+                                                        opacity: value,
+                                                        child:
+                                                            Transform.translate(
+                                                              offset: Offset(
+                                                                8 * (1 - value),
+                                                                0,
+                                                              ),
+                                                              child: child,
+                                                            ),
+                                                      ),
+                                                  child: Text(
+                                                    previewText,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: theme
+                                                        .textTheme
+                                                        .bodySmall,
+                                                    textAlign: TextAlign.right,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -260,6 +293,8 @@ class _MessageAnchorRailState extends State<MessageAnchorRail> {
                                             child: AnimatedContainer(
                                               duration:
                                                   AppAnimations.quickTransition,
+                                              curve:
+                                                  AppAnimations.standardCurve,
                                               width: isActive ? 14 : 10,
                                               height: isActive ? 6 : 4,
                                               decoration: BoxDecoration(

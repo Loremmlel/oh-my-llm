@@ -35,10 +35,8 @@ import '../application/sessions/chat_message_tree.dart';
 import '../application/sessions/chat_sessions_controller.dart';
 import '../application/composer/composer_collapsed_controller.dart';
 import '../application/composer/composer_draft_controller.dart';
-import '../domain/chat_conversation_groups.dart';
 import '../domain/chat_message_parent.dart';
 import '../domain/models/chat_conversation.dart';
-import '../domain/models/chat_conversation_summary.dart';
 import '../domain/models/chat_message.dart';
 import '../application/favorites/chat_favorite_user_content.dart';
 import '../application/favorites/chat_favorites_facade.dart';
@@ -178,7 +176,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           image.id: image,
       };
       _setImages(merged.values.toList());
-      _messageFocusNode.requestFocus();
+      // 移动端从相册选图后不主动拉起软键盘，避免遮挡刚添加的图片预览条。
+      if (clipboard || (mounted && !AppBreakpoints.isCompactShell(context))) {
+        _messageFocusNode.requestFocus();
+      }
       return true;
     } catch (error) {
       if (current()) {
@@ -361,7 +362,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // 独立 Consumer 消费，避免带动 AppShell、侧栏和输入区重建。
     final conversation = ref.watch(activeBaseConversationProvider);
     final composerReadModel = ref.watch(chatWorkspaceComposerReadModelProvider);
-    final conversationSummaries = ref.watch(chatConversationSummariesProvider);
     final activeConversationId = ref.watch(activeConversationIdProvider);
     final draftImages = ref.watch(
       composerDraftProvider.select(
@@ -452,10 +452,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       hasLocalBackTarget: _editingMessageId != null,
       onLocalBack: _cancelEditMode,
       endDrawerOnWide: true,
-      endDrawer: _buildEndDrawer(
-        conversationSummaries: conversationSummaries,
-        activeConversationId: activeConversationId,
-        isBusy: isBusy,
+      endDrawer: ChatWorkspaceSidebar(
+        onAfterCreateConversation: _resetAfterConversationCreated,
       ),
       adaptiveActions: _buildActions(
         isBusy: isBusy,
@@ -467,41 +465,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       body: _buildBody(
         composerState: composerState,
         workspaceBindings: workspaceBindings,
-      ),
-    );
-  }
-
-  /// 抽屉回调使用 Scaffold 下的 context，完成会话切换后返回正文。
-  Widget _buildEndDrawer({
-    required List<ChatConversationSummary> conversationSummaries,
-    required String activeConversationId,
-    required bool isBusy,
-  }) {
-    return Builder(
-      builder: (context) => ChatNavigationDrawer(
-        historyPanel: ConversationHistoryPanel(
-          key: const PageStorageKey('chat-drawer-history'),
-          groups: _buildConversationGroups(conversationSummaries),
-          activeConversationId: activeConversationId,
-          onCreateConversation: isBusy
-              ? null
-              : () async {
-                  await _createConversationAndScroll();
-                  if (context.mounted) Scaffold.of(context).closeEndDrawer();
-                },
-          onConversationSelected: (id) {
-            if (isBusy) return;
-            ref.read(chatSessionsProvider.notifier).selectConversation(id);
-            Scaffold.of(context).closeEndDrawer();
-          },
-        ),
-        presetPanel: PresetPromptPanel(
-          selectedPresetPromptId: ref
-              .read(activeChatConversationProvider)
-              .selectedPresetPromptId,
-          onPresetPromptSelected: (id) =>
-              ref.read(chatComposerCommandProvider).selectPreset(id),
-        ),
       ),
     );
   }
@@ -813,13 +776,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   // ── Panels ─────────────────────────────────────────────────────────────────
-
-  /// 按时间分组会话摘要，供侧栏渲染。
-  List<ChatConversationSummaryGroup> _buildConversationGroups(
-    List<ChatConversationSummary> summaries,
-  ) {
-    return groupConversationSummariesByUpdatedAt(summaries);
-  }
 
   void _syncTemplateVariableControllers(
     TemplatePrompt? template, {
@@ -1407,6 +1363,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     await ref
         .read(chatComposerCommandProvider)
         .createConversationAndResetDraft();
+    _resetAfterConversationCreated();
+  }
+
+  void _resetAfterConversationCreated() {
     if (!mounted) {
       return;
     }

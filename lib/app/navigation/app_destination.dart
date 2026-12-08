@@ -52,6 +52,16 @@ enum AppDestination {
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+
+  /// 从路由路径解析所属顶层入口，供常驻壳层高亮当前导航项。
+  static AppDestination fromPath(String path) {
+    for (final destination in AppDestination.values) {
+      if (path == destination.path || path.startsWith('${destination.path}/')) {
+        return destination;
+      }
+    }
+    return AppDestination.chat;
+  }
 }
 
 /// 非顶层路由的稳定名称与参数键，供 route builder、导航发起方与测试共享。

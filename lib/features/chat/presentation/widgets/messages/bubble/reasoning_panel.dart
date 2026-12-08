@@ -79,12 +79,15 @@ class _ReasoningPanelState extends State<ReasoningPanel> {
                   // 图标与「深度思考/展开/收起」只负责视觉；状态由
                   // expanded flag 与动态 hint 表达，避免重复播报。
                   ExcludeSemantics(
-                    child: Icon(
-                      _expanded
-                          ? Icons.keyboard_arrow_down_rounded
-                          : Icons.keyboard_arrow_right_rounded,
-                      size: 18,
-                      color: textColor,
+                    child: AnimatedRotation(
+                      turns: _expanded ? 0.25 : 0,
+                      duration: AppAnimations.quickTransition,
+                      curve: AppAnimations.standardCurve,
+                      child: Icon(
+                        Icons.keyboard_arrow_right_rounded,
+                        size: 18,
+                        color: textColor,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -112,6 +115,7 @@ class _ReasoningPanelState extends State<ReasoningPanel> {
         ),
         AnimatedSize(
           duration: AppAnimations.quickTransition,
+          curve: AppAnimations.standardCurve,
           alignment: Alignment.topCenter,
           child: _expanded
               ? Padding(

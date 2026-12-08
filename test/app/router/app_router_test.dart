@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/router/app_router.dart';
+import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
@@ -200,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      router.routerDelegate.currentConfiguration.matches.last.matchedLocation,
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
       '/favorites/collections/col-deep',
     );
     final queryParameters = router.routerDelegate.state.uri.queryParameters;
@@ -227,7 +228,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      router.routerDelegate.currentConfiguration.matches.last.matchedLocation,
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
       '/sync/media/image',
     );
     expect(
@@ -241,7 +242,7 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(
-      router.routerDelegate.currentConfiguration.matches.last.matchedLocation,
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
       '/sync',
     );
   });
@@ -284,6 +285,60 @@ void main() {
     expect(container.read(chatSessionsProvider).activeConversationId, 'conv-a');
     // AppBar 标题；侧栏历史同样可能列出该条目，故用 findsWidgets。
     expect(find.text('会话 A'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('切换顶层页面时底栏与桌面侧栏宿主保持常驻不重建', (tester) async {
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final prefs = await _testPrefs(db);
+
+    final compactRouter = createAppRouter(
+      initialLocation: AppDestination.chat.path,
+      videoPlayerBindingsFactory: _mobileTestBindings,
+    );
+    addTearDown(compactRouter.dispose);
+    await pumpTestApp(
+      tester,
+      preferences: prefs,
+      database: db,
+      router: compactRouter,
+      viewportSize: const Size(390, 844),
+    );
+    final navBarBefore = tester.element(find.byType(NavigationBar));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(AppDestination.history.label),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      compactRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      AppDestination.history.path,
+    );
+    expect(tester.element(find.byType(NavigationBar)), same(navBarBefore));
+
+    final desktopRouter = createAppRouter(
+      initialLocation: AppDestination.chat.path,
+      videoPlayerBindingsFactory: _mobileTestBindings,
+    );
+    addTearDown(desktopRouter.dispose);
+    await pumpTestApp(
+      tester,
+      preferences: prefs,
+      database: db,
+      router: desktopRouter,
+      viewportSize: const Size(1280, 900),
+    );
+    final hostBefore = tester.element(find.byType(AppShellHost));
+    desktopRouter.go(AppDestination.settings.path);
+    await tester.pumpAndSettle();
+    expect(
+      desktopRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      AppDestination.settings.path,
+    );
+    expect(tester.element(find.byType(AppShellHost)), same(hostBefore));
     expect(tester.takeException(), isNull);
   });
 

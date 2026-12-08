@@ -8,6 +8,7 @@ import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_paginated_list_shell.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
@@ -389,40 +390,46 @@ class _FavoriteCollectionItemsScreenState
             ),
         ],
         body: AppPaginatedListShell(
-          header: _selectionMode
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+          header: AppEntranceTransition(
+            key: ValueKey(_selectionMode),
+            offset: const Offset(0, -4),
+            child: _selectionMode
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: FavoriteSelectionToolbar(
+                      selectedCount: _selectedIds.length,
+                      currentPageIds: {
+                        for (final favorite in items) favorite.id,
+                      },
+                      onSelectCurrentPage: _selectCurrentPage,
+                      onClearSelection: _clearSelection,
+                      onMove: _moveSelected,
+                      onDelete: _confirmDeleteSelected,
+                      onExitSelection: _clearSelection,
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: FavoriteBrowseToolbar(
+                      collections: summaries.map((s) => s.collection).toList(),
+                      collectionId: effectiveCollectionId,
+                      onCollectionChanged: (id) {
+                        _prepareForWindowChange();
+                        _replaceRouteLocation(
+                          collectionId: id,
+                          page: 1,
+                          pageSize: effectivePageSize,
+                        );
+                      },
+                      onSelect: items.isEmpty
+                          ? null
+                          : () => setState(() => _selectionRequested = true),
+                    ),
                   ),
-                  child: FavoriteSelectionToolbar(
-                    selectedCount: _selectedIds.length,
-                    currentPageIds: {for (final favorite in items) favorite.id},
-                    onSelectCurrentPage: _selectCurrentPage,
-                    onClearSelection: _clearSelection,
-                    onMove: _moveSelected,
-                    onDelete: _confirmDeleteSelected,
-                    onExitSelection: _clearSelection,
-                  ),
-                )
-              : Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: FavoriteBrowseToolbar(
-                    collections: summaries.map((s) => s.collection).toList(),
-                    collectionId: effectiveCollectionId,
-                    onCollectionChanged: (id) {
-                      _prepareForWindowChange();
-                      _replaceRouteLocation(
-                        collectionId: id,
-                        page: 1,
-                        pageSize: effectivePageSize,
-                      );
-                    },
-                    onSelect: items.isEmpty
-                        ? null
-                        : () => setState(() => _selectionRequested = true),
-                  ),
-                ),
+          ),
           paginationState: AppPaginationState(
             currentPage: currentPage,
             pageSize: effectivePageSize,

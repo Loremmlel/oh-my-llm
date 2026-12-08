@@ -5,6 +5,7 @@ import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
@@ -72,10 +73,26 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
               children: [
                 _buildModeSelector(),
                 const SizedBox(height: AppSpacing.md),
-                if (_isServerMode)
-                  _buildServerSection()
-                else
-                  _buildClientSection(),
+                AnimatedSize(
+                  duration: AppAnimations.panelTransition,
+                  curve: AppAnimations.standardCurve,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedSwitcher(
+                    duration: AppAnimations.panelTransition,
+                    switchInCurve: AppAnimations.standardCurve,
+                    switchOutCurve: AppAnimations.standardCurve,
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(_isServerMode),
+                      child: _isServerMode
+                          ? _buildServerSection()
+                          : _buildClientSection(),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

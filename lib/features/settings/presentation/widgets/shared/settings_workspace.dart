@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
@@ -130,44 +131,76 @@ class SettingsWorkspace extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (isPrompts && isSelected)
-                            for (
-                              var category = 0;
-                              category < _promptLabels.length;
-                              category++
-                            )
-                              Material(
-                                color: selectedPromptCategory == category
-                                    ? Theme.of(context).uiColors.selection
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadii.sm,
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: ListTile(
-                                  dense: true,
-                                  selected: selectedPromptCategory == category,
-                                  contentPadding: const EdgeInsets.only(
-                                    left: AppSpacing.lg,
-                                    right: AppSpacing.xs,
-                                  ),
-                                  title: Text(
-                                    _promptLabels[category],
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface,
-                                          fontWeight:
-                                              selectedPromptCategory == category
-                                              ? FontWeight.w600
-                                              : FontWeight.w400,
+                          AnimatedSize(
+                            duration: AppAnimations.panelTransition,
+                            curve: AppAnimations.standardCurve,
+                            alignment: Alignment.topCenter,
+                            child: isPrompts && isSelected
+                                ? Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (
+                                        var category = 0;
+                                        category < _promptLabels.length;
+                                        category++
+                                      )
+                                        AnimatedContainer(
+                                          duration:
+                                              AppAnimations.quickTransition,
+                                          curve: AppAnimations.standardCurve,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                selectedPromptCategory ==
+                                                    category
+                                                ? Theme.of(context)
+                                                      .uiColors
+                                                      .selection
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(
+                                              AppRadii.sm,
+                                            ),
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: Material(
+                                            type: MaterialType.transparency,
+                                            child: ListTile(
+                                              dense: true,
+                                              selected:
+                                                  selectedPromptCategory ==
+                                                  category,
+                                              contentPadding:
+                                                  const EdgeInsets.only(
+                                                    left: AppSpacing.lg,
+                                                    right: AppSpacing.xs,
+                                                  ),
+                                              title: Text(
+                                                _promptLabels[category],
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall
+                                                    ?.copyWith(
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurface,
+                                                      fontWeight:
+                                                          selectedPromptCategory ==
+                                                              category
+                                                          ? FontWeight.w600
+                                                          : FontWeight.w400,
+                                                    ),
+                                              ),
+                                              onTap: () =>
+                                                  onPromptCategorySelected
+                                                      ?.call(category),
+                                            ),
+                                          ),
                                         ),
-                                  ),
-                                  onTap: () =>
-                                      onPromptCategorySelected?.call(category),
-                                ),
-                              ),
+                                    ],
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
                         ],
                       ),
                     );
@@ -178,16 +211,22 @@ class SettingsWorkspace extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    if (isProvidersActive)
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                          ),
-                          child: providerAction,
-                        ),
-                      ),
+                    AnimatedSize(
+                      duration: AppAnimations.quickTransition,
+                      curve: AppAnimations.standardCurve,
+                      alignment: Alignment.topCenter,
+                      child: isProvidersActive
+                          ? Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                ),
+                                child: providerAction,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                     Expanded(child: content),
                   ],
                 ),
@@ -205,57 +244,76 @@ class SettingsWorkspace extends StatelessWidget {
               onPromptCategorySelected: onPromptCategorySelected,
               onPromptOverview: onPromptOverview,
             ),
-            if (isPromptsActive)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: PopupMenuButton<int>(
-                    tooltip: '提示词分类',
-                    initialValue: selectedPromptCategory ?? -1,
-                    onSelected: onPromptCategorySelected,
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(value: -1, child: Text('全部提示词')),
-                      for (var index = 0; index < _promptLabels.length; index++)
-                        PopupMenuItem(
-                          value: index,
-                          child: Text(_promptLabels[index]),
+            AnimatedSize(
+              duration: AppAnimations.quickTransition,
+              curve: AppAnimations.standardCurve,
+              alignment: Alignment.topCenter,
+              child: isPromptsActive
+                  ? Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
                         ),
-                    ],
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sm,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            selectedPromptCategory == null
-                                ? '全部提示词'
-                                : _promptLabels[selectedPromptCategory!],
+                        child: PopupMenuButton<int>(
+                          tooltip: '提示词分类',
+                          initialValue: selectedPromptCategory ?? -1,
+                          onSelected: onPromptCategorySelected,
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(
+                              value: -1,
+                              child: Text('全部提示词'),
+                            ),
+                            for (
+                              var index = 0;
+                              index < _promptLabels.length;
+                              index++
+                            )
+                              PopupMenuItem(
+                                value: index,
+                                child: Text(_promptLabels[index]),
+                              ),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.sm,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  selectedPromptCategory == null
+                                      ? '全部提示词'
+                                      : _promptLabels[selectedPromptCategory!],
+                                ),
+                                const Icon(Icons.expand_more, size: 18),
+                              ],
+                            ),
                           ),
-                          const Icon(Icons.expand_more, size: 18),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-              ),
-            if (isProvidersActive)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.xs,
-                    AppSpacing.md,
-                    AppSpacing.xs,
-                  ),
-                  child: providerAction,
-                ),
-              ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            AnimatedSize(
+              duration: AppAnimations.quickTransition,
+              curve: AppAnimations.standardCurve,
+              alignment: Alignment.topCenter,
+              child: isProvidersActive
+                  ? Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                        ),
+                        child: providerAction,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             Expanded(child: content),
           ],
         );

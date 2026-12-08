@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 
@@ -174,7 +175,12 @@ class ModelFetchSectionState extends State<ModelFetchSection> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildAdvancedSection(theme),
+              AnimatedSize(
+                duration: AppAnimations.quickTransition,
+                curve: AppAnimations.standardCurve,
+                alignment: Alignment.topCenter,
+                child: _buildAdvancedSection(theme),
+              ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 key: const ValueKey('model-fetch-button'),

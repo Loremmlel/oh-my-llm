@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 import '../../../domain/models/preferences/settings_tab.dart';
@@ -276,23 +277,38 @@ class _AdaptiveReorderableTab extends StatelessWidget {
                       horizontal: AppSpacing.md,
                       vertical: 12,
                     ),
-                    child: Text(tab.label, style: labelStyle),
+                    child: AnimatedDefaultTextStyle(
+                      duration: AppAnimations.quickTransition,
+                      curve: AppAnimations.standardCurve,
+                      style: labelStyle,
+                      child: Text(tab.label),
+                    ),
                   ),
-                  if (isSelected)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        height: 3.0,
-                        decoration: BoxDecoration(
-                          color: primary,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(3.0),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: AnimatedOpacity(
+                      duration: AppAnimations.quickTransition,
+                      curve: AppAnimations.standardCurve,
+                      opacity: isSelected ? 1 : 0,
+                      child: AnimatedScale(
+                        duration: AppAnimations.quickTransition,
+                        curve: AppAnimations.standardCurve,
+                        alignment: Alignment.bottomCenter,
+                        scale: isSelected ? 1 : 0.6,
+                        child: Container(
+                          height: 3.0,
+                          decoration: BoxDecoration(
+                            color: primary,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(3.0),
+                            ),
                           ),
                         ),
                       ),
                     ),
+                  ),
                 ],
               ),
             ),

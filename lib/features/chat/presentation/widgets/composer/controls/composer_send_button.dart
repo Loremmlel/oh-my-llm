@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 class ComposerSendButton extends StatelessWidget {
@@ -48,9 +49,22 @@ class ComposerSendButton extends StatelessWidget {
             ? theme.colorScheme.surface
             : theme.colorScheme.onPrimary,
       ),
-      icon: Icon(
-        isStopping ? Icons.stop_rounded : Icons.arrow_upward_rounded,
-        size: 18,
+      icon: AnimatedSwitcher(
+        duration: AppAnimations.quickTransition,
+        switchInCurve: AppAnimations.standardCurve,
+        switchOutCurve: AppAnimations.standardCurve,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.78, end: 1).animate(animation),
+            child: child,
+          ),
+        ),
+        child: Icon(
+          isStopping ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+          key: ValueKey(isStopping),
+          size: 18,
+        ),
       ),
     );
   }

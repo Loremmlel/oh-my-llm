@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:oh_my_llm/core/constants/app_animations.dart';
+
 /// 阅读工作区的下划线标签，共用原生按钮的键盘、焦点与禁用行为。
 class AppTextTab extends StatelessWidget {
   const AppTextTab({
@@ -17,7 +19,9 @@ class AppTextTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tab = DecoratedBox(
+    final tab = AnimatedContainer(
+      duration: AppAnimations.quickTransition,
+      curve: AppAnimations.standardCurve,
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(

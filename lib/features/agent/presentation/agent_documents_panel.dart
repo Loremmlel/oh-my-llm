@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/app_text_tab.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 import '../application/agent_workspace_controller.dart';
@@ -65,37 +66,53 @@ class _AgentDocumentsPanelState extends ConsumerState<AgentDocumentsPanel> {
         ),
         if (state.busy) const Text('运行结束后可编辑文档。'),
         Expanded(
-          child: documents.isEmpty
-              ? const Center(child: Text('此分类还没有资料。新建文档时可以选择世界书、人物卡、剧本或普通文档。'))
-              : ListView.builder(
-                  itemCount: documents.length,
-                  itemBuilder: (context, index) {
-                    final document = documents[index];
-                    return DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: Theme.of(context).colorScheme.outlineVariant,
+          child: AnimatedSwitcher(
+            duration: AppAnimations.quickTransition,
+            switchInCurve: AppAnimations.standardCurve,
+            switchOutCurve: AppAnimations.standardCurve,
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              fit: StackFit.expand,
+              children: [...previousChildren, ?currentChild],
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(_kind),
+              child: documents.isEmpty
+                  ? const Center(
+                      child: Text('此分类还没有资料。新建文档时可以选择世界书、人物卡、剧本或普通文档。'),
+                    )
+                  : ListView.builder(
+                      itemCount: documents.length,
+                      itemBuilder: (context, index) {
+                        final document = documents[index];
+                        return DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      child: ListTile(
-                        title: Text(document.name),
-                        subtitle: Text(
-                          '${agentDocumentKindLabel(document.kind)} · ${document.content.length} 字符${document.description.isEmpty ? '' : '\n${document.description}'}',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: const Icon(Icons.edit_outlined),
-                        enabled: !state.busy,
-                        onTap: () => showAgentDocumentEditor(
-                          context,
-                          document: document,
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                          child: ListTile(
+                            title: Text(document.name),
+                            subtitle: Text(
+                              '${agentDocumentKindLabel(document.kind)} · ${document.content.length} 字符${document.description.isEmpty ? '' : '\n${document.description}'}',
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: const Icon(Icons.edit_outlined),
+                            enabled: !state.busy,
+                            onTap: () => showAgentDocumentEditor(
+                              context,
+                              document: document,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ),
         ),
       ],
     );
