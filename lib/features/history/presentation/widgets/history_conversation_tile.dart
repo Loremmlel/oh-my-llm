@@ -5,6 +5,7 @@ import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/date_formatting.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 
 /// 历史页中的单个会话条目。
@@ -94,7 +95,9 @@ class HistoryConversationTile extends StatelessWidget {
         duration: AppAnimations.quickTransition,
         curve: AppAnimations.standardCurve,
         decoration: BoxDecoration(
-          color: selected ? theme.uiColors.selection : Colors.transparent,
+          color: selected
+              ? theme.uiColors.selection
+              : theme.uiColors.selection.withValues(alpha: 0),
           border: Border(
             bottom: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
@@ -126,23 +129,20 @@ class HistoryConversationTile extends StatelessWidget {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AnimatedSize(
-                        duration: AppAnimations.quickTransition,
-                        curve: AppAnimations.standardCurve,
-                        alignment: Alignment.centerLeft,
-                        child: selectionMode
-                            ? Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Checkbox(
-                                    value: selected,
-                                    onChanged: (_) => onSelectRequested(),
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
-                              )
-                            : const SizedBox.shrink(),
-                      ),
+                      if (selectionMode)
+                        AppEntranceTransition(
+                          offset: const Offset(-6, 0),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Checkbox(
+                                value: selected,
+                                onChanged: (_) => onSelectRequested(),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                          ),
+                        ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

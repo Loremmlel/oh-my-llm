@@ -34,6 +34,7 @@ class WorldBookSelector extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const AppHelpTitle(title: '世界书', message: _help),
+          const SizedBox(height: AppSpacing.xs),
           OutlinedButton(
             onPressed: () async {
               final selected = ids.toList();

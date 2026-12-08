@@ -141,7 +141,7 @@ final chatFavoritedAssistantContentsProvider = Provider<Set<String>>((ref) {
         message.content,
   };
   return Set.unmodifiable(
-    facade.snapshotFor(assistantContents).favoritedAssistantContents,
+    facade.favoritedAssistantContentsFor(assistantContents),
   );
 });
 

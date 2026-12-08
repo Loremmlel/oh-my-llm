@@ -98,8 +98,11 @@ abstract interface class ChatFavoritesFacade {
   /// facade 实现不得要求调用方加载全量收藏 catalog。
   int get revision;
 
-  /// 为当前会话的 assistant 消息内容集合构建定向收藏快照。
+  /// 为当前会话的 assistant 消息内容集合构建定向收藏快照（用于收藏对话框详情与收藏夹选项）。
   ChatFavoritesSnapshot snapshotFor(Set<String> assistantContents);
+
+  /// 轻量查询当前会话中已收藏的助手正文集合，避免为每条命中回复额外反查完整记录。
+  Set<String> favoritedAssistantContentsFor(Set<String> assistantContents);
 
   String createCollection(String name);
 

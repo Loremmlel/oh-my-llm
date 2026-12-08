@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
-import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
@@ -247,9 +246,9 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
               )
             else ...[
               Expanded(
-                child: AppEntranceTransition(
-                  key: ValueKey('agent-view-${_view.name}-${workspace.id}'),
-                  duration: AppAnimations.panelTransition,
+                child: AppSurfaceReveal(
+                  surfaceColor: Theme.of(context).scaffoldBackgroundColor,
+                  revealKey: '${_view.name}-${workspace.id}',
                   child: _view == _WorkspaceView.story
                       ? const AgentStoryPanel()
                       : _view == _WorkspaceView.documents
@@ -286,9 +285,10 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                 ),
               ),
               if (_view == _WorkspaceView.transcript)
-                AppEntranceTransition(
-                  key: ValueKey('composer-reveal/${workspace.id}'),
-                  duration: AppAnimations.panelTransition,
+                AppSurfaceReveal(
+                  surfaceColor: Theme.of(context).scaffoldBackgroundColor,
+                  revealKey: workspace.id,
+                  slideOffsetY: 4,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       maxHeight: viewport.maxHeight * .45,

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
 
@@ -77,14 +78,10 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
                   duration: AppAnimations.panelTransition,
                   curve: AppAnimations.standardCurve,
                   alignment: Alignment.topCenter,
-                  child: AnimatedSwitcher(
-                    duration: AppAnimations.panelTransition,
-                    switchInCurve: AppAnimations.standardCurve,
-                    switchOutCurve: AppAnimations.standardCurve,
-                    layoutBuilder: (currentChild, previousChildren) => Stack(
-                      alignment: Alignment.topCenter,
-                      children: [...previousChildren, ?currentChild],
-                    ),
+                  child: AppSurfaceReveal(
+                    surfaceColor: Theme.of(context).scaffoldBackgroundColor,
+                    revealKey: _isServerMode,
+                    slideOffsetY: 4,
                     child: KeyedSubtree(
                       key: ValueKey(_isServerMode),
                       child: _isServerMode

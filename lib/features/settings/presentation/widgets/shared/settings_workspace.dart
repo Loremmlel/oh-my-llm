@@ -112,22 +112,25 @@ class SettingsWorkspace extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          AdaptiveReorderableDragListener(
-                            index: index,
-                            child: Material(
-                              type: MaterialType.transparency,
-                              child: ListTile(
-                                dense: true,
-                                selected: isSelected,
-                                title: Text(
-                                  tab.label,
-                                  style: TextStyle(
-                                    fontWeight: isSelected
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: AdaptiveReorderableDragListener(
+                              index: index,
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: ListTile(
+                                  dense: true,
+                                  selected: isSelected,
+                                  title: Text(
+                                    tab.label,
+                                    style: TextStyle(
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                    ),
                                   ),
+                                  onTap: () => _select(index, tab),
                                 ),
-                                onTap: () => _select(index, tab),
                               ),
                             ),
                           ),
@@ -146,54 +149,65 @@ class SettingsWorkspace extends StatelessWidget {
                                         category < _promptLabels.length;
                                         category++
                                       )
-                                        AnimatedContainer(
-                                          duration:
-                                              AppAnimations.quickTransition,
-                                          curve: AppAnimations.standardCurve,
-                                          decoration: BoxDecoration(
-                                            color:
-                                                selectedPromptCategory ==
-                                                    category
-                                                ? Theme.of(context)
-                                                      .uiColors
-                                                      .selection
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(
-                                              AppRadii.sm,
-                                            ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 2,
                                           ),
-                                          clipBehavior: Clip.antiAlias,
-                                          child: Material(
-                                            type: MaterialType.transparency,
-                                            child: ListTile(
-                                              dense: true,
-                                              selected:
+                                          child: AnimatedContainer(
+                                            duration:
+                                                AppAnimations.quickTransition,
+                                            curve: AppAnimations.standardCurve,
+                                            decoration: BoxDecoration(
+                                              color:
                                                   selectedPromptCategory ==
-                                                  category,
-                                              contentPadding:
-                                                  const EdgeInsets.only(
-                                                    left: AppSpacing.lg,
-                                                    right: AppSpacing.xs,
+                                                      category
+                                                  ? Theme.of(context)
+                                                        .uiColors
+                                                        .selection
+                                                  : Theme.of(context)
+                                                        .uiColors
+                                                        .selection
+                                                        .withValues(alpha: 0),
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    AppRadii.sm,
                                                   ),
-                                              title: Text(
-                                                _promptLabels[category],
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodySmall
-                                                    ?.copyWith(
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .onSurface,
-                                                      fontWeight:
-                                                          selectedPromptCategory ==
-                                                              category
-                                                          ? FontWeight.w600
-                                                          : FontWeight.w400,
+                                            ),
+                                            clipBehavior: Clip.antiAlias,
+                                            child: Material(
+                                              type: MaterialType.transparency,
+                                              child: ListTile(
+                                                dense: true,
+                                                selected:
+                                                    selectedPromptCategory ==
+                                                    category,
+                                                selectedTileColor:
+                                                    Colors.transparent,
+                                                contentPadding:
+                                                    const EdgeInsets.only(
+                                                      left: AppSpacing.lg,
+                                                      right: AppSpacing.xs,
                                                     ),
+                                                title: Text(
+                                                  _promptLabels[category],
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodySmall
+                                                      ?.copyWith(
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurface,
+                                                        fontWeight:
+                                                            selectedPromptCategory ==
+                                                                category
+                                                            ? FontWeight.w600
+                                                            : FontWeight.w400,
+                                                      ),
+                                                ),
+                                                onTap: () =>
+                                                    onPromptCategorySelected
+                                                        ?.call(category),
                                               ),
-                                              onTap: () =>
-                                                  onPromptCategorySelected
-                                                      ?.call(category),
                                             ),
                                           ),
                                         ),

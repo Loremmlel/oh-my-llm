@@ -25,7 +25,9 @@ class AppTextTab extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: selected ? theme.colorScheme.primary : Colors.transparent,
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.primary.withValues(alpha: 0),
             width: 2,
           ),
         ),

@@ -7,10 +7,10 @@ import 'package:go_router/go_router.dart';
 
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
-import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 
@@ -345,14 +345,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       case SettingsTab.prompts:
         return KeyedSubtree(
           key: const ValueKey('settings_tab_content_prompts'),
-          child: AnimatedSwitcher(
-            duration: AppAnimations.quickTransition,
-            switchInCurve: AppAnimations.standardCurve,
-            switchOutCurve: AppAnimations.standardCurve,
-            layoutBuilder: (currentChild, previousChildren) => Stack(
-              fit: StackFit.expand,
-              children: [...previousChildren, ?currentChild],
-            ),
+          child: AppSurfaceReveal(
+            surfaceColor: Theme.of(context).scaffoldBackgroundColor,
+            revealKey: _promptCategory ?? 'all',
+            slideOffsetY: 4,
             child: ListView(
               key: PageStorageKey(
                 'settings-prompts-${_promptCategory ?? 'all'}',

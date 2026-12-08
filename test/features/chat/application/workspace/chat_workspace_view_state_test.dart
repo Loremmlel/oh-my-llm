@@ -27,10 +27,17 @@ import '../../../../helpers/fixtures.dart';
 
 /// 可记录定向查询次数的空收藏 facade。
 class _CountingFavoritesFacade implements ChatFavoritesFacade {
+  int favoritedLookupCallCount = 0;
   int snapshotCallCount = 0;
 
   @override
   int get revision => 0;
+
+  @override
+  Set<String> favoritedAssistantContentsFor(Set<String> assistantContents) {
+    favoritedLookupCallCount += 1;
+    return const {};
+  }
 
   @override
   ChatFavoritesSnapshot snapshotFor(Set<String> assistantContents) {
@@ -285,7 +292,8 @@ void main() {
       );
       composerNotifications = 0;
       messageNotifications = 0;
-      final favoriteCallsBeforeChunks = favoritesFacade.snapshotCallCount;
+      final favoriteCallsBeforeChunks =
+          favoritesFacade.favoritedLookupCallCount;
 
       for (final delta in ['第一段', '第二段', '第三段']) {
         controlled.add(ChatGenerationChunk(contentDelta: delta));
@@ -308,7 +316,12 @@ void main() {
       expect(messageNotifications, greaterThan(0));
       expect(messageNotifications, lessThanOrEqualTo(3));
       expect(composerNotifications, 0);
-      expect(favoritesFacade.snapshotCallCount, favoriteCallsBeforeChunks);
+      expect(
+        favoritesFacade.favoritedLookupCallCount,
+        favoriteCallsBeforeChunks,
+      );
+      // 已收藏状态列表只走单次集合查询，不触发完整 snapshotFor 反查。
+      expect(favoritesFacade.snapshotCallCount, 0);
 
       await controlled.close();
       await send;

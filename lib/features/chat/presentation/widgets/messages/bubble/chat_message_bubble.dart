@@ -338,6 +338,7 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
                         ),
                       ),
                     ],
+                    if (isUser) const SizedBox(height: AppSpacing.xs),
                     Align(
                       alignment: isUser
                           ? Alignment.centerRight

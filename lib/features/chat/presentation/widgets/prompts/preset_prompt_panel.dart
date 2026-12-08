@@ -167,6 +167,7 @@ class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
               ),
             ),
         ],
+        const SizedBox(height: AppSpacing.xs),
         const Divider(height: 1),
         // ── 消息列表 / 空状态 ──────────────
         Expanded(child: _buildMessageList(theme, selectedPreset)),

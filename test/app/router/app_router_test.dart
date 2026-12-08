@@ -8,9 +8,11 @@ import 'package:oh_my_llm/app/router/app_router.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/application/ports/history_page_query.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/data/persistence/sqlite_chat_conversation_repository.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble.dart';
@@ -21,6 +23,7 @@ import 'package:oh_my_llm/features/media/presentation/pages/video_player_platfor
 import '../../features/favorites/favorites_screen_test_helpers.dart';
 import '../../features/history/history_screen/history_screen_test_helpers.dart';
 import '../../features/media/helpers/fake_video_player_platform_bindings.dart';
+import '../../helpers/chat/controllable_history_page_query.dart';
 import '../../helpers/chat/fake_chat_generation_client.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/test_harness.dart';
@@ -339,6 +342,199 @@ void main() {
       AppDestination.settings.path,
     );
     expect(tester.element(find.byType(AppShellHost)), same(hostBefore));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('顶层保活保留对话与历史滚动位置，历史打开会话复用唯一对话页并可返回原位', (tester) async {
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final baseTime = DateTime(2026, 5, 1, 12);
+    final longMessages = <ChatMessage>[];
+    String? parentId = rootConversationParentId;
+    for (var i = 0; i < 24; i += 1) {
+      final msg = ChatMessage(
+        id: 'm-$i',
+        role: i.isEven ? ChatMessageRole.user : ChatMessageRole.assistant,
+        content: '长会话消息 $i\n${'内容占高行 ' * 12}',
+        createdAt: baseTime.add(Duration(minutes: i)),
+        parentId: parentId,
+      );
+      longMessages.add(msg);
+      parentId = msg.id;
+    }
+    final repository = SqliteChatConversationRepository(db);
+    await repository.saveConversation(
+      ChatConversation(
+        id: 'conv-long',
+        title: '长对话',
+        createdAt: baseTime,
+        updatedAt: baseTime.add(const Duration(hours: 2)),
+        messageNodes: longMessages,
+      ),
+    );
+    for (var i = 1; i <= 25; i += 1) {
+      final ts = baseTime.subtract(Duration(hours: i));
+      final msgId = 'hist-msg-$i';
+      await repository.saveConversation(
+        ChatConversation(
+          id: 'conv-hist-$i',
+          title: '历史会话 $i',
+          createdAt: ts,
+          updatedAt: ts,
+          messageNodes: [
+            ChatMessage(
+              id: msgId,
+              role: ChatMessageRole.user,
+              content: '历史内容 $i',
+              createdAt: ts,
+              parentId: rootConversationParentId,
+            ),
+          ],
+          selectedChildByParentId: {rootConversationParentId: msgId},
+        ),
+      );
+    }
+    final prefs = await _testPrefs(db);
+    final router = createAppRouter(
+      initialLocation: AppDestination.chat.path,
+      videoPlayerBindingsFactory: _mobileTestBindings,
+    );
+    addTearDown(router.dispose);
+    await pumpTestApp(
+      tester,
+      preferences: prefs,
+      database: db,
+      router: router,
+      viewportSize: const Size(1280, 720),
+    );
+    await tester.pumpAndSettle();
+
+    // 初始落在底部，向上滚到靠前消息并记录 ChatScreen 实例身份。
+    final chatElement = tester.element(find.byType(ChatScreen));
+    expect(find.textContaining('长会话消息 23', findRichText: true), findsWidgets);
+    final chatCenter = tester.getCenter(find.byType(ChatScreen));
+    final chatDragStart = Offset(chatCenter.dx, chatCenter.dy - 120);
+    for (var i = 0; i < 6; i += 1) {
+      await tester.dragFrom(chatDragStart, const Offset(0, 400));
+      await tester.pump();
+    }
+    expect(find.textContaining('长会话消息 23', findRichText: true), findsNothing);
+    final midVisibleText = tester
+        .widgetList<ChatMessageBubble>(find.byType(ChatMessageBubble))
+        .first
+        .message
+        .content;
+
+    // 切到历史页并向下滚动列表，再切回对话页：实例与滚动位置均应原样保留。
+    await tester.tap(find.text(AppDestination.history.label).first);
+    await tester.pumpAndSettle();
+    final historyElement = tester.element(find.byType(HistoryScreen));
+    final historyScrollable = find.descendant(
+      of: find.descendant(
+        of: find.byType(HistoryScreen),
+        matching: find.byType(ListView),
+      ),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('历史会话 15'),
+      250,
+      scrollable: historyScrollable,
+    );
+    await tester.pump();
+    expect(find.text('历史会话 15'), findsOneWidget);
+    expect(find.text('历史会话 1'), findsNothing);
+
+    await tester.tap(find.text(AppDestination.chat.label).first);
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(ChatScreen)), same(chatElement));
+    expect(
+      tester
+          .widgetList<ChatMessageBubble>(find.byType(ChatMessageBubble))
+          .first
+          .message
+          .content,
+      midVisibleText,
+    );
+
+    // 切回历史页：历史页实例与滚动位置同样保留；点击条目复用唯一 ChatScreen。
+    await tester.tap(find.text(AppDestination.history.label).first);
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(HistoryScreen)), same(historyElement));
+    expect(find.text('历史会话 15'), findsOneWidget);
+
+    await tester.tap(find.text('历史会话 15'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
+    expect(tester.element(find.byType(ChatScreen)), same(chatElement));
+    final container = ProviderScope.containerOf(chatElement);
+    expect(
+      container.read(chatSessionsProvider).activeConversationId,
+      'conv-hist-15',
+    );
+
+    // 系统返回应先回到历史页原位，再次系统返回回对话页，第三次不再弹回历史页。
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.state.uri.path, AppDestination.history.path);
+    expect(find.text('历史会话 15'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.state.uri.path, AppDestination.chat.path);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.state.uri.path, AppDestination.chat.path);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('保活的历史页在切走后迟到的异步查询不会劫持当前路由', (tester) async {
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final prefs = await _testPrefs(db);
+    final query = ControllableHistoryPageQuery();
+    final router = createAppRouter(
+      initialLocation: AppDestination.chat.path,
+      videoPlayerBindingsFactory: _mobileTestBindings,
+    );
+    addTearDown(router.dispose);
+    await pumpTestApp(
+      tester,
+      preferences: prefs,
+      database: db,
+      router: router,
+      viewportSize: const Size(1280, 900),
+      bindHistoryPageQuery: false,
+      extraOverrides: [historyPageQueryProvider.overrideWithValue(query)],
+    );
+
+    await tester.tap(find.text(AppDestination.history.label).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(query.pendingCount, 1);
+
+    await tester.tap(find.text(AppDestination.chat.label).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(router.routerDelegate.state.uri.path, AppDestination.chat.path);
+
+    query.completeSuccess(
+      0,
+      items: [
+        ChatConversationSummary(
+          id: 'late-conv',
+          title: '迟到的历史记录',
+          updatedAt: DateTime(2026, 5, 1),
+        ),
+      ],
+      totalItems: 1,
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(router.routerDelegate.state.uri.path, AppDestination.chat.path);
+    expect(find.byType(ChatScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

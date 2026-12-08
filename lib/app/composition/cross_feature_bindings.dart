@@ -215,13 +215,22 @@ final class _CompositionChatFavoritesFacade implements ChatFavoritesFacade {
   int get revision => _ref.read(favoritesLibraryProvider);
 
   @override
+  Set<String> favoritedAssistantContentsFor(Set<String> assistantContents) {
+    // 仅查询已收藏正文集合：单次 IN 查询即可完成，不触发 N+1 全表反查与收藏夹订阅。
+    return _ref
+        .read(favoritesRepositoryProvider)
+        .loadFavoritedAssistantContents(assistantContents);
+  }
+
+  @override
   ChatFavoritesSnapshot snapshotFor(Set<String> assistantContents) {
     // 定向查询：只解析当前会话消息命中的收藏，不加载全量 catalog。
     final favoritesRepository = _ref.read(favoritesRepositoryProvider);
-    final favoritedContents = favoritesRepository
-        .loadFavoritedAssistantContents(assistantContents);
+    final targetContents = assistantContents.length <= 1
+        ? assistantContents
+        : favoritesRepository.loadFavoritedAssistantContents(assistantContents);
     final entries = <ChatFavoriteEntry>[];
-    for (final content in favoritedContents) {
+    for (final content in targetContents) {
       final favorite = favoritesRepository.findByAssistantContent(content);
       if (favorite != null) {
         entries.add(
@@ -233,7 +242,7 @@ final class _CompositionChatFavoritesFacade implements ChatFavoritesFacade {
     return ChatFavoritesSnapshot(
       entries: entries,
       collections: [
-        for (final collection in _ref.watch(collectionsProvider))
+        for (final collection in _ref.read(collectionsProvider))
           ChatFavoriteCollectionOption(
             id: collection.id,
             name: collection.name,

@@ -7,21 +7,25 @@ import 'package:go_router/go_router.dart';
 
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 
 import '../navigation/app_destination.dart';
 
-/// 外层常驻壳通过 InheritedWidget 向下传递壳层布局状态，避免页面重复渲染侧栏/底栏。
+/// 外层常驻壳通过 InheritedWidget 向下传递壳层布局状态，仅窗口尺寸/断点变化时通知，
+/// 顶层标签切换不触发已保活分支重建。
 class _AppShellHostScope extends InheritedWidget {
   const _AppShellHostScope({
     required this.shellWidth,
     required this.isCompact,
     required this.spacious,
+    this.onDestinationSelected,
     required super.child,
   });
 
   final double shellWidth;
   final bool isCompact;
   final bool spacious;
+  final ValueChanged<AppDestination>? onDestinationSelected;
 
   static _AppShellHostScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_AppShellHostScope>();
@@ -33,21 +37,141 @@ class _AppShellHostScope extends InheritedWidget {
       spacious != oldWidget.spacious;
 }
 
+/// 单个保活分支的活跃状态作用域，仅在自身切入/切出时通知该分支内的返回拦截器。
+class _AppShellBranchActiveScope extends InheritedWidget {
+  const _AppShellBranchActiveScope({
+    required this.isActive,
+    required super.child,
+  });
+
+  final bool isActive;
+
+  static bool isActiveOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_AppShellBranchActiveScope>()
+          ?.isActive ??
+      true;
+
+  @override
+  bool updateShouldNotify(_AppShellBranchActiveScope oldWidget) =>
+      isActive != oldWidget.isActive;
+}
+
+/// 对话页临时返回目标作用域，仅对话分支的返回拦截器依赖，变化时不触发页面重建。
+class _AppShellBackScope extends InheritedWidget {
+  const _AppShellBackScope({
+    required this.chatReturnDestination,
+    required this.onReturnFromChat,
+    required super.child,
+  });
+
+  final AppDestination? chatReturnDestination;
+  final VoidCallback onReturnFromChat;
+
+  static _AppShellBackScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_AppShellBackScope>();
+
+  @override
+  bool updateShouldNotify(_AppShellBackScope oldWidget) =>
+      chatReturnDestination != oldWidget.chatReturnDestination;
+}
+
 /// 顶层路由共享的常驻导航壳层。
 ///
 /// 负责固定桌面侧栏与移动端底部导航栏，使顶层目的地切换时导航栏保持静止，
-/// 并独立驱动选中高亮与宽屏辅助面板的平滑过渡，只让右侧/上方内容区执行转场。
-class AppShellHost extends StatelessWidget {
+/// 并独立驱动选中高亮与宽屏保活辅助面板的平滑过渡，只让右侧/上方内容区执行转场。
+class AppShellHost extends StatefulWidget {
   const AppShellHost({
     required this.currentDestination,
     required this.child,
     this.auxiliary,
+    this.activeAuxiliaryDestination,
+    this.auxiliaryBuilders = const {},
+    this.onDestinationSelected,
     super.key,
   });
 
   final AppDestination currentDestination;
   final Widget child;
   final Widget? auxiliary;
+
+  /// 当前宽屏侧栏应展示的保活辅助面板所属目的地；为 `null` 时隐藏辅助区但保留已访问面板。
+  final AppDestination? activeAuxiliaryDestination;
+
+  /// 各顶层目的地对应的宽屏辅助面板构造器，首次访问后按需保活。
+  final Map<AppDestination, WidgetBuilder> auxiliaryBuilders;
+
+  /// 顶层导航入口点击回调；未提供时回退到 `context.go(destination.path)`。
+  final ValueChanged<AppDestination>? onDestinationSelected;
+
+  /// 从其他顶层页面切入对话页。
+  ///
+  /// 在常驻保活壳内通过顶层分支跳转复用唯一 [ChatScreen]，避免在来源分支上
+  /// 叠加第二份对话页；同时可选记住单次系统返回目标，使返回回到来源页原位。
+  /// 脱离常驻壳独立挂载（如孤立路由测试）时回退为 `context.push`。
+  static void openChat(
+    BuildContext context, {
+    String? location,
+    AppDestination? returnDestination,
+  }) {
+    final targetLocation = location ?? AppDestination.chat.path;
+    final hostState = context.findAncestorStateOfType<_AppShellHostState>();
+    if (hostState != null) {
+      hostState._openChat(
+        location: targetLocation,
+        returnDestination: returnDestination,
+      );
+      return;
+    }
+    context.push(targetLocation);
+  }
+
+  @override
+  State<AppShellHost> createState() => _AppShellHostState();
+}
+
+class _AppShellHostState extends State<AppShellHost> {
+  AppDestination? _chatReturnDestination;
+
+  @override
+  void didUpdateWidget(AppShellHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentDestination == AppDestination.chat &&
+        widget.currentDestination != AppDestination.chat &&
+        _chatReturnDestination != null) {
+      _chatReturnDestination = null;
+    }
+  }
+
+  void _selectDestination(AppDestination destination) {
+    if (_chatReturnDestination != null) {
+      setState(() => _chatReturnDestination = null);
+    }
+    if (widget.onDestinationSelected case final select?) {
+      select(destination);
+    } else {
+      context.go(destination.path);
+    }
+  }
+
+  void _openChat({
+    required String location,
+    required AppDestination? returnDestination,
+  }) {
+    final resolvedReturn = returnDestination == AppDestination.chat
+        ? null
+        : returnDestination;
+    if (_chatReturnDestination != resolvedReturn) {
+      setState(() => _chatReturnDestination = resolvedReturn);
+    }
+    context.go(location);
+  }
+
+  void _returnFromChat() {
+    final target = _chatReturnDestination;
+    if (target == null) return;
+    _selectDestination(target);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,24 +181,39 @@ class AppShellHost extends StatelessWidget {
         final spacious =
             constraints.maxWidth >= AppBreakpoints.workspaceSidebarWidth &&
             constraints.maxHeight >= AppBreakpoints.workspaceSidebarHeight;
-        final scopedChild = _AppShellHostScope(
-          shellWidth: constraints.maxWidth,
-          isCompact: isCompact,
-          spacious: spacious,
-          child: child,
+        final scopedChild = _AppShellBackScope(
+          chatReturnDestination: _chatReturnDestination,
+          onReturnFromChat: _returnFromChat,
+          child: _AppShellHostScope(
+            shellWidth: constraints.maxWidth,
+            isCompact: isCompact,
+            spacious: spacious,
+            onDestinationSelected: _selectDestination,
+            child: widget.child,
+          ),
         );
 
         return Scaffold(
           bottomNavigationBar: isCompact
-              ? _CompactNavigationBar(currentDestination: currentDestination)
+              ? _CompactNavigationBar(
+                  currentDestination: widget.currentDestination,
+                  onDestinationSelected: _selectDestination,
+                )
               : null,
           body: Row(
             children: [
               if (!isCompact) ...[
                 _DesktopNavigationRail(
-                  currentDestination: currentDestination,
+                  currentDestination: widget.currentDestination,
                   spacious: spacious,
-                  auxiliary: spacious ? auxiliary : null,
+                  auxiliary: spacious ? widget.auxiliary : null,
+                  activeAuxiliaryDestination: spacious
+                      ? widget.activeAuxiliaryDestination
+                      : null,
+                  auxiliaryBuilders: spacious
+                      ? widget.auxiliaryBuilders
+                      : const {},
+                  onDestinationSelected: _selectDestination,
                 ),
                 const VerticalDivider(width: 1),
               ],
@@ -83,6 +222,61 @@ class AppShellHost extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// 顶层保活分支容器：保留所有已访问页面的滚动与状态，同时对非活跃分支做焦点、语义、
+/// 指针与动画隔离，并在切换分支时播放零 `saveLayer` 的底色遮罩揭示动画。
+class AppStatefulBranchContainer extends StatelessWidget {
+  const AppStatefulBranchContainer({
+    required this.currentIndex,
+    required this.children,
+    super.key,
+  });
+
+  final int currentIndex;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSurfaceReveal(
+      surfaceColor: Theme.of(context).scaffoldBackgroundColor,
+      revealKey: currentIndex,
+      child: IndexedStack(
+        index: currentIndex,
+        children: [
+          for (var i = 0; i < children.length; i++)
+            _KeepAliveBranchSlot(active: i == currentIndex, child: children[i]),
+        ],
+      ),
+    );
+  }
+}
+
+class _KeepAliveBranchSlot extends StatelessWidget {
+  const _KeepAliveBranchSlot({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return _AppShellBranchActiveScope(
+      isActive: active,
+      child: IgnorePointer(
+        ignoring: !active,
+        child: ExcludeSemantics(
+          excluding: !active,
+          child: ExcludeFocus(
+            excluding: !active,
+            child: TickerMode(
+              enabled: active,
+              child: RepaintBoundary(child: child),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -135,36 +329,20 @@ class AppShellScaffold extends StatelessWidget {
   /// 条件后再决定是否放行路由 pop。
   @override
   Widget build(BuildContext context) {
-    // 压栈子路由可正常 pop 回上一级；无 router 环境（理论上不存在）时按
-    // 不可 pop 处理，维持顶层兜底语义。
-    final router = GoRouter.maybeOf(context);
-    final canPop =
-        !hasLocalBackTarget &&
-        (currentDestination == AppDestination.chat ||
-            (router?.canPop() ?? false));
-
-    return PopScope<void>(
-      canPop: canPop,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        // 页面本地返回目标优先：清理本地状态，路由保持不变。
-        if (hasLocalBackTarget) {
-          onLocalBack!.call();
-          return;
-        }
-        // 非对话顶层目的地统一退回对话页；对话根没有本地目标时不改写路由，
-        // 由系统处理退出。
-        if (currentDestination != AppDestination.chat) {
-          context.go(AppDestination.chat.path);
-        }
-      },
-      child: _buildShellLayout(context),
+    final host = _AppShellHostScope.maybeOf(context);
+    return _ShellBackGuard(
+      currentDestination: currentDestination,
+      hasLocalBackTarget: hasLocalBackTarget,
+      onLocalBack: onLocalBack,
+      onReturnToChat: host?.onDestinationSelected == null
+          ? null
+          : () => host!.onDestinationSelected!(AppDestination.chat),
+      child: _buildShellLayout(context, host),
     );
   }
 
   /// 构建自适应页面脚手架，并把路由切换交给 GoRouter。
-  Widget _buildShellLayout(BuildContext context) {
-    final host = _AppShellHostScope.maybeOf(context);
+  Widget _buildShellLayout(BuildContext context, _AppShellHostScope? host) {
     if (host != null) {
       return _buildHostedPage(
         shellWidth: host.shellWidth,
@@ -273,11 +451,71 @@ class AppShellScaffold extends StatelessWidget {
   }
 }
 
-/// 紧凑窗口使用的底部导航栏，在常驻壳内保持静止并播放原生选中指示器动画。
-class _CompactNavigationBar extends StatelessWidget {
-  const _CompactNavigationBar({required this.currentDestination});
+/// 隔离监听当前分支活跃状态的系统返回拦截器，避免切页时触发整个页面 Scaffold 重建。
+class _ShellBackGuard extends StatelessWidget {
+  const _ShellBackGuard({
+    required this.currentDestination,
+    required this.hasLocalBackTarget,
+    required this.onLocalBack,
+    required this.onReturnToChat,
+    required this.child,
+  });
 
   final AppDestination currentDestination;
+  final bool hasLocalBackTarget;
+  final VoidCallback? onLocalBack;
+  final VoidCallback? onReturnToChat;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final isActiveBranch = _AppShellBranchActiveScope.isActiveOf(context);
+    final backScope = currentDestination == AppDestination.chat
+        ? _AppShellBackScope.maybeOf(context)
+        : null;
+    final hasChatReturnTarget = backScope?.chatReturnDestination != null;
+    final router = GoRouter.maybeOf(context);
+    final canPop =
+        !isActiveBranch ||
+        (!hasLocalBackTarget &&
+            ((currentDestination == AppDestination.chat &&
+                    !hasChatReturnTarget) ||
+                (router?.canPop() ?? false)));
+
+    return PopScope<void>(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop || !isActiveBranch) return;
+        if (hasLocalBackTarget) {
+          onLocalBack!.call();
+          return;
+        }
+        if (currentDestination == AppDestination.chat && hasChatReturnTarget) {
+          backScope!.onReturnFromChat();
+          return;
+        }
+        if (currentDestination != AppDestination.chat) {
+          if (onReturnToChat != null) {
+            onReturnToChat!.call();
+          } else {
+            context.go(AppDestination.chat.path);
+          }
+        }
+      },
+      child: child,
+    );
+  }
+}
+
+/// 紧凑窗口使用的底部导航栏，在常驻壳内保持静止并播放原生选中指示器动画。
+class _CompactNavigationBar extends StatelessWidget {
+  const _CompactNavigationBar({
+    required this.currentDestination,
+    this.onDestinationSelected,
+  });
+
+  final AppDestination currentDestination;
+  final ValueChanged<AppDestination>? onDestinationSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -296,7 +534,11 @@ class _CompactNavigationBar extends StatelessWidget {
             return;
           }
 
-          context.go(destination.path);
+          if (onDestinationSelected case final select?) {
+            select(destination);
+          } else {
+            context.go(destination.path);
+          }
         },
         destinations: [
           for (final destination in AppDestination.values)
@@ -332,9 +574,15 @@ class _DesktopNavigationRail extends StatelessWidget {
     required this.currentDestination,
     required this.spacious,
     this.auxiliary,
+    this.activeAuxiliaryDestination,
+    this.auxiliaryBuilders = const {},
+    this.onDestinationSelected,
   });
 
   final Widget? auxiliary;
+  final AppDestination? activeAuxiliaryDestination;
+  final Map<AppDestination, WidgetBuilder> auxiliaryBuilders;
+  final ValueChanged<AppDestination>? onDestinationSelected;
   final bool spacious;
   final AppDestination currentDestination;
 
@@ -396,25 +644,32 @@ class _DesktopNavigationRail extends StatelessWidget {
                   child: Column(children: primaryItems),
                 ),
               ),
-            if (spacious)
+            if (spacious) ...[
+              const SizedBox(height: AppSpacing.sm),
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: AppAnimations.panelTransition,
-                  switchInCurve: AppAnimations.standardCurve,
-                  switchOutCurve: Curves.easeInCubic,
-                  child: auxiliary != null
-                      ? KeyedSubtree(
-                          key: ValueKey(currentDestination),
-                          child: auxiliary!,
-                        )
-                      : const SizedBox.shrink(key: ValueKey('empty-auxiliary')),
-                ),
+                child: auxiliaryBuilders.isNotEmpty
+                    ? _KeepAliveAuxiliarySlot(
+                        activeDestination: activeAuxiliaryDestination,
+                        builders: auxiliaryBuilders,
+                        surfaceColor: theme.colorScheme.surfaceContainer,
+                      )
+                    : AppSurfaceReveal(
+                        surfaceColor: theme.colorScheme.surfaceContainer,
+                        revealKey: auxiliary != null
+                            ? currentDestination
+                            : null,
+                        slideOffsetY: 4,
+                        child: auxiliary ?? const SizedBox.shrink(),
+                      ),
               ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
             for (final destination in const [
               AppDestination.settings,
               AppDestination.sync,
             ])
               _navigationItem(context, destination),
+            const SizedBox(height: AppSpacing.sm),
           ],
         ),
       ),
@@ -438,11 +693,13 @@ class _DesktopNavigationRail extends StatelessWidget {
       ),
     );
 
+    final selectionColor = theme.uiColors.selection;
     final item = AnimatedContainer(
       duration: AppAnimations.quickTransition,
       curve: AppAnimations.standardCurve,
       decoration: BoxDecoration(
-        color: selected ? theme.uiColors.selection : Colors.transparent,
+        // 同色零透明终点，避免从 Colors.transparent (纯黑) 插值时发灰闪暗。
+        color: selected ? selectionColor : selectionColor.withValues(alpha: 0),
         borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
       clipBehavior: Clip.antiAlias,
@@ -473,14 +730,75 @@ class _DesktopNavigationRail extends StatelessWidget {
                 )
               : iconWidget,
           onTap: () {
-            if (!selected) context.go(destination.path);
+            if (selected) return;
+            if (onDestinationSelected case final select?) {
+              select(destination);
+            } else {
+              context.go(destination.path);
+            }
           },
         ),
       ),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 2,
+      ),
       child: spacious ? item : Tooltip(message: destination.label, child: item),
+    );
+  }
+}
+
+/// 宽屏侧栏辅助区保活槽位：按需懒挂载并在切走后保留会话/作品列表滚动与搜索状态。
+class _KeepAliveAuxiliarySlot extends StatefulWidget {
+  const _KeepAliveAuxiliarySlot({
+    required this.activeDestination,
+    required this.builders,
+    required this.surfaceColor,
+  });
+
+  final AppDestination? activeDestination;
+  final Map<AppDestination, WidgetBuilder> builders;
+  final Color surfaceColor;
+
+  @override
+  State<_KeepAliveAuxiliarySlot> createState() =>
+      _KeepAliveAuxiliarySlotState();
+}
+
+class _KeepAliveAuxiliarySlotState extends State<_KeepAliveAuxiliarySlot> {
+  final Set<AppDestination> _builtDestinations = <AppDestination>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.activeDestination;
+    if (active != null && widget.builders.containsKey(active)) {
+      _builtDestinations.add(active);
+    }
+    final destinations = widget.builders.keys.toList(growable: false);
+    final activeSlotIndex = active == null
+        ? 0
+        : destinations.indexOf(active) + 1;
+    final resolvedIndex = activeSlotIndex < 0 ? 0 : activeSlotIndex;
+
+    return AppSurfaceReveal(
+      surfaceColor: widget.surfaceColor,
+      revealKey: resolvedIndex == 0 ? null : active,
+      slideOffsetY: 4,
+      child: IndexedStack(
+        index: resolvedIndex,
+        children: [
+          const SizedBox.shrink(),
+          for (var i = 0; i < destinations.length; i++)
+            _KeepAliveBranchSlot(
+              active: resolvedIndex == i + 1,
+              child: _builtDestinations.contains(destinations[i])
+                  ? widget.builders[destinations[i]]!(context)
+                  : const SizedBox.shrink(),
+            ),
+        ],
+      ),
     );
   }
 }
