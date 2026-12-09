@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-
-import '../../../../application/providers/model_catalog_workflow.dart';
-import '../../../../domain/models/providers/model_catalog_entry.dart';
-import '../../../../domain/models/providers/llm_provider_config.dart';
-import '../../shared/settings_form_dialog_scaffold.dart';
-import '../../shared/settings_form_dialog_state_mixin.dart';
-import 'model_fetch_section.dart';
+import 'package:oh_my_llm/features/settings/application/providers/model_catalog_workflow.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/model_catalog_entry.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/providers/forms/model_fetch_section.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_scaffold.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_state_mixin.dart';
 
 /// 服务商下模型表单的提交数据。
 class ModelConfigFormData {

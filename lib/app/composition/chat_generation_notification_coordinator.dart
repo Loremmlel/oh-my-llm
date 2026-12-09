@@ -122,9 +122,8 @@ final class ChatGenerationNotificationCoordinator {
     if (_disposed) return;
     _disposed = true;
     _cancelPendingTimer();
-    final subscription = _subscription;
+    unawaited(_subscription?.cancel());
     _subscription = null;
-    if (subscription != null) unawaited(subscription.cancel());
   }
 
   // ── 状态入口 ──────────────────────────────────────────────

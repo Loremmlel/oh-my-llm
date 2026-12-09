@@ -1,10 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../domain/models/video_item.dart';
-import 'directory_weighted_shuffle.dart';
-import 'media_library_session_controller.dart';
-import 'models/media_library_failure.dart';
+import 'package:oh_my_llm/features/media/application/directory_weighted_shuffle.dart';
+import 'package:oh_my_llm/features/media/application/media_library_session_controller.dart';
+import 'package:oh_my_llm/features/media/application/models/media_library_failure.dart';
+import 'package:oh_my_llm/features/media/domain/models/video_item.dart';
 
 // ── 状态定义 ────────────────────────────────────────────
 

@@ -1,7 +1,9 @@
-import '../../domain/models/chat_conversation.dart';
-import 'chat_generation_contract.dart';
-import 'chat_generation_run.dart';
-import '../ports/chat_generation_client.dart';
+import 'dart:async';
+
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_contract.dart';
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_run.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 
 /// generation 时序的唯一 owner（不变量 1）。
 ///
@@ -39,7 +41,7 @@ class ChatGenerationCoordinator {
       command: command,
     );
     _currentRun = run;
-    run.start();
+    unawaited(run.start());
     return run.completion;
   }
 
@@ -48,7 +50,7 @@ class ChatGenerationCoordinator {
   Future<ChatConversation?> stop() {
     final run = _currentRun;
     if (run == null) return Future.value(null);
-    run.requestStop();
+    unawaited(run.requestStop());
     return run.completion;
   }
 

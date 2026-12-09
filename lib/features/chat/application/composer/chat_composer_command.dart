@@ -1,20 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
+import 'package:oh_my_llm/features/chat/application/composer/composer_draft_controller.dart';
+import 'package:oh_my_llm/features/chat/application/composer/template_prompt_compilation_provider.dart';
+import 'package:oh_my_llm/features/chat/application/composer/templated_user_message_builder.dart';
+import 'package:oh_my_llm/features/chat/application/requests/chat_context_preview.dart';
+import 'package:oh_my_llm/features/chat/application/requests/chat_image_input_policy.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
-
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_image_attachment.dart';
-import '../sessions/chat_sessions_controller.dart';
-import '../requests/chat_image_input_policy.dart';
-import '../requests/chat_context_preview.dart';
-import 'composer_draft_controller.dart';
-import 'template_prompt_compilation_provider.dart';
-import 'templated_user_message_builder.dart';
 
 /// 用户点发送/提交编辑时携带的不可变输入。
 class ChatComposerSubmitIntent {
@@ -236,7 +237,9 @@ class ChatComposerCommand {
     _ref
         .read(chatSessionsProvider.notifier)
         .updateActiveConversationPreferences(selectedModelId: modelId);
-    _ref.read(chatDefaultsProvider.notifier).rememberModelId(modelId);
+    unawaited(
+      _ref.read(chatDefaultsProvider.notifier).rememberModelId(modelId),
+    );
   }
 
   /// 选择 provider：选该 provider 第一个有效模型；无模型时 no-op。

@@ -1,8 +1,5 @@
-import '../helpers/fake_tool_protocol_http_client.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:oh_my_llm/app/composition/llm_bindings.dart';
 import 'package:oh_my_llm/core/http/custom_headers_http_client.dart';
 import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
@@ -12,6 +9,8 @@ import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';
+
+import '../helpers/fake_tool_protocol_http_client.dart';
 
 void main() {
   for (final protocol in LlmApiProtocol.values) {

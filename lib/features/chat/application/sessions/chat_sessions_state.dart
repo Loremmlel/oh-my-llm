@@ -1,9 +1,8 @@
 import 'package:equatable/equatable.dart';
-
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_conversation_summary.dart';
-import '../../domain/models/chat_message.dart';
-import '../generation/chat_generation_lifecycle.dart';
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// 当前流式中的 assistant 消息增量。
 ///

@@ -3,10 +3,10 @@ import 'dart:isolate';
 
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 
-import '../../application/ports/history_page_query.dart';
-import 'history_reader_entry_point.dart';
-import 'history_reader_protocol.dart';
-import 'sqlite_chat_conversation_repository.dart';
+import 'package:oh_my_llm/features/chat/application/ports/history_page_query.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/history_reader_entry_point.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/history_reader_protocol.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/sqlite_chat_conversation_repository.dart';
 
 /// [HistoryPageQuery] 的 SQLite 生产实现。
 ///
@@ -38,9 +38,9 @@ class SqliteHistoryPageQueryAdapter implements HistoryPageQuery {
   final _responsePort = ReceivePort();
   final _isolateErrorPort = ReceivePort();
   final _isolateExitPort = ReceivePort();
-  StreamSubscription? _responseSubscription;
-  StreamSubscription? _isolateErrorSubscription;
-  StreamSubscription? _isolateExitSubscription;
+  StreamSubscription<Object?>? _responseSubscription;
+  StreamSubscription<Object?>? _isolateErrorSubscription;
+  StreamSubscription<Object?>? _isolateExitSubscription;
   final Map<int, Completer<HistoryPageResult>> _pending = {};
   int _nextCommandId = 0;
 
@@ -106,32 +106,34 @@ class SqliteHistoryPageQueryAdapter implements HistoryPageQuery {
       }
     });
 
-    Isolate.spawn(
-      historyReaderEntryPoint,
-      HistoryReaderBootstrap(
-        responsePort: _responsePort.sendPort,
-        databasePath: _database.path,
+    unawaited(
+      Isolate.spawn(
+        historyReaderEntryPoint,
+        HistoryReaderBootstrap(
+          responsePort: _responsePort.sendPort,
+          databasePath: _database.path,
+        ),
+        onError: _isolateErrorPort.sendPort,
+        onExit: _isolateExitPort.sendPort,
+        errorsAreFatal: true,
+      ).then(
+        (isolate) {
+          if (_disposed) {
+            // dispose 先于 spawn 完成：worker 收不到 Close 命令，立即终止，
+            // 不让它带着自有连接存活。
+            isolate.kill(priority: Isolate.immediate);
+            return;
+          }
+          _isolate = isolate;
+        },
+        onError: (Object error) {
+          if (!completer.isCompleted) {
+            completer.completeError(
+              HistoryPageQueryException('历史页 read worker spawn 失败: $error'),
+            );
+          }
+        },
       ),
-      onError: _isolateErrorPort.sendPort,
-      onExit: _isolateExitPort.sendPort,
-      errorsAreFatal: true,
-    ).then(
-      (isolate) {
-        if (_disposed) {
-          // dispose 先于 spawn 完成：worker 收不到 Close 命令，立即终止，
-          // 不让它带着自有连接存活。
-          isolate.kill(priority: Isolate.immediate);
-          return;
-        }
-        _isolate = isolate;
-      },
-      onError: (Object error) {
-        if (!completer.isCompleted) {
-          completer.completeError(
-            HistoryPageQueryException('历史页 read worker spawn 失败: $error'),
-          );
-        }
-      },
     );
 
     return completer.future;

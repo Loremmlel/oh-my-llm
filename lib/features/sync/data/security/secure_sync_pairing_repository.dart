@@ -1,12 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:oh_my_llm/core/persistence/versioned_json_storage.dart';
-
-import '../../application/ports/sync_pairing_repository.dart';
-import '../../domain/models/session/sync_pairing.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
+import 'package:oh_my_llm/features/sync/domain/models/session/sync_pairing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// secure-store 的窄适配器，允许测试替换且避免在 application 暴露插件。
 abstract interface class SyncSecureStore {

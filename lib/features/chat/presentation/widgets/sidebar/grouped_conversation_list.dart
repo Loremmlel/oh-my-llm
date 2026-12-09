@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/chat_conversation_groups.dart';
-import '../../../domain/models/chat_conversation_summary.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_conversation_groups.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 
 /// 按时间分组并虚拟化渲染的会话列表。
 ///

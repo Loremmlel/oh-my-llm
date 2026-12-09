@@ -6,13 +6,12 @@ import 'package:oh_my_llm/core/llm/llm_client.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
-
-import '../../application/ports/chat_generation_client.dart';
-import '../../application/ports/chat_image_store.dart';
-import '../../application/requests/chat_image_input_policy.dart';
-import '../../domain/models/chat_message.dart';
-import 'anthropic/anthropic_message_transformer.dart';
-import 'chat_completions/inline_reasoning_tag_splitter.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_image_store.dart';
+import 'package:oh_my_llm/features/chat/application/requests/chat_image_input_policy.dart';
+import 'package:oh_my_llm/features/chat/data/generation/anthropic/anthropic_message_transformer.dart';
+import 'package:oh_my_llm/features/chat/data/generation/chat_completions/inline_reasoning_tag_splitter.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// 聊天文本政策留在此边界，共享调用保留模型原始输出。
 class ChatTextGenerationAdapter extends ChatGenerationClient {
@@ -63,11 +62,8 @@ class ChatTextGenerationAdapter extends ChatGenerationClient {
       onResume: () => subscription?.resume(),
       onCancel: () {
         control.cancel();
-        final active = subscription;
-        if (active != null) {
-          // 订阅者已取消，生成器退出时的错误只属于清理，不能再成为未处理异常。
-          unawaited(active.cancel().catchError((Object _, StackTrace _) {}));
-        }
+        // 订阅者已取消，生成器退出时的错误只属于清理。
+        subscription?.cancel().ignore();
       },
     );
     return output.stream;

@@ -1,18 +1,16 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/utils/id_generator.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:oh_my_llm/core/utils/id_generator.dart';
-
-import '../../../application/preferences/output_processing_settings_controller.dart';
-import '../../../domain/models/preferences/output_processing_settings.dart';
-import '../shared/settings_helpers.dart';
-import '../shared/settings_empty_state.dart';
-import '../shared/settings_section_card.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/output_processing_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/output_processing_settings.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
 
 /// 输出处理标签页：管理作用于模型回复正文的正则过滤/替换规则。
 class OutputProcessingTab extends ConsumerWidget {

@@ -1,11 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../../application/preferences/chat_defaults_controller.dart';
-import '../../../../application/prompts/preset_prompts_controller.dart';
-import '../../../../domain/models/prompts/preset_prompt.dart';
-import '../../shared/settings_helpers.dart';
-import 'preset_prompts_view.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/lists/preset_prompts_view.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
 
 class PresetPromptsList extends ConsumerWidget {
   const PresetPromptsList({

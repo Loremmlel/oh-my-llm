@@ -4,8 +4,8 @@ import 'dart:io';
 
 import 'package:oh_my_llm/core/http/http_route_handler.dart';
 
-import '../../domain/models/protocol/sync_protocol_failure.dart';
-import '../../domain/models/protocol/sync_protocol_message.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
 
 /// 处理 `POST /sync` 请求的 Handler。
 ///
@@ -29,7 +29,7 @@ class SyncHttpHandler implements HttpRouteHandler {
           .timeout(const Duration(seconds: 30));
       final decoded = SyncProtocolCodec.decode(body);
       if (decoded case SyncProtocolDecodeFailure(:final failure)) {
-        _writeJsonResponse(
+        await _writeJsonResponse(
           request,
           SyncProtocolError(requestId: '', failure: failure),
         );
@@ -39,9 +39,9 @@ class SyncHttpHandler implements HttpRouteHandler {
       final response = await onRequest(
         (decoded as SyncProtocolDecodeSuccess).message,
       ).timeout(const Duration(seconds: 15));
-      _writeJsonResponse(request, response);
+      await _writeJsonResponse(request, response);
     } on TimeoutException {
-      _writeJsonResponse(
+      await _writeJsonResponse(
         request,
         const SyncProtocolError(
           requestId: '',
@@ -49,7 +49,7 @@ class SyncHttpHandler implements HttpRouteHandler {
         ),
       );
     } catch (_) {
-      _writeJsonResponse(
+      await _writeJsonResponse(
         request,
         const SyncProtocolError(
           requestId: '',
@@ -59,13 +59,16 @@ class SyncHttpHandler implements HttpRouteHandler {
     }
   }
 
-  void _writeJsonResponse(HttpRequest request, SyncProtocolMessage message) {
+  Future<void> _writeJsonResponse(
+    HttpRequest request,
+    SyncProtocolMessage message,
+  ) async {
     final body = SyncProtocolCodec.encode(message);
     request.response
       ..statusCode = _statusFor(message)
       ..headers.contentType = ContentType.json
-      ..write(body)
-      ..close();
+      ..write(body);
+    await request.response.close();
   }
 
   int _statusFor(SyncProtocolMessage message) {

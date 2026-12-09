@@ -1,13 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/chat/application/ports/history_page_query.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/history/presentation/history_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/chat/controllable_history_page_query.dart';
 import '../../../helpers/fixtures.dart';

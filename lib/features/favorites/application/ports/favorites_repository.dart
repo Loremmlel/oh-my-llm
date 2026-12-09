@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/models/favorite.dart';
-import '../../domain/models/favorite_page.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite_page.dart';
 
 /// 必须由 app composition 或测试显式绑定的收藏记录仓库。
 final favoritesRepositoryProvider = Provider<FavoritesRepository>((ref) {

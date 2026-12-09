@@ -1,14 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-
-import '../../../../application/preferences/chat_defaults_controller.dart';
-import '../../../../application/providers/llm_model_configs_controller.dart';
-import '../../../../domain/models/providers/llm_provider_config.dart';
-import '../../shared/settings_helpers.dart';
-import '../model_capability_chips.dart';
-import '../../shared/settings_table_row.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
+import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/providers/model_capability_chips.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_table_row.dart';
 
 class ProviderModelTile extends ConsumerStatefulWidget {
   static const columnFlexes = [3, 4, 2, 2, 3];

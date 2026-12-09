@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 
-import '../../application/ports/preset_import_source.dart';
+import 'package:oh_my_llm/features/settings/application/ports/preset_import_source.dart';
 
 Future<SelectedPresetFile?> pickPresetImportFile() async {
   final files = await FilePicker.pickFiles(

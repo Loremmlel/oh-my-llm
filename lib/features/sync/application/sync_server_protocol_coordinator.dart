@@ -1,16 +1,15 @@
 import 'dart:convert';
 
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document.dart';
-
-import '../domain/models/session/sync_pairing.dart';
-import '../domain/models/protocol/sync_protocol_failure.dart';
-import '../domain/models/protocol/sync_protocol_message.dart';
-import '../domain/models/session/sync_session.dart';
-import 'ports/settings_sync_facade.dart';
-import 'ports/sync_clock.dart';
-import 'ports/sync_crypto.dart';
-import 'ports/sync_pairing_repository.dart';
-import 'sync_session_registry.dart';
+import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_crypto.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
+import 'package:oh_my_llm/features/sync/application/sync_session_registry.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
+import 'package:oh_my_llm/features/sync/domain/models/session/sync_pairing.dart';
+import 'package:oh_my_llm/features/sync/domain/models/session/sync_session.dart';
 
 /// server protocol 的配对、会话与加密编排；HTTP handler 仅负责编解码和 status 映射。
 final class SyncServerProtocolCoordinator {

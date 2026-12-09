@@ -131,7 +131,7 @@ void main() {
       // preparing stop 路径下 streamController 不会被 listen，单订阅 controller 无
       // 消费者时 close 的 done future 不完成；用 void lambda 避免 tearDown await 它。
       addTearDown(() {
-        streamController.close();
+        unawaited(streamController.close());
       });
       fakeClient.enqueueStream(streamController.stream);
 

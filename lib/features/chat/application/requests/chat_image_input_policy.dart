@@ -1,6 +1,6 @@
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_image_attachment.dart';
-import 'checkpoint_request_context.dart';
+import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 
 const unsupportedChatImageInputMessage =
     '当前模型未开启图像输入。请切换模型、开启模型的图像能力，或移除／排除图片。';

@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/persistence/settings_key_value_store.dart';
 import 'package:oh_my_llm/core/persistence/versioned_json_storage.dart';
@@ -9,6 +7,7 @@ import 'package:oh_my_llm/features/settings/application/providers/llm_model_conf
 import 'package:oh_my_llm/features/settings/application/providers/llm_provider_import_merger.dart';
 import 'package:oh_my_llm/features/settings/data/providers/llm_model_config_repository.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 LlmProviderModelConfig _model({
   String id = 'model-1',

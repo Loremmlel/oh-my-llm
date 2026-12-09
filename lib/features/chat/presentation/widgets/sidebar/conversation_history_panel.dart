@@ -3,8 +3,8 @@ import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 
-import '../../../domain/chat_conversation_groups.dart';
-import 'grouped_conversation_list.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_conversation_groups.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/sidebar/grouped_conversation_list.dart';
 
 /// 聊天页侧边历史面板，用于快速切换会话。
 class ConversationHistoryPanel extends StatelessWidget {

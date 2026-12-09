@@ -1,14 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/adaptive_grid/app_adaptive_grid.dart';
-
-import '../../application/media_grid_density_controller.dart';
-import '../../domain/models/file_item.dart';
-import '../models/media_grid_layout_spec.dart';
-import '../models/media_grid_tile_metrics.dart';
-import 'media_file_tile.dart';
+import 'package:oh_my_llm/features/media/application/media_grid_density_controller.dart';
+import 'package:oh_my_llm/features/media/domain/models/file_item.dart';
+import 'package:oh_my_llm/features/media/presentation/models/media_grid_layout_spec.dart';
+import 'package:oh_my_llm/features/media/presentation/models/media_grid_tile_metrics.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/media_file_tile.dart';
 
 /// 媒体文件网格视图。
 ///

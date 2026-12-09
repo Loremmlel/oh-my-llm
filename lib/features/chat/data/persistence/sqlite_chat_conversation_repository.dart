@@ -2,13 +2,12 @@ import 'dart:convert';
 
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
-
-import '../../application/ports/chat_conversation_repository.dart';
-import '../../domain/models/chat_checkpoint.dart';
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_conversation_summary.dart';
-import '../../domain/models/chat_message.dart';
-import 'chat_sql_codec.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_conversation_repository.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/chat_sql_codec.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// 基于 SQLite 的会话持久化仓库，负责按表保存会话树与分支选择。
 class SqliteChatConversationRepository implements ChatConversationRepository {

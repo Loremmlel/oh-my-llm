@@ -1,12 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
+import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-
-import '../../../application/favorites/chat_favorites_facade.dart';
+import 'package:oh_my_llm/features/chat/application/favorites/chat_favorites_facade.dart';
 
 /// 点击收藏按钮后弹出的选择/新建收藏夹对话框。
 ///

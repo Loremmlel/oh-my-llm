@@ -107,7 +107,7 @@ void main() {
         'operation': 'delete',
         'table': 'characters',
         'row_id': 'b',
-        'cells': [],
+        'cells': <Object?>[],
         'sql': 'ignored',
       },
     ]) {

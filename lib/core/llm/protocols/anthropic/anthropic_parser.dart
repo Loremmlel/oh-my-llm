@@ -2,10 +2,9 @@ import 'dart:convert';
 
 import 'package:oh_my_llm/core/http/sse_event_decoder.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
-
-import '../../llm_content.dart';
 
 /// 单个 Anthropic SSE 事件的解析结果。
 ///
@@ -117,7 +116,7 @@ class AnthropicParser {
     return calls;
   }
 
-  void _recordNative(Map event) {
+  void _recordNative(Map<Object?, Object?> event) {
     final index = event['index'];
     switch (event['type']) {
       case 'content_block_start':
@@ -277,7 +276,7 @@ class AnthropicParser {
   }
 
   /// `message_start`：从原生 message envelope 提取输入与缓存用量。
-  AnthropicParseResult _handleMessageStart(Map decoded) {
+  AnthropicParseResult _handleMessageStart(Map<Object?, Object?> decoded) {
     final message = decoded['message'];
     final eventUsage = message is Map ? _extractUsage(message['usage']) : null;
     if (eventUsage == null) {
@@ -288,7 +287,10 @@ class AnthropicParser {
   }
 
   /// `content_block_start`：接受文本、思考与客户端工具，其余内容类型明确失败。
-  AnthropicParseResult _handleContentBlockStart(Map decoded, String data) {
+  AnthropicParseResult _handleContentBlockStart(
+    Map<Object?, Object?> decoded,
+    String data,
+  ) {
     final block = decoded['content_block'];
     final blockType = block is Map ? block['type'] : null;
     if (blockType == 'text' ||
@@ -306,7 +308,10 @@ class AnthropicParser {
   }
 
   /// `content_block_delta`：按 delta 类型分发文本增量与推理增量。
-  AnthropicParseResult _handleContentBlockDelta(Map decoded, String data) {
+  AnthropicParseResult _handleContentBlockDelta(
+    Map<Object?, Object?> decoded,
+    String data,
+  ) {
     final delta = decoded['delta'];
     if (delta is! Map) {
       // 无 delta 的记账事件，忽略。
@@ -332,7 +337,7 @@ class AnthropicParser {
   }
 
   /// `message_delta`：提取归一化 stop_reason 与自然携带的 usage。
-  AnthropicParseResult _handleMessageDelta(Map decoded) {
+  AnthropicParseResult _handleMessageDelta(Map<Object?, Object?> decoded) {
     final delta = decoded['delta'];
     final rawStopReason = delta is Map ? delta['stop_reason'] : null;
     final eventUsage = _extractUsage(decoded['usage']);
@@ -375,7 +380,7 @@ class AnthropicParser {
 
   /// `error` 事件：从官方错误 envelope（`error.type`/`error.message`）提取
   /// code/message 后抛异常。
-  Never _throwErrorEvent(Map decoded, String data) {
+  Never _throwErrorEvent(Map<Object?, Object?> decoded, String data) {
     final error = decoded['error'];
     final message = error is Map ? error['message'] : null;
     final code = error is Map ? error['type'] : null;

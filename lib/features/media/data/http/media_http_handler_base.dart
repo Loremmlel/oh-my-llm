@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:oh_my_llm/core/http/http_response_writer.dart';
 import 'package:oh_my_llm/core/http/http_route_handler.dart';
 
-import '../scanning/media_directory_scanner.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
 
 /// 媒体 HTTP Handler 抽象基类。
 ///
@@ -38,15 +38,19 @@ abstract class MediaHttpHandlerBase implements HttpRouteHandler {
       final relativePath = extractPath(request);
       await handleSafe(request, relativePath);
     } on PathTraversalException catch (e) {
-      writeJsonError(request.response, HttpStatus.forbidden, '路径穿越被拒绝: $e');
+      await writeJsonError(
+        request.response,
+        HttpStatus.forbidden,
+        '路径穿越被拒绝: $e',
+      );
     } on FileSystemException catch (e) {
       final status = e.osError?.errorCode == 2
           ? HttpStatus.notFound
           : HttpStatus.internalServerError;
-      writeJsonError(request.response, status, '文件访问失败: ${e.message}');
+      await writeJsonError(request.response, status, '文件访问失败: ${e.message}');
     } catch (e) {
       if (await onUnhandledError(request, e)) return;
-      writeJsonError(
+      await writeJsonError(
         request.response,
         HttpStatus.internalServerError,
         '服务端错误: $e',

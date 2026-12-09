@@ -1,16 +1,16 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
-
-import '../application/media_browser_controller.dart';
-import '../application/media_library_session_controller.dart';
-import '../application/shuffle_playback_controller.dart';
-import '../domain/media_file_classification.dart';
-import 'widgets/media_grid_view.dart';
-import 'widgets/media_browser_toolbar.dart';
+import 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
+import 'package:oh_my_llm/features/media/application/media_library_session_controller.dart';
+import 'package:oh_my_llm/features/media/application/shuffle_playback_controller.dart';
+import 'package:oh_my_llm/features/media/domain/media_file_classification.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/media_browser_toolbar.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/media_grid_view.dart';
 
 /// 媒体浏览器 Tab 内容组件。
 ///
@@ -92,20 +92,24 @@ class _MediaBrowserTabState extends ConsumerState<MediaBrowserTab> {
             errorMessage: state.errorMessage,
             onItemTap: (item) {
               if (item.isDirectory) {
-                controller.navigateTo(item.relativePath);
+                unawaited(controller.navigateTo(item.relativePath));
               } else if (isImageFile(item.name)) {
-                context.pushNamed(
-                  AppRouteName.mediaImage,
-                  queryParameters: {
-                    AppRouteParameter.mediaPath: item.relativePath,
-                  },
+                unawaited(
+                  context.pushNamed(
+                    AppRouteName.mediaImage,
+                    queryParameters: {
+                      AppRouteParameter.mediaPath: item.relativePath,
+                    },
+                  ),
                 );
               } else if (isVideoFile(item.name)) {
-                context.pushNamed(
-                  AppRouteName.mediaVideo,
-                  queryParameters: {
-                    AppRouteParameter.mediaPath: item.relativePath,
-                  },
+                unawaited(
+                  context.pushNamed(
+                    AppRouteName.mediaVideo,
+                    queryParameters: {
+                      AppRouteParameter.mediaPath: item.relativePath,
+                    },
+                  ),
                 );
               }
               // 其他类型文件：无操作

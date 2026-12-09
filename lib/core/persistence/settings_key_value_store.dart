@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'shared_preferences_provider.dart';
 
 /// 设置持久化所需的最小键值读写契约。
 abstract interface class SettingsKeyValueStore {

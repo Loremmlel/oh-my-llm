@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/features/favorites/application/favorites_browse_preferences_controller.dart';
@@ -9,6 +7,7 @@ import 'package:oh_my_llm/features/favorites/application/ports/collections_repos
 import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/collection_delete_request.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/favorite_collection_summary.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// 只实现存在性查询的假收藏夹仓库。
 class _StubCollectionsRepository implements CollectionsRepository {

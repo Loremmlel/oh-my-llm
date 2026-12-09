@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/utils/text_formatting.dart';
 
-import '../../../../domain/models/prompts/fixed_prompt_sequence.dart';
-import '../../shared/settings_empty_state.dart';
-import '../../shared/settings_entity_row.dart';
-import '../../shared/settings_helpers.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_sequence.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_entity_row.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
 
 /// 固定顺序提示词列表，负责展示、编辑和删除序列。
 class FixedPromptSequencesList extends StatelessWidget {
@@ -81,13 +81,11 @@ class _FixedPromptSequenceTile extends StatelessWidget {
       ],
       actions: editDeleteActions(
         onEdit: () => onEditRequested(sequence),
-        onDelete: () {
-          onDelete(sequence.id).then((_) {
-            if (context.mounted) {
-              showSettingsSnackbar(context, '固定顺序提示词已删除');
-            }
-          });
-        },
+        onDelete: () => onDelete(sequence.id).then((_) {
+          if (context.mounted) {
+            showSettingsSnackbar(context, '固定顺序提示词已删除');
+          }
+        }),
       ),
     );
   }

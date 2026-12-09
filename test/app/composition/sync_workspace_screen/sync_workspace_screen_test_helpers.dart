@@ -1,26 +1,26 @@
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/composition/sync_workspace_screen.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
-import 'package:oh_my_llm/app/composition/sync_workspace_screen.dart';
-import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
 import 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
+import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
 import 'package:oh_my_llm/features/sync/data/udp/sync_udp_discovery.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../helpers/test_harness.dart';
 import '../../../features/sync/application/sync_test_fakes.dart';
+import '../../../helpers/test_harness.dart';
 
 Future<AppDatabase> pumpSyncScreen(
   WidgetTester tester, {
   required SharedPreferences preferences,
   AppDatabase? database,
   Size size = const Size(1440, 1200),
-  List<dynamic> extraOverrides = const [],
+  List<Override> extraOverrides = const [],
 
   /// 传 [router] 时改为用路由器渲染 /sync 下的 SyncWorkspaceScreen，
   /// 供系统返回会改写路由（如退回对话页）的用例断言路由变化。

@@ -209,7 +209,7 @@ final class FakeChatGenerationForegroundService
   @override
   void dispose() {
     // 动作流仅在测试 teardown 关闭，避免与协调器订阅取消的先后顺序耦合。
-    if (!actionsController.isClosed) actionsController.close();
+    if (!actionsController.isClosed) unawaited(actionsController.close());
   }
 }
 

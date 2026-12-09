@@ -1,17 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/composition/cross_feature_bindings.dart';
 import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
 import 'package:oh_my_llm/core/http/peer_http_client_provider.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
 import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_stack.dart';
-import 'package:oh_my_llm/app/composition/cross_feature_bindings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test_database.dart';
 
@@ -33,7 +33,7 @@ Future<AppDatabase> pumpTestApp(
   required SharedPreferences preferences,
   AppDatabase? database,
   Size viewportSize = const Size(1440, 1200),
-  List<dynamic> extraOverrides = const [],
+  List<Override> extraOverrides = const [],
   GoRouter? router,
 
   /// 默认 false（与 composition 默认 true 不同是故意的）：widget 测试由
@@ -103,7 +103,7 @@ Future<ProviderScope> pumpTestAppScope(
   required SharedPreferences preferences,
   AppDatabase? database,
   Size viewportSize = const Size(1440, 1200),
-  List<dynamic> extraOverrides = const [],
+  List<Override> extraOverrides = const [],
   GoRouter? router,
 
   /// 默认 false（与 composition 默认 true 不同是故意的）：widget 测试由
@@ -172,7 +172,7 @@ void _configureTestView(
 ProviderScope _buildTestScope({
   required AppDatabase db,
   required SharedPreferences preferences,
-  required List<dynamic> extraOverrides,
+  required List<Override> extraOverrides,
   Widget? child,
   GoRouter? router,
   bool bindChatGenerationClient = false,

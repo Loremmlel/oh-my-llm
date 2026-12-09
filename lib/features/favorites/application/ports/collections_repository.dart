@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/models/collection.dart';
-import '../../domain/models/collection_delete_request.dart';
-import '../../domain/models/favorite_collection_summary.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection_delete_request.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite_collection_summary.dart';
 
 /// 必须由 app composition 或测试显式绑定的收藏夹仓库。
 final collectionsRepositoryProvider = Provider<CollectionsRepository>((ref) {

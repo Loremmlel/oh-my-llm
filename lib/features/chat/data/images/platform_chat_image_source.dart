@@ -1,9 +1,8 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_image_source.dart';
+import 'package:oh_my_llm/features/chat/data/images/file_chat_image_store.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 import 'package:pasteboard/pasteboard.dart';
-
-import '../../application/ports/chat_image_source.dart';
-import '../../domain/models/chat_image_attachment.dart';
-import 'file_chat_image_store.dart';
 
 class PlatformChatImageSource implements ChatImageSource {
   @override

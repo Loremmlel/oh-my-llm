@@ -40,8 +40,8 @@ final class DartThumbnailProcessRunner implements ThumbnailProcessRunner {
     );
     return ThumbnailProcessResult(
       exitCode: result.exitCode,
-      stdout: result.stdout,
-      stderr: result.stderr,
+      stdout: result.stdout as Object,
+      stderr: result.stderr as Object,
     );
   }
 }

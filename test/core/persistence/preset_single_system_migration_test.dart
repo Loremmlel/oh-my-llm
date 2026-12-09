@@ -1,10 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart';
-
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/settings/data/prompts/sqlite_preset_prompt_repository.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 void main() {
   test('合法 v23 预设迁移后保留消息且默认关闭单 System 模式', () async {

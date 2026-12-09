@@ -1,17 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/prompts/preset_prompt_message_card.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/prompts/world_book_selector.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
-
-import '../../../domain/models/chat_conversation.dart';
-import 'preset_prompt_message_card.dart';
-import 'world_book_selector.dart';
 
 /// 聊天抽屉内的预设 Prompt 配置。
 ///

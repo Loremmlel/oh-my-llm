@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 
-import '../../../domain/models/chat_checkpoint.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
 
 class CheckpointSelectionTile extends StatelessWidget {
   const CheckpointSelectionTile({

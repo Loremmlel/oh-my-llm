@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 
-import 'agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 
 enum AgentStateTable { scene, characters, events }
 

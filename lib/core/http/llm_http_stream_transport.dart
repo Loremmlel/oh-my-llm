@@ -2,12 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:oh_my_llm/core/http/sse_event_decoder.dart';
 import 'package:oh_my_llm/core/llm/llm_call_control.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';
-
-import 'sse_event_decoder.dart';
 
 /// 流式 LLM HTTP 传输异常。
 ///
@@ -114,10 +113,8 @@ class LlmHttpStreamTransport {
       bodyTimer?.cancel();
       removeCancelListener?.call();
       if (!abort.isCompleted) abort.complete();
-      final eventSubscription = events;
-      final bodySubscription = errorBody;
-      if (eventSubscription != null) unawaited(eventSubscription.cancel());
-      if (bodySubscription != null) unawaited(bodySubscription.cancel());
+      unawaited(events?.cancel());
+      unawaited(errorBody?.cancel());
     }
 
     void fail(Object error, [StackTrace? stack]) {

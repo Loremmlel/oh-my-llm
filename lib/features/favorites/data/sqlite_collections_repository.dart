@@ -1,12 +1,10 @@
-import 'package:sqlite3/sqlite3.dart' as sqlite;
-
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
-
-import '../domain/models/collection.dart';
-import '../domain/models/collection_delete_request.dart';
-import '../domain/models/favorite_collection_summary.dart';
-import '../application/ports/collections_repository.dart';
+import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection_delete_request.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite_collection_summary.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 /// 收藏夹的 SQLite 读写仓库。
 class SqliteCollectionsRepository implements CollectionsRepository {

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 /// 页面辅助内容共用的右侧抽屉，窄屏为遮罩关闭保留可点击区域。
 class AppSideDrawer extends StatelessWidget {

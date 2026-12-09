@@ -96,7 +96,7 @@ class OutputProcessingSettings extends Equatable {
       return const OutputProcessingSettings();
     }
     final parsed = rawRules
-        .whereType<Map>()
+        .whereType<Map<Object?, Object?>>()
         .map(
           (item) => OutputRegexRule.fromJson(Map<String, dynamic>.from(item)),
         )

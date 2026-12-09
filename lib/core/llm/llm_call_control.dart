@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'llm_event.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 
 /// 单次调用的取消句柄；监听器可移除，已完成调用不被句柄长期保留。
 class LlmCallControl {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,7 +32,7 @@ class ComposerCollapsedController extends Notifier<bool> {
   /// `_editingMessageId` 状态判断，保持 controller 不耦合编辑态。
   void toggle() {
     state = !state;
-    _save();
+    unawaited(_save());
   }
 
   /// 直接设置折叠状态并持久化，用于退出编辑后恢复到快照值。
@@ -39,7 +41,7 @@ class ComposerCollapsedController extends Notifier<bool> {
   void setCollapsed(bool value) {
     if (state == value) return;
     state = value;
-    _save();
+    unawaited(_save());
   }
 
   /// 将当前状态写回 SharedPreferences，写入失败仅打日志不阻塞 UI。

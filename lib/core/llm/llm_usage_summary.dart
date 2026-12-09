@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'llm_usage.dart';
+import 'package:oh_my_llm/core/llm/llm_usage.dart';
 
 /// 对话内已有调用的累计用量，缓存命中率按累计缓存输入 / (累计缓存输入 + 累计未命中输入) 计算。
 class LlmUsageSummary extends Equatable {

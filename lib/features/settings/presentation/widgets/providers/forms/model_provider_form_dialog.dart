@@ -1,14 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
-
-import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:oh_my_llm/core/widgets/app_field_group.dart';
-
-import '../../../../domain/models/providers/llm_provider_config.dart';
-import '../../shared/settings_form_dialog_scaffold.dart';
-import '../../shared/settings_form_dialog_state_mixin.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_scaffold.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_state_mixin.dart';
 
 /// 服务商表单提交数据。
 class ModelProviderFormData {

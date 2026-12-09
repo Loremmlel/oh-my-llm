@@ -15,11 +15,11 @@ import 'package:oh_my_llm/features/sync/application/sync_client_protocol_coordin
 import 'package:oh_my_llm/features/sync/application/sync_server_protocol_coordinator.dart';
 import 'package:oh_my_llm/features/sync/data/security/cryptography_sync_crypto.dart';
 import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
-import 'package:oh_my_llm/features/sync/domain/models/session/sync_pairing.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_version.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_types.dart';
+import 'package:oh_my_llm/features/sync/domain/models/session/sync_pairing.dart';
 
 import '../../../helpers/async/async_test_signals.dart';
 import 'sync_test_fakes.dart';

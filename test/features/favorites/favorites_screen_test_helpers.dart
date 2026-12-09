@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/router/app_router.dart';
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
@@ -11,6 +10,7 @@ import 'package:oh_my_llm/features/favorites/data/sqlite_favorites_repository.da
 import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/media/helpers/fake_video_player_platform_bindings.dart';
 import '../../helpers/fixtures.dart';
@@ -88,7 +88,7 @@ Future<AppDatabase> setUpFavoritesScreen(
   Size viewportSize = const Size(1440, 1200),
   void Function(AppDatabase database)? seed,
   String? initialLocation,
-  List<dynamic> extraOverrides = const [],
+  List<Override> extraOverrides = const [],
 }) async {
   final database = AppDatabase.inMemory();
   addTearDown(database.close);
@@ -117,7 +117,7 @@ Future<void> repumpFavoritesScreen(
   required AppDatabase database,
   Size viewportSize = const Size(1440, 1200),
   String? initialLocation,
-  List<dynamic> extraOverrides = const [],
+  List<Override> extraOverrides = const [],
   bool bindFavoritesRepositories = true,
 }) {
   return pumpTestApp(

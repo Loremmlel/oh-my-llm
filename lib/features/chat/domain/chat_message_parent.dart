@@ -1,5 +1,5 @@
-import 'models/chat_conversation.dart';
-import 'models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// [ChatMessage] 父 ID 便捷扩展。
 extension ChatMessageParent on ChatMessage {

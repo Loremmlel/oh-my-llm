@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../application/ports/chat_generation_client.dart';
-import '../../../domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// Anthropic 消息转换结果。
 ///

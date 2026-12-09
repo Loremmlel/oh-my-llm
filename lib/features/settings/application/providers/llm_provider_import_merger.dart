@@ -1,6 +1,6 @@
-import '../../domain/models/providers/llm_provider_config.dart';
-import '../../domain/services/llm_provider_normalization.dart';
-import 'llm_provider_equivalence.dart';
+import 'package:oh_my_llm/features/settings/application/providers/llm_provider_equivalence.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/domain/services/llm_provider_normalization.dart';
 
 /// 纯函数：按导入优先级合并服务商及其模型。
 List<LlmProviderConfig> mergeImportedLlmProviders({

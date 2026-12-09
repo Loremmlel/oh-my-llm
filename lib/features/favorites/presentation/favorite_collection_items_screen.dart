@@ -1,29 +1,29 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
-import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_paginated_list_shell.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
-
-import '../application/collections_controller.dart';
-import '../application/favorite_source_conversation_command.dart';
-import '../application/favorite_page_window_provider.dart';
-import '../application/favorites_browse_preferences_controller.dart';
-import '../application/favorites_controller.dart';
-import '../domain/models/favorite.dart';
-import 'widgets/dialogs/delete_collection_dialog.dart';
-import 'widgets/dialogs/move_favorites_dialog.dart';
-import 'widgets/favorite_list_item.dart';
-import 'widgets/favorite_selection_toolbar.dart';
-import 'widgets/favorite_browse_toolbar.dart';
+import 'package:oh_my_llm/features/favorites/application/collections_controller.dart';
+import 'package:oh_my_llm/features/favorites/application/favorite_page_window_provider.dart';
+import 'package:oh_my_llm/features/favorites/application/favorite_source_conversation_command.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_browse_preferences_controller.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_controller.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/dialogs/delete_collection_dialog.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/dialogs/move_favorites_dialog.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/favorite_browse_toolbar.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/favorite_list_item.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/favorite_selection_toolbar.dart';
 
 /// 收藏夹内容页：真实分页浏览单个收藏夹内的收藏，支持多选移动与删除。
 ///
@@ -186,9 +186,11 @@ class _FavoriteCollectionItemsScreenState
       _toggleWithAnchor(favorite.id);
       return;
     }
-    context.pushNamed(
-      AppRouteName.favoriteItemDetail,
-      pathParameters: {AppRouteParameter.favoriteId: favorite.id},
+    unawaited(
+      context.pushNamed(
+        AppRouteName.favoriteItemDetail,
+        pathParameters: {AppRouteParameter.favoriteId: favorite.id},
+      ),
     );
   }
 
@@ -263,7 +265,7 @@ class _FavoriteCollectionItemsScreenState
       return;
     }
     if (_selectionMode && event.logicalKey == LogicalKeyboardKey.delete) {
-      _confirmDeleteSelected();
+      unawaited(_confirmDeleteSelected());
     }
   }
 

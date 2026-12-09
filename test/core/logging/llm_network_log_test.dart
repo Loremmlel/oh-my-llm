@@ -10,9 +10,9 @@ import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
+import 'package:oh_my_llm/core/llm/protocols/anthropic/anthropic_messages_client.dart';
 import 'package:oh_my_llm/core/llm/protocols/chat_completions/chat_completions_client.dart';
 import 'package:oh_my_llm/core/llm/protocols/responses/responses_client.dart';
-import 'package:oh_my_llm/core/llm/protocols/anthropic/anthropic_messages_client.dart';
 import 'package:oh_my_llm/core/logging/app_log_store.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger.dart';
 
@@ -173,7 +173,8 @@ class _Http extends http.BaseClient {
         500,
       );
     }
-    final payload = jsonDecode((request as http.Request).body);
+    final payload =
+        jsonDecode((request as http.Request).body) as Map<String, Object?>;
     expect(payload.containsKey('stream_options'), false);
     expect(payload['tools'], hasLength(1));
     final event = {

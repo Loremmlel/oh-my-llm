@@ -1,11 +1,9 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:flutter/services.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
-
-import 'app_pagination_state.dart';
+import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
+import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
 
 /// 受控分页栏：所有页码变化通过回调抛出，自身不持有页码状态。
 ///

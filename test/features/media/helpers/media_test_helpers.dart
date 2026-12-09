@@ -1,18 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
-export 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
 import 'package:oh_my_llm/features/media/application/media_library_session_controller.dart';
 import 'package:oh_my_llm/features/media/application/models/media_library_source.dart';
 import 'package:oh_my_llm/features/media/application/ports/media_library.dart';
 import 'package:oh_my_llm/features/media/application/ports/media_library_factory.dart';
 import 'package:oh_my_llm/features/media/application/shuffle_playback_controller.dart';
-export 'package:oh_my_llm/features/media/application/shuffle_playback_controller.dart';
 import 'package:oh_my_llm/features/media/domain/models/file_item.dart';
-export 'package:oh_my_llm/features/media/domain/models/file_item.dart';
 
 import 'fake_media_library.dart';
+
+export 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
+export 'package:oh_my_llm/features/media/application/shuffle_playback_controller.dart';
+export 'package:oh_my_llm/features/media/domain/models/file_item.dart';
 
 /// 测试用 MediaBrowserController：不发起网络请求，直接返回注入的初始状态。
 ///

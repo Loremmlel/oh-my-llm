@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import '../../domain/models/transfer/settings_transfer_document.dart';
-import '../../domain/models/transfer/settings_transfer_document_codec.dart';
-import '../../domain/models/prompts/preset_prompt.dart';
-
-import 'settings_transfer_section.dart';
-import 'settings_transfer_types.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_section.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_types.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document_codec.dart';
 
 /// 导出准备的 sealed 结果。
 sealed class SettingsExportPreparation {

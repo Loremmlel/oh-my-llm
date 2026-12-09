@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
-import 'media_grid_layout_spec.dart';
+import 'package:oh_my_llm/features/media/presentation/models/media_grid_layout_spec.dart';
 
 /// 媒体网格 tile 的尺寸计算器：给定密度规格与内容宽度，推算统一行高。
 ///

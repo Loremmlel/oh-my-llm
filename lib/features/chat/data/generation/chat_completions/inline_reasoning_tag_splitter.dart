@@ -1,4 +1,4 @@
-import '../../../application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 
 /// 内联 reasoning 标签分割结果。
 class InlineReasoningSplitResult {

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_conversation_summary.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 
 /// 必须由 app composition 或测试显式绑定的会话持久化仓库。
 final chatConversationRepositoryProvider = Provider<ChatConversationRepository>(

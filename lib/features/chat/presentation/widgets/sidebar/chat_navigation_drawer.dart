@@ -1,14 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_side_drawer.dart';
-
-import '../../../application/composer/chat_composer_command.dart';
-import '../../../application/sessions/chat_sessions_controller.dart';
-import '../../../application/sidebar/chat_sidebar_controller.dart';
-import '../prompts/preset_prompt_panel.dart';
-import 'conversation_history_panel.dart';
+import 'package:oh_my_llm/features/chat/application/composer/chat_composer_command.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
+import 'package:oh_my_llm/features/chat/application/sidebar/chat_sidebar_controller.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/prompts/preset_prompt_panel.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/sidebar/conversation_history_panel.dart';
 
 /// 宽窄屏共用历史与预设入口，按需挂载面板并在切换分段时保留滚动状态与平滑揭示。
 class ChatNavigationDrawer extends ConsumerStatefulWidget {

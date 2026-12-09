@@ -1,5 +1,5 @@
-import 'app_database.dart';
-import 'sqlite_replace_all.dart';
+import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/persistence/sqlite_replace_all.dart';
 
 /// 适用于"全量加载 + 全量写入"模式的简单 SQLite 实体仓库。
 ///

@@ -2,15 +2,15 @@ import 'package:equatable/equatable.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 
-import 'agent_configuration.dart';
-import 'agent_context_batch.dart';
-import 'agent_run_request_snapshot.dart';
-import 'agent_run_usage.dart';
-import 'agent_script.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_configuration.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_run_request_snapshot.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_run_usage.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_script.dart';
 
-export 'agent_configuration.dart';
-export 'agent_run_request_snapshot.dart';
-export 'agent_run_usage.dart';
+export 'package:oh_my_llm/features/agent/domain/agent_configuration.dart';
+export 'package:oh_my_llm/features/agent/domain/agent_run_request_snapshot.dart';
+export 'package:oh_my_llm/features/agent/domain/agent_run_usage.dart';
 
 enum AgentRunStatus {
   running,

@@ -3,9 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-
-import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
 import 'package:oh_my_llm/features/media/data/http/media_http_handler.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
 import 'package:oh_my_llm/features/sync/data/http/sync_http_server.dart';
 
 void main() {
@@ -45,7 +44,8 @@ void main() {
 
       expect(response.statusCode, 200);
       expect(response.headers['content-type'], contains('application/json'));
-      final body = jsonDecode(response.body) as List;
+      final body = (jsonDecode(response.body) as List)
+          .cast<Map<String, Object?>>();
       expect(body.length, 3);
       final names = body.map((e) => e['name'] as String).toList();
       expect(names, containsAll(['photo.jpg', 'video.mp4', 'subdir']));
@@ -68,7 +68,8 @@ void main() {
       );
 
       expect(response.statusCode, 200);
-      final body = jsonDecode(response.body) as List;
+      final body = (jsonDecode(response.body) as List)
+          .cast<Map<String, Object?>>();
       expect(body.length, 3);
     });
 
@@ -89,7 +90,8 @@ void main() {
         );
 
         expect(response.statusCode, 200, reason: 'case: $name');
-        final body = jsonDecode(response.body) as List;
+        final body = (jsonDecode(response.body) as List)
+            .cast<Map<String, Object?>>();
         expect(body.length, 1, reason: 'case: $name');
         expect(body[0]['name'], expectedName, reason: 'case: $name');
       }
@@ -103,7 +105,8 @@ void main() {
       );
 
       expect(response.statusCode, 200);
-      final body = jsonDecode(response.body) as List;
+      final body = (jsonDecode(response.body) as List)
+          .cast<Map<String, Object?>>();
       expect(body, isEmpty);
     });
 

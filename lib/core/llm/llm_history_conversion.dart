@@ -1,6 +1,6 @@
-import 'llm_content.dart';
-import 'llm_endpoint_resolver.dart';
-import 'llm_request.dart';
+import 'package:oh_my_llm/core/llm/llm_content.dart';
+import 'package:oh_my_llm/core/llm/llm_endpoint_resolver.dart';
+import 'package:oh_my_llm/core/llm/llm_request.dart';
 
 /// 显式切换目标时剥离原生附加数据，仅保留公共文本与函数工具。
 /// 同一目标仍原样重放；转换保持历史项数量，避免改变调用和压缩边界。

@@ -1,8 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-
-import 'widgets/images/chat_image_strip.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/images/chat_image_strip.dart';
 
 class ChatImagePreviewPage extends StatefulWidget {
   const ChatImagePreviewPage({super.key, required this.imageId});

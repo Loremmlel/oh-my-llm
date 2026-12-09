@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:oh_my_llm/core/persistence/sqlite_entity_repository.dart';
 
-import '../../domain/models/worldbooks/world_book.dart';
+import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
 
 final worldBookRepository = SqliteEntityRepository<WorldBook>(
   tableName: 'world_books',

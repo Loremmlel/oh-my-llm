@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/composition/llm_bindings.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
@@ -14,8 +14,8 @@ import 'package:oh_my_llm/features/agent/presentation/agent_screen.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/test_harness.dart';
-import '../agent_test_helpers.dart';
 import '../agent_story_test_helpers.dart';
+import '../agent_test_helpers.dart';
 
 void main() {
   testWidgets('窄屏可重试状态更新、查看正文和状态，并用键盘撤回恢复原指令', (tester) async {

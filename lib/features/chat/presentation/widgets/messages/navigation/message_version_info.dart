@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../../domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// 某条消息所在版本组的上下文信息。
 class MessageVersionInfo extends Equatable {

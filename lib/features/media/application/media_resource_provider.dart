@@ -6,10 +6,10 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'media_library_session_controller.dart';
-import 'models/media_library_failure.dart';
-import 'models/media_resource.dart';
-import 'models/media_resource_request.dart';
+import 'package:oh_my_llm/features/media/application/media_library_session_controller.dart';
+import 'package:oh_my_llm/features/media/application/models/media_library_failure.dart';
+import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
+import 'package:oh_my_llm/features/media/application/models/media_resource_request.dart';
 
 final mediaResourceProvider = FutureProvider.autoDispose
     .family<MediaResource?, MediaResourceRequest>((ref, request) async {

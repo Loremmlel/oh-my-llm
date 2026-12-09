@@ -1,8 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 
-import '../domain/models/discovery/broadcast_prefix_length.dart';
+import 'package:oh_my_llm/features/sync/domain/models/discovery/broadcast_prefix_length.dart';
 
 /// SharedPreferences 中子网掩码的键名。
 const String _prefixLengthKey = 'sync.broadcast_prefix_length';
@@ -22,9 +24,11 @@ class SelectedBroadcastPrefixLength extends Notifier<BroadcastPrefixLength> {
   void select(BroadcastPrefixLength value) {
     if (state == value) return;
     state = value;
-    ref
-        .read(sharedPreferencesProvider)
-        .setInt(_prefixLengthKey, value.toStorage());
+    unawaited(
+      ref
+          .read(sharedPreferencesProvider)
+          .setInt(_prefixLengthKey, value.toStorage()),
+    );
   }
 }
 

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'app_log_store.dart';
+import 'package:oh_my_llm/core/logging/app_log_store.dart';
 
 /// SSE 日志有界缓冲区。
 ///
@@ -34,7 +34,7 @@ final class SseLogBuffer {
     _flushTimer?.cancel();
     _flushTimer = Timer.periodic(flushInterval, (_) {
       // 忽略 flush 返回的 Future——定时器回调不应用 await 阻塞
-      flush();
+      unawaited(flush());
     });
   }
 
@@ -51,7 +51,7 @@ final class SseLogBuffer {
 
     // 满 batchSize 时自动 flush
     if (_buffer.length >= batchSize) {
-      flush();
+      unawaited(flush());
     }
   }
 
@@ -76,9 +76,11 @@ final class SseLogBuffer {
       final write = store.appendLines(lines);
       _inFlightWrites.add(write);
       // 成功与失败两条路径都从集合移除；原始错误仍由 write 本身暴露
-      write.then<void>(
-        (_) => _inFlightWrites.remove(write),
-        onError: (Object _, StackTrace _) => _inFlightWrites.remove(write),
+      unawaited(
+        write.then<void>(
+          (_) => _inFlightWrites.remove(write),
+          onError: (Object _, StackTrace _) => _inFlightWrites.remove(write),
+        ),
       );
     }
 

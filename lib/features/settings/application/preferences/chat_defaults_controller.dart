@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/chat_defaults_repository.dart';
-import '../../domain/models/preferences/chat_defaults.dart';
+import 'package:oh_my_llm/features/settings/data/chat_defaults_repository.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/chat_defaults.dart';
 
 final chatDefaultsProvider =
     NotifierProvider<ChatDefaultsController, ChatDefaults>(

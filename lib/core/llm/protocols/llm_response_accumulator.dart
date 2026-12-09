@@ -1,7 +1,7 @@
-import '../llm_content.dart';
-import '../llm_event.dart';
-import '../llm_request.dart';
-import '../llm_usage.dart';
+import 'package:oh_my_llm/core/llm/llm_content.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
+import 'package:oh_my_llm/core/llm/llm_request.dart';
+import 'package:oh_my_llm/core/llm/llm_usage.dart';
 
 /// 发起网络请求前创建独占累积器，增量显示与完整结果共享计时和折叠。
 class LlmResponseAccumulator {

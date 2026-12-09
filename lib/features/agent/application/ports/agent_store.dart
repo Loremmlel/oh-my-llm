@@ -1,6 +1,6 @@
-import '../../domain/agent_models.dart';
-import '../../domain/agent_story_state.dart';
-import '../../domain/agent_context_batch.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
 
 /// 工作区与执行记录的原子检查点；工具只能拿到绑定的工作区 ID。
 abstract interface class AgentStore {

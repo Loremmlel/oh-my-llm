@@ -1,17 +1,17 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
-
-import '../../shared/settings_table_row.dart';
-
-import '../../../../application/preferences/chat_defaults_controller.dart';
-import '../../../../application/providers/llm_model_configs_controller.dart';
-import '../../../../domain/models/providers/llm_provider_config.dart';
-import '../../shared/settings_helpers.dart';
-import 'provider_info_body.dart';
-import 'provider_model_tile.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
+import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/providers/lists/provider_info_body.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/providers/lists/provider_model_tile.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_table_row.dart';
 
 class ProviderTile extends ConsumerStatefulWidget {
   const ProviderTile({
@@ -106,7 +106,7 @@ class _ProviderTileState extends ConsumerState<ProviderTile> {
                   (widget.onBatchAddModelsRequested ??
                       widget.onAddModelRequested)(provider);
                 }
-                if (action == 'delete') _delete();
+                if (action == 'delete') unawaited(_delete());
               },
               itemBuilder: (_) => [
                 const PopupMenuItem(value: 'edit', child: Text('编辑服务商')),

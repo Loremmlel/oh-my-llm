@@ -1,12 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
-
-import '../composer/chat_composer_card.dart';
-import '../messages/chat_messages_panel.dart';
-import 'chat_workspace_bindings.dart';
-import '../../../application/workspace/chat_workspace_view_state.dart';
+import 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_view_state.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/chat_composer_card.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/chat_messages_panel.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/workspace/chat_workspace_bindings.dart';
 
 /// 聊天页主工作区，组合消息列表、锚点条和消息输入区。
 class ChatWorkspace extends StatelessWidget {

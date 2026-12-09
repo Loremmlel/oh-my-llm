@@ -4,11 +4,10 @@ import 'dart:math' as math;
 
 import 'package:characters/characters.dart';
 import 'package:equatable/equatable.dart';
-
-import '../../domain/chat_error_messages.dart';
-import '../ports/chat_generation_client.dart';
-import '../ports/chat_generation_foreground_service.dart';
-import 'chat_generation_lifecycle.dart';
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_error_messages.dart';
 
 /// 通知标题最大字符簇数；超限时保留 47 个字符并追加单个「…」。
 const notificationTitleMaxCharacters = 48;

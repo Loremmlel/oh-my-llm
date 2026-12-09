@@ -1,11 +1,9 @@
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-
-import '../../../domain/models/preferences/settings_tab.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/settings_tab.dart';
 
 /// 设置页可拖拽排序的页签栏。
 ///
@@ -130,9 +128,7 @@ class _DraggableSettingsTabBarState extends State<DraggableSettingsTabBar> {
         scrollDirection: Axis.horizontal,
         buildDefaultDragHandles: false,
         itemCount: widget.tabs.length,
-        onReorderStart: (_) {
-          HapticFeedback.selectionClick();
-        },
+        onReorderStart: (_) => HapticFeedback.selectionClick(),
         proxyDecorator: (child, index, animation) {
           return AnimatedBuilder(
             animation: animation,

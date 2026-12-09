@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'llm_call_control.dart';
-import 'llm_endpoint_resolver.dart';
-import 'llm_event.dart';
-import 'llm_request.dart';
-import 'llm_usage.dart';
+import 'package:oh_my_llm/core/llm/llm_call_control.dart';
+import 'package:oh_my_llm/core/llm/llm_endpoint_resolver.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
+import 'package:oh_my_llm/core/llm/llm_request.dart';
+import 'package:oh_my_llm/core/llm/llm_usage.dart';
 
 abstract class LlmClient {
   /// 协议实现入口；业务调用方使用 streamCompletion 或 complete。
@@ -74,11 +74,8 @@ abstract class LlmClient {
       onResume: () => subscription?.resume(),
       onCancel: () {
         call.cancel();
-        final current = subscription;
-        if (current != null) {
-          // 订阅者已取消，生成器退出时的错误只属于清理，不能再成为未处理异常。
-          unawaited(current.cancel().catchError((Object _, StackTrace _) {}));
-        }
+        // 订阅者已取消，生成器退出时的错误只属于清理。
+        subscription?.cancel().ignore();
       },
     );
     return output.stream;

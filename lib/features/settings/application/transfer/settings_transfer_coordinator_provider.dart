@@ -1,35 +1,34 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../domain/models/preferences/auto_retry_settings.dart';
-import '../../domain/models/preferences/custom_headers_config.dart';
-import '../../domain/models/preferences/font_size_settings.dart';
-import '../../domain/models/preferences/output_processing_settings.dart';
-import '../../domain/models/preferences/trailing_directive_settings.dart';
-import '../../domain/models/prompts/fixed_prompt_sequence.dart';
-import '../../domain/models/prompts/memory_prompt.dart';
-import '../../domain/models/prompts/preset_prompt.dart';
-import '../../domain/models/worldbooks/world_book.dart';
-import '../../domain/models/prompts/template_prompt.dart';
-import '../../domain/models/providers/llm_provider_config.dart';
-import '../../domain/template_prompt_language/template_prompt_compiler.dart';
-import '../preferences/auto_retry_settings_controller.dart';
-import '../preferences/custom_headers_controller.dart';
-import '../preferences/font_size_settings_controller.dart';
-import '../preferences/output_processing_settings_controller.dart';
-import '../preferences/trailing_directive_settings_controller.dart';
-import '../prompts/fixed_prompt_sequences_controller.dart';
-import '../prompts/memory_prompts_controller.dart';
-import '../prompts/preset_prompts_controller.dart';
-import '../worldbooks/world_books_controller.dart';
-import '../prompts/template_prompts_controller.dart';
-import '../providers/llm_model_configs_controller.dart';
-import '../providers/llm_provider_import_merger.dart';
-import 'settings_transfer_coordinator.dart';
-import 'settings_transfer_payload.dart';
-import 'settings_transfer_section.dart';
-import 'settings_transfer_types.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/custom_headers_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/output_processing_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/fixed_prompt_sequences_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/memory_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/template_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
+import 'package:oh_my_llm/features/settings/application/providers/llm_provider_import_merger.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_payload.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_section.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_types.dart';
+import 'package:oh_my_llm/features/settings/application/worldbooks/world_books_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/custom_headers_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/font_size_settings.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/output_processing_settings.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/trailing_directive_settings.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_sequence.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
+import 'package:oh_my_llm/features/settings/domain/template_prompt_language/template_prompt_compiler.dart';
 
 final settingsTransferCoordinatorProvider =
     Provider<SettingsTransferCoordinator>(

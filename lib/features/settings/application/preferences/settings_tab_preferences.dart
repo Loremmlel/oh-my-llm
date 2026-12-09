@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oh_my_llm/core/persistence/settings_key_value_store.dart';
 
-import '../../domain/models/preferences/settings_tab.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/settings_tab.dart';
 
 const settingsTabOrderKey = 'settings.tab.order';
 const settingsLastTabIndexKey = 'settings.tab.last_index';

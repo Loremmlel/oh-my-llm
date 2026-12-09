@@ -1,12 +1,11 @@
 import 'dart:convert';
 
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
-
-import '../../domain/models/chat_checkpoint.dart';
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_message.dart';
-import '../../domain/models/chat_image_attachment.dart';
 
 // ── UPSERT SQL 常量 ────────────────────────────────────────────
 

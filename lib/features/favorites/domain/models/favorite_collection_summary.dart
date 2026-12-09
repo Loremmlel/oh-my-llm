@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'collection.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
 
 /// 收藏夹卡片投影：归属数量与最近收录时间。
 class FavoriteCollectionSummary extends Equatable {

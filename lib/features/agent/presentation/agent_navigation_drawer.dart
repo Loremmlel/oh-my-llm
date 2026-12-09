@@ -1,13 +1,12 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/widgets/app_side_drawer.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/rename_conversation_dialog.dart';
-
-import '../application/agent_workspace_controller.dart';
+import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
 
 class AgentNavigationDrawer extends ConsumerStatefulWidget {
   const AgentNavigationDrawer({super.key});

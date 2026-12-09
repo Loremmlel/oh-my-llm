@@ -2,12 +2,11 @@ import 'dart:async';
 import 'dart:isolate';
 
 import 'package:oh_my_llm/core/persistence/background_worker_command.dart';
-
-import '../../application/ports/chat_conversation_repository.dart';
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_conversation_summary.dart';
-import 'chat_writer_entry_point.dart';
-import 'sqlite_chat_conversation_repository.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_conversation_repository.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/chat_writer_entry_point.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/sqlite_chat_conversation_repository.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 
 /// 将全量写入委托给后台 Isolate 的 [ChatConversationRepository] 代理。
 ///
@@ -20,7 +19,7 @@ import 'sqlite_chat_conversation_repository.dart';
 class BackgroundChatConversationRepository
     implements ChatConversationRepository {
   BackgroundChatConversationRepository(this._inner, this._databasePath) {
-    _spawnIsolate();
+    _startup = _spawnIsolate();
   }
 
   final SqliteChatConversationRepository _inner;
@@ -32,6 +31,7 @@ class BackgroundChatConversationRepository
   bool _isolateReady = false;
   bool _isolateFailed = false;
   Isolate? _isolate;
+  late final Future<void> _startup;
 
   Map<String, Map<String, dynamic>>? _pendingWrite;
   Timer? _debounceTimer;
@@ -48,23 +48,27 @@ class BackgroundChatConversationRepository
   /// close() 等待 worker [ExitResponse] 的 Completer。
   Completer<void>? _closeCompleter;
 
-  final ReceivePort _mainReceivePort = ReceivePort();
-  StreamSubscription? _subscription;
+  late final ReceivePort _mainReceivePort = ReceivePort();
+  StreamSubscription<Object?>? _subscription;
 
-  void _spawnIsolate() {
+  Future<void> _spawnIsolate() async {
     if (_databasePath == ':memory:') {
       return; // 内存数据库无法跨 Isolate 共享
     }
 
-    Isolate.spawn(
-      chatWriterEntryPoint,
-      _mainReceivePort.sendPort,
-    ).then((isolate) => _isolate = isolate);
-
     _subscription = _mainReceivePort.listen(_handleWorkerMessage);
+    try {
+      _isolate = await Isolate.spawn(
+        chatWriterEntryPoint,
+        _mainReceivePort.sendPort,
+      );
+    } catch (_) {
+      _degradeToInner();
+      _flushWrite();
+    }
   }
 
-  void _handleWorkerMessage(dynamic message) {
+  void _handleWorkerMessage(Object? message) {
     if (message is SendPort) {
       _workerCommandPort = message;
       _isolateReady = true;
@@ -343,10 +347,12 @@ class BackgroundChatConversationRepository
         .whereType<Map<String, dynamic>>()
         .map((j) => ChatConversation.fromJson(Map<String, dynamic>.from(j)))
         .toList(growable: false);
-    _inner
-        .saveConversations(conversations)
-        // ignore: avoid_print
-        .catchError((e) => print('[BackgroundWriter] 降级写入失败: $e'));
+    unawaited(
+      _inner
+          .saveConversations(conversations)
+          // ignore: avoid_print
+          .catchError((Object e) => print('[BackgroundWriter] 降级写入失败: $e')),
+    );
   }
 
   // ── 生命周期操作 ──────────────────────────────────────────────────
@@ -374,6 +380,7 @@ class BackgroundChatConversationRepository
   Future<void> close() async {
     if (_databasePath == ':memory:') return;
 
+    await _startup;
     // 1. flush 所有 pending writes
     await flush();
 

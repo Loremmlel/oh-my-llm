@@ -1,17 +1,15 @@
 import 'dart:ui' show Tristate;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_density.dart';
+import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/features/media/application/media_grid_density_controller.dart';
 import 'package:oh_my_llm/features/media/presentation/widgets/media_grid_density_actions.dart';
-
-import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// 创建内存 SharedPreferences，可按需种子初始值。
 Future<SharedPreferences> _prefs({Map<String, Object> seed = const {}}) async {

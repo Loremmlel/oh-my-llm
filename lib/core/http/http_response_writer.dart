@@ -10,11 +10,15 @@ import 'dart:io';
 ///
 /// [statusCode] HTTP 状态码。
 /// [message] 错误消息（写入 `{"error": message}`）。
-void writeJsonError(HttpResponse response, int statusCode, String message) {
+Future<void> writeJsonError(
+  HttpResponse response,
+  int statusCode,
+  String message,
+) async {
   response
     ..statusCode = statusCode
     ..headers.contentType = ContentType.json
     ..headers.set('Access-Control-Allow-Origin', '*')
-    ..write(jsonEncode({'error': message}))
-    ..close();
+    ..write(jsonEncode({'error': message}));
+  await response.close();
 }

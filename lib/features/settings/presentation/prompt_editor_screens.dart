@@ -1,19 +1,18 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
-
-import '../application/prompts/fixed_prompt_sequences_controller.dart';
-import '../application/prompts/memory_prompts_controller.dart';
-import '../application/prompts/preset_prompts_controller.dart';
-import '../application/prompts/template_prompts_controller.dart';
-import '../domain/models/prompts/fixed_prompt_sequence.dart';
-import '../domain/models/prompts/memory_prompt.dart';
-import '../domain/models/prompts/preset_prompt.dart';
-import '../domain/models/prompts/template_prompt.dart';
-import 'widgets/prompts/forms/fixed_prompt_sequence_editor.dart';
-import 'widgets/prompts/forms/memory_prompt_editor.dart';
-import 'widgets/prompts/forms/preset_prompt_editor.dart';
-import 'widgets/prompts/forms/template_prompt_editor.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/fixed_prompt_sequences_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/memory_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/template_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_sequence.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/fixed_prompt_sequence_editor.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/memory_prompt_editor.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/preset_prompt_editor.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/template_prompt_editor.dart';
 
 Widget _buildEntityEditorRoute<T>({
   required T? entity,

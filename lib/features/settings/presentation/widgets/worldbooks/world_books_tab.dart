@@ -1,12 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
-
-import '../../../application/worldbooks/world_books_controller.dart';
-import '../../../domain/models/worldbooks/world_book.dart';
-import '../shared/settings_entity_row.dart';
-import '../shared/settings_section_card.dart';
+import 'package:oh_my_llm/features/settings/application/worldbooks/world_books_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_entity_row.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
 
 class WorldBooksTab extends ConsumerWidget {
   const WorldBooksTab({super.key});

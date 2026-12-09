@@ -61,7 +61,7 @@ Object? _freezeJsonValue(Object? value, Set<Object> ancestors) {
 }
 
 Map<String, Object?> _freezeJsonMap(
-  Map source,
+  Map<Object?, Object?> source,
   Set<Object> ancestors, {
   bool validateSectionKeys = false,
 }) {

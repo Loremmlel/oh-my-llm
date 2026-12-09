@@ -1,14 +1,11 @@
 import 'package:equatable/equatable.dart';
-import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
-
-import '../../domain/models/chat_checkpoint.dart';
-import '../../domain/models/chat_message.dart';
-
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/application/requests/chat_request_message_builder.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
-
-import 'chat_request_message_builder.dart';
-import '../ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
 
 /// 选中检查点后，真正参与请求拼装的上下文视图。
 class CheckpointRequestContext extends Equatable {

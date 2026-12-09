@@ -1,9 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:oh_my_llm/core/logging/app_network_logger.dart';
 import 'package:oh_my_llm/core/logging/app_log_store.dart';
+import 'package:oh_my_llm/core/logging/app_network_logger.dart';
 
 void main() {
   late Directory directory;

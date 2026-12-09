@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'app_entrance_transition.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 
 /// Chat 与 Agent 共用的轻量返回最新入口。
 class AppScrollToLatestButton extends StatelessWidget {

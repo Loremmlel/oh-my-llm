@@ -8,9 +8,9 @@ import 'package:oh_my_llm/core/llm/llm_endpoint_resolver.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
 
-import '../llm_input_encoder.dart';
-import '../llm_response_accumulator.dart';
-import 'responses_parser.dart';
+import 'package:oh_my_llm/core/llm/protocols/llm_input_encoder.dart';
+import 'package:oh_my_llm/core/llm/protocols/llm_response_accumulator.dart';
+import 'package:oh_my_llm/core/llm/protocols/responses/responses_parser.dart';
 
 /// 官方 OpenAI Responses 协议客户端。
 ///

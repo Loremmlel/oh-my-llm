@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'settings_transfer_document.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document.dart';
 
 sealed class SettingsTransferDocumentDecodeResult {
   const SettingsTransferDocumentDecodeResult();

@@ -5,9 +5,9 @@ import 'package:oh_my_llm/core/utils/id_generator.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 
-import '../../../../domain/models/prompts/preset_prompt.dart';
-import '../../shared/settings_editor_list.dart';
-import '../../shared/settings_form_dialog_state_mixin.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_editor_list.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_state_mixin.dart';
 
 /// 预设 Prompt 表单提交数据。
 class PresetPromptFormData {

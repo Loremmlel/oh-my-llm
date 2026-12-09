@@ -3,7 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:oh_my_llm/app/composition/agent_bindings.dart';
 import 'package:oh_my_llm/app/composition/chat_generation_foreground_service_bindings.dart';
+import 'package:oh_my_llm/app/composition/llm_bindings.dart';
 import 'package:oh_my_llm/core/constants/app_layout_density.dart';
 import 'package:oh_my_llm/core/http/http_route_handler.dart';
 import 'package:oh_my_llm/core/http/peer_http_client_provider.dart';
@@ -12,14 +15,14 @@ import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/features/chat/application/favorites/chat_favorites_facade.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_conversation_repository.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_image_store.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_image_source.dart';
-import 'package:oh_my_llm/features/chat/data/images/file_chat_image_store.dart';
-import 'package:oh_my_llm/features/chat/data/images/platform_chat_image_source.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_image_source.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_image_store.dart';
 import 'package:oh_my_llm/features/chat/application/ports/history_page_query.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/data/generation/chat_text_generation_adapter.dart';
+import 'package:oh_my_llm/features/chat/data/images/file_chat_image_store.dart';
+import 'package:oh_my_llm/features/chat/data/images/platform_chat_image_source.dart';
 import 'package:oh_my_llm/features/chat/data/persistence/background_chat_repository.dart';
 import 'package:oh_my_llm/features/chat/data/persistence/history_page_query_adapter.dart';
 import 'package:oh_my_llm/features/chat/data/persistence/sqlite_chat_conversation_repository.dart';
@@ -44,12 +47,12 @@ import 'package:oh_my_llm/features/media/data/libraries/default_media_library_fa
 import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
 import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_cache.dart';
 import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_generator.dart';
-import 'package:oh_my_llm/features/settings/application/transfer/settings_sync_facade.dart';
-import 'package:oh_my_llm/features/settings/application/worldbooks/world_books_controller.dart';
-import 'package:oh_my_llm/features/settings/data/worldbooks/sqlite_world_book_repository.dart';
 import 'package:oh_my_llm/features/settings/application/ports/preset_import_source.dart';
-import 'package:oh_my_llm/features/settings/data/prompts/file_preset_import_source.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_sync_facade.dart';
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator_provider.dart';
+import 'package:oh_my_llm/features/settings/application/worldbooks/world_books_controller.dart';
+import 'package:oh_my_llm/features/settings/data/prompts/file_preset_import_source.dart';
+import 'package:oh_my_llm/features/settings/data/worldbooks/sqlite_world_book_repository.dart';
 import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_client_transport.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
@@ -62,9 +65,6 @@ import 'package:oh_my_llm/features/sync/data/http/http_udp_sync_server_transport
 import 'package:oh_my_llm/features/sync/data/security/cryptography_sync_crypto.dart';
 import 'package:oh_my_llm/features/sync/data/security/secure_sync_pairing_repository.dart';
 
-import 'agent_bindings.dart';
-import 'llm_bindings.dart';
-
 /// 组合跨 feature 的 concrete implementation。
 ///
 /// 此处是 Sync transport、Settings snapshot 及媒体服务路由唯一的生产绑定点；
@@ -75,7 +75,7 @@ import 'llm_bindings.dart';
 /// [bindChatGenerationClient] / [bindChatConversationRepository]：测试 harness
 /// 需要以 fake 覆盖对应 port 时传 false——Riverpod 不允许同一容器内重复
 /// override 同一 provider，生产绑定与测试 fake 必须由调用方二选一。
-List<dynamic> appCompositionOverrides({
+List<Override> appCompositionOverrides({
   bool useInMemorySyncSecureStore = false,
   bool bindChatGenerationClient = true,
   bool bindChatImages = true,

@@ -6,12 +6,11 @@ import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/sqlite_json_history.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
 import 'package:oh_my_llm/core/utils/markdown_front_matter.dart';
-
-import '../application/ports/agent_store.dart';
-import '../domain/agent_models.dart';
-import '../domain/agent_story_state.dart';
-import '../domain/agent_context_batch.dart';
-import 'agent_record_codec.dart';
+import 'package:oh_my_llm/features/agent/application/ports/agent_store.dart';
+import 'package:oh_my_llm/features/agent/data/agent_record_codec.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
 
 class SqliteAgentStore implements AgentStore {
   SqliteAgentStore(this.database);
@@ -65,7 +64,8 @@ class SqliteAgentStore implements AgentStore {
     return rows.isEmpty
         ? null
         : AgentContextBatch.fromJson(
-            jsonDecode(rows.single['record_json'] as String),
+            jsonDecode(rows.single['record_json'] as String)
+                as Map<String, dynamic>,
           );
   }
 
@@ -364,7 +364,7 @@ class SqliteAgentStore implements AgentStore {
       );
       if (entry['before_json'] != null) {
         final previous = decodeAgentDocument(
-          jsonDecode(entry['before_json'] as String),
+          jsonDecode(entry['before_json'] as String) as Map<String, dynamic>,
         );
         _saveDocument(
           workspaceId,
@@ -518,7 +518,9 @@ class SqliteAgentStore implements AgentStore {
       'SELECT record_json FROM agent_configurations WHERE workspace_id = ? ORDER BY name;',
       [workspaceId],
     ))
-      decodeAgentConfiguration(jsonDecode(row['record_json'] as String)),
+      decodeAgentConfiguration(
+        jsonDecode(row['record_json'] as String) as Map<String, dynamic>,
+      ),
   ];
 
   @override

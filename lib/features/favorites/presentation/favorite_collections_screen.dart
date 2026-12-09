@@ -1,16 +1,14 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
-
-import '../application/collections_controller.dart';
-import '../application/favorites_controller.dart';
-import '../domain/models/favorite_collection_summary.dart';
-import 'widgets/dialogs/edit_collection_dialog.dart';
-import 'widgets/favorite_collection_grid.dart';
+import 'package:oh_my_llm/features/favorites/application/collections_controller.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_controller.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite_collection_summary.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/dialogs/edit_collection_dialog.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/favorite_collection_grid.dart';
 
 /// 收藏总览页：以动态网格呈现全部收藏夹，作为收藏浏览的入口层级。
 ///

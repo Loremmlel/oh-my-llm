@@ -1,13 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../application/preferences/custom_headers_controller.dart';
-import '../../../domain/models/preferences/custom_headers_config.dart';
-import '../shared/settings_helpers.dart';
-import '../shared/settings_empty_state.dart';
-import '../shared/settings_section_card.dart';
-import 'header_form_dialog.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/custom_headers_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/custom_headers_config.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/tabs/header_form_dialog.dart';
 
 /// 网络设置标签页，包含自定义请求头规则等网络层配置。
 class NetworkSettingsTab extends ConsumerWidget {
@@ -28,7 +27,7 @@ class NetworkSettingsTab extends ConsumerWidget {
               '同名请求头会覆盖应用的默认值。'
               '注意：Host 请求头可能被系统底层覆盖，不一定生效。',
           action: FilledButton.icon(
-            onPressed: () => showDialog(
+            onPressed: () => showDialog<void>(
               context: context,
               builder: (_) => const HeaderFormDialog(),
             ),
@@ -47,7 +46,7 @@ class NetworkSettingsTab extends ConsumerWidget {
                       _HeaderEntryTile(
                         index: i,
                         entry: config.headers[i],
-                        onEdit: () => showDialog(
+                        onEdit: () => showDialog<void>(
                           context: context,
                           builder: (_) => HeaderFormDialog(
                             index: i,

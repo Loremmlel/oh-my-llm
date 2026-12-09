@@ -1,15 +1,14 @@
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-
-import '../application/agent_context.dart';
-import '../application/agent_harness.dart';
-import '../application/agent_workspace_controller.dart';
-import '../domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/application/agent_context.dart';
+import 'package:oh_my_llm/features/agent/application/agent_harness.dart';
+import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 
 Future<void> showAgentContext(
   BuildContext context, {

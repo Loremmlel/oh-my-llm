@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
-
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/utils/date_formatting.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
-
-import '../../domain/models/favorite.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
 
 /// 收藏夹分页列表中的单行条目。
 ///

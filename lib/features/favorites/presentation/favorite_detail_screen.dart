@@ -1,20 +1,18 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-
-import '../application/collections_controller.dart';
-import '../application/favorite_source_conversation_command.dart';
-import '../application/favorites_controller.dart';
-import '../domain/models/favorite.dart';
-import 'widgets/dialogs/move_favorites_dialog.dart';
-import 'widgets/favorite_card.dart';
+import 'package:oh_my_llm/features/favorites/application/collections_controller.dart';
+import 'package:oh_my_llm/features/favorites/application/favorite_source_conversation_command.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_controller.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/dialogs/move_favorites_dialog.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/favorite_card.dart';
 
 /// 单条收藏的详情页，展示完整对话内容。
 ///

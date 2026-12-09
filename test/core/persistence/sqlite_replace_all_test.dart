@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
-
 import 'package:oh_my_llm/core/persistence/sqlite_replace_all.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 /// 创建测试用的内存数据库，含一张临时数据表。
 sqlite.Database _createTestDb() {

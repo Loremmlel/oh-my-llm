@@ -1,16 +1,15 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
+import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
-
-import '../../application/broadcast_prefix_length_provider.dart';
-import '../../application/network_interface_provider.dart';
-import '../../application/sync_server_controller.dart';
-import '../../domain/models/discovery/broadcast_prefix_length.dart';
+import 'package:oh_my_llm/features/sync/application/broadcast_prefix_length_provider.dart';
+import 'package:oh_my_llm/features/sync/application/network_interface_provider.dart';
+import 'package:oh_my_llm/features/sync/application/sync_server_controller.dart';
+import 'package:oh_my_llm/features/sync/domain/models/discovery/broadcast_prefix_length.dart';
 
 /// 网络接口选择器 + 子网掩码选择器，用于在服务端模式下选择广播的网段。
 ///

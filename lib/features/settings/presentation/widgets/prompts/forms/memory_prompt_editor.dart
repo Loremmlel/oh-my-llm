@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
 
-import '../../../../domain/models/prompts/memory_prompt.dart';
-import '../../shared/settings_editor_list.dart';
-import '../../shared/settings_form_dialog_state_mixin.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_editor_list.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_state_mixin.dart';
 
 /// 记忆总结提示词表单提交数据。
 class MemoryPromptFormData {

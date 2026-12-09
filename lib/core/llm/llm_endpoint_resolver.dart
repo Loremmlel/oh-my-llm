@@ -1,4 +1,4 @@
-import 'llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 
 /// LLM 端点解析异常：配置的 API URL 无法解析为生成或模型列表端点。
 class LlmEndpointResolverException implements Exception {

@@ -26,6 +26,13 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// shortcut: wakelock_plus 1.8.2 的 JVM 测试缺少 Gradle 9 所需的 launcher，插件补齐后删除。
+project(":wakelock_plus") {
+    pluginManager.withPlugin("com.android.library") {
+        dependencies.add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher")
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

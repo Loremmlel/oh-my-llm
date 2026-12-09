@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
   test('完整 v17 数据库顺序迁移并清空旧 Agent 配置正文和记录', () {
@@ -33,7 +33,7 @@ void main() {
       'sessionId': 'initial',
       'sessionTitle': '旧会话',
       'configuration': config,
-      'references': [],
+      'references': <Object?>[],
       'referencesFrozen': true,
       'modelId': 'model',
       'instructions': '旧预设',
@@ -77,7 +77,7 @@ void main() {
       'error': '',
       'modelCalls': 1,
       'usage': null,
-      'steps': [],
+      'steps': <Object?>[],
     });
     old.execute('INSERT INTO agent_runs VALUES (?, ?, ?, ?, ?, ?)', [
       'run',

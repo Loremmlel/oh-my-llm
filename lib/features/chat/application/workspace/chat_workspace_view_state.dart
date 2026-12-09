@@ -1,5 +1,12 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/features/chat/application/composer/composer_collapsed_controller.dart';
+import 'package:oh_my_llm/features/chat/application/composer/composer_draft_controller.dart';
+import 'package:oh_my_llm/features/chat/application/favorites/chat_favorites_facade.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
+import 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_composer_state.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/fixed_prompt_sequences_controller.dart';
@@ -10,14 +17,7 @@ import 'package:oh_my_llm/features/settings/domain/models/prompts/template_promp
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
 
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_message.dart';
-import '../composer/composer_collapsed_controller.dart';
-import '../composer/composer_draft_controller.dart';
-import 'chat_workspace_composer_state.dart';
-export 'chat_workspace_composer_state.dart';
-import '../favorites/chat_favorites_facade.dart';
-import '../sessions/chat_sessions_controller.dart';
+export 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_composer_state.dart';
 
 /// 消息面板的不可变显示快照，只含既有 owner 的投影值。
 class ChatWorkspaceMessagesState extends Equatable {

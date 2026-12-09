@@ -7,8 +7,8 @@ import 'package:oh_my_llm/features/chat/application/generation/chat_generation_c
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_run.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
-import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_state.dart';
 import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_state.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
@@ -67,7 +67,7 @@ void main() {
     final host = _FakeHost();
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     final result = await run.completion;
 
     expect(run.phase, ChatGenerationPhase.succeeded);
@@ -86,7 +86,7 @@ void main() {
     final host = _FakeHost();
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await controlled.listened;
     for (final (delta, expected) in [
       ('第一段', '第一段'),
@@ -119,7 +119,7 @@ void main() {
     );
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await run.completion;
 
     expect(run.phase, ChatGenerationPhase.emptyReply);
@@ -142,7 +142,7 @@ void main() {
     );
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await run.completion;
 
     expect(run.phase, ChatGenerationPhase.failed);
@@ -175,7 +175,7 @@ void main() {
       ),
     );
 
-    run.start();
+    unawaited(run.start());
     await run.completion;
 
     expect(run.phase, ChatGenerationPhase.succeeded);
@@ -200,9 +200,9 @@ void main() {
     final host = _FakeHost(prepareGate: Completer<void>());
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await host.prepareEntered.future;
-    run.requestStop();
+    unawaited(run.requestStop());
     host.prepareGate!.complete();
     await run.completion;
 
@@ -219,7 +219,7 @@ void main() {
     final host = _FakeHost();
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await controlled.listened; // 等待 run 开始监听后再投递 chunk
     controlled.add(
       const ChatGenerationChunk(
@@ -231,7 +231,7 @@ void main() {
     await host.waitForProjection(
       (p) => p.streamingReply?.content.contains('部分') ?? false,
     );
-    run.requestStop();
+    unawaited(run.requestStop());
     await run.completion;
 
     expect(run.phase, ChatGenerationPhase.cancelled);
@@ -255,12 +255,12 @@ void main() {
       ),
     );
 
-    run.start();
+    unawaited(run.start());
     // 等第一次 attempt 落空进入 retryWaiting 后再 stop，让 stop 落在重试等待窗口。
     await host.waitForProjection(
       (p) => p.snapshot.phase == ChatGenerationPhase.retryWaiting,
     );
-    run.requestStop();
+    unawaited(run.requestStop());
     await run.completion;
 
     expect(run.phase, ChatGenerationPhase.cancelled);
@@ -274,14 +274,14 @@ void main() {
     final host = _FakeHost();
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await controlled.listened; // 等待 run 开始监听后再投递 chunk
     controlled.add(const ChatGenerationChunk(contentDelta: 'x'));
     await host.waitForProjection(
       (p) => p.streamingReply?.content.contains('x') ?? false,
     );
-    run.requestStop();
-    run.requestStop(); // 幂等
+    unawaited(run.requestStop());
+    unawaited(run.requestStop()); // 幂等
 
     expect(await run.completion, isNull);
     expect(run.phase, ChatGenerationPhase.cancelled);
@@ -293,9 +293,9 @@ void main() {
     final host = _FakeHost(completeAttemptGate: Completer<void>());
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await host.completeAttemptEntered.future; // completeAttempt 进入（finalizing）
-    run.requestStop(); // finalizing 期间 stop
+    unawaited(run.requestStop()); // finalizing 期间 stop
     host.completeAttemptGate!.complete(); // completeAttempt 返回 Succeed
     await run.completion;
 
@@ -312,7 +312,7 @@ void main() {
     final host = _FakeHost();
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await controlled.listened; // 确认已进入流式后再 dispose
     final progressCount = host.progress.length;
     run.dispose();
@@ -352,7 +352,7 @@ void main() {
       ),
     );
     addTearDown(run.dispose);
-    run.start();
+    unawaited(run.start());
     await tester.pump();
     expect(run.phase, ChatGenerationPhase.retryWaiting);
     await tester.pump(interval - clockTick);
@@ -370,7 +370,7 @@ void main() {
     final host = _FakeHost(prepareResult: const ChatPrepareFailure('boom'));
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await run.completion;
 
     expect(run.phase, ChatGenerationPhase.persistenceFailed);
@@ -390,7 +390,7 @@ void main() {
     );
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await run.completion;
 
     expect(run.phase, ChatGenerationPhase.persistenceFailed);
@@ -404,13 +404,13 @@ void main() {
     );
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await controlled.listened; // 等待 run 开始监听后再投递 chunk
     controlled.add(const ChatGenerationChunk(contentDelta: 'x'));
     await host.waitForProjection(
       (p) => p.streamingReply?.content.contains('x') ?? false,
     );
-    run.requestStop();
+    unawaited(run.requestStop());
     await run.completion;
 
     expect(run.phase, ChatGenerationPhase.persistenceFailed);
@@ -424,13 +424,13 @@ void main() {
     final host = _FakeHost();
     final run = newRun(host: host);
 
-    run.start();
+    unawaited(run.start());
     await controlled.listened; // 等待 run 开始监听后再投递 chunk
     controlled.add(const ChatGenerationChunk(contentDelta: 'part'));
     await host.waitForProjection(
       (p) => p.streamingReply?.content.contains('part') ?? false,
     );
-    run.requestStop(); // cancel subscription, terminal cancelled
+    unawaited(run.requestStop()); // cancel subscription, terminal cancelled
     await run.completion;
 
     // 迟到回调：订阅已随 stop 取消，事件被丢弃；run 已 terminal，无任何处理路径。

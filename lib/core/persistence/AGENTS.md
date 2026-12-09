@@ -17,4 +17,3 @@
 - 高频流式聊天写入走 `BackgroundChatConversationRepository` 的后台 Isolate 和 80 ms 防抖合并，避免阻塞 UI。
 - SharedPreferences JSON 使用 `VersionedJsonStorage`。历史 JSON / Settings 格式别名有明确支持生命周期，当前格式唯一 canonical，退出支持的旧格式显式失败。
 - 新增临时兼容层同时说明原因、所在边界、删除条件和保护测试；一次性 canonicalization 不变成永久 fallback。已发布 schema 迁移不是临时 shim。
-- 对外品牌与持久化身份分开；Windows 数据目录、数据库/应用标识约束见根 AGENTS.md，不能借迁移或品牌调整改变旧数据位置。

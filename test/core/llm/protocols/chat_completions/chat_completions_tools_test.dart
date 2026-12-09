@@ -113,10 +113,12 @@ void main() {
     );
     expect(next.content, '已读取');
     expect(
-      (requests.first['tools'] as List).single['function']['strict'],
+      (((requests.first['tools'] as List).single as Map)['function']
+          as Map)['strict'],
       false,
     );
-    final messages = requests.last['messages'] as List;
+    final messages = (requests.last['messages'] as List)
+        .cast<Map<String, Object?>>();
     expect(messages[1]['tool_calls'], hasLength(2));
     expect(messages[2]['tool_call_id'], 'call_a');
     expect(messages[3]['tool_call_id'], 'call_b');

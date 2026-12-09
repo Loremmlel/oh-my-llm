@@ -2,10 +2,9 @@ import 'dart:convert';
 
 import 'package:oh_my_llm/core/http/sse_event_decoder.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
-
-import '../../llm_content.dart';
 
 /// 单个 Chat Completions SSE 事件的解析结果。
 ///

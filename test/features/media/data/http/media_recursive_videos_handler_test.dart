@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/http/http_route_handler.dart';
-import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
 import 'package:oh_my_llm/features/media/data/http/media_recursive_videos_handler.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
 
 void main() {
   group('MediaRecursiveVideosHandler', () {
@@ -58,7 +58,9 @@ void main() {
         ),
       ]) {
         expect(
-          handler.canHandle(_FakeHttpRequest(method, path)),
+          handler.canHandle(
+            _FakeHttpRequest(method, path, _FakeHttpResponse()),
+          ),
           expected,
           reason: 'case: $name',
         );
@@ -66,10 +68,15 @@ void main() {
     });
 
     test('handle 返回 200 和 JSON 视频列表（递归扫描子目录）', () async {
-      final req = _FakeHttpRequest('GET', '/api/media/videos/recursive');
+      final req = _FakeHttpRequest(
+        'GET',
+        '/api/media/videos/recursive',
+        _FakeHttpResponse(),
+      );
       await handler.handle(req);
       expect(req.response.statusCode, 200);
-      final body = jsonDecode((req.response as _FakeHttpResponse).body) as List;
+      final body = (jsonDecode(req.response.body) as List)
+          .cast<Map<String, Object?>>();
       expect(body.length, 2);
       expect(body[0]['name'], 'video1.mp4');
       expect(body[1]['name'], 'video2.mp4');
@@ -83,7 +90,11 @@ void main() {
       final throwingHandler = MediaRecursiveVideosHandler(
         scanner: _TraversalScanner(tempRoot.path),
       );
-      final req = _FakeHttpRequest('GET', '/api/media/videos/recursive');
+      final req = _FakeHttpRequest(
+        'GET',
+        '/api/media/videos/recursive',
+        _FakeHttpResponse(),
+      );
       await throwingHandler.handle(req);
       expect(req.response.statusCode, 403);
     });
@@ -107,10 +118,11 @@ class _FakeHttpRequest extends Fake implements HttpRequest {
   @override
   final Uri uri;
 
-  _FakeHttpRequest(this.method, String path) : uri = Uri.parse(path);
+  _FakeHttpRequest(this.method, String path, this.response)
+    : uri = Uri.parse(path);
 
   @override
-  late final HttpResponse response = _FakeHttpResponse();
+  final _FakeHttpResponse response;
 }
 
 /// 收集写入数据的假 HttpResponse。

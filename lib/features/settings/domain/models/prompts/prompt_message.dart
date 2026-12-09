@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-import 'prompt_message_placement.dart';
-import 'prompt_message_role.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message_placement.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message_role.dart';
 
 String buildPresetPromptMessageFallbackTitle({
   required PromptMessageRole role,

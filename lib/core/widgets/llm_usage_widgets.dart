@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/llm/llm_usage_summary.dart';
 
-import 'dialogs/detail_display_dialog.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/detail_display_dialog.dart';
 
 String _tokenCount(int? value) => value == null
     ? '—'

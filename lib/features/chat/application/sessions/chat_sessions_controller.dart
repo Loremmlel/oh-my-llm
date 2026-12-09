@@ -4,33 +4,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_contract.dart';
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_coordinator.dart';
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_conversation_repository.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/application/requests/chat_request_message_builder.dart';
+import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_message_tree.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller_streaming.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller_support.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_state.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_conversation_groups.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_error_messages.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 
-import '../../domain/chat_conversation_groups.dart';
-import '../../domain/chat_error_messages.dart';
-import '../../domain/chat_message_parent.dart';
-import '../../domain/models/chat_checkpoint.dart';
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_conversation_summary.dart';
-import '../../domain/models/chat_message.dart';
-import '../../domain/models/chat_image_attachment.dart';
-import '../generation/chat_generation_contract.dart';
-import '../generation/chat_generation_coordinator.dart';
-import '../generation/chat_generation_lifecycle.dart';
-import '../ports/chat_conversation_repository.dart';
-import '../ports/chat_generation_client.dart';
-import '../requests/chat_request_message_builder.dart';
-import '../requests/checkpoint_request_context.dart';
-import 'chat_message_tree.dart';
-import 'chat_sessions_controller_streaming.dart';
-import 'chat_sessions_controller_support.dart';
-import 'chat_sessions_state.dart';
-
-export 'chat_sessions_state.dart';
+export 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_state.dart';
 
 /// 删除消息时的作用范围。
 enum ChatMessageDeletionScope { currentBranch, allBranches }
@@ -277,7 +276,7 @@ class ChatSessionsController extends Notifier<ChatSessionsState>
       clearEmptyReply: true,
       incrementHistoryRevision: true,
     );
-    saveConversation(currentConversation);
+    unawaited(saveConversation(currentConversation));
   }
 
   /// 选择一个已存在的会话作为活动会话。
@@ -350,7 +349,7 @@ class ChatSessionsController extends Notifier<ChatSessionsState>
       conversations: replaceConversation(updatedConversation),
       pendingScrollToMessageId: messageId,
     );
-    saveConversation(updatedConversation);
+    unawaited(saveConversation(updatedConversation));
   }
 
   void clearPendingScrollToMessageId() {
@@ -413,7 +412,7 @@ class ChatSessionsController extends Notifier<ChatSessionsState>
       ),
       incrementHistoryRevision: true,
     );
-    saveConversation(renamed);
+    unawaited(saveConversation(renamed));
   }
 
   /// 删除一组会话，必要时回退到新的空会话。
@@ -627,7 +626,7 @@ class ChatSessionsController extends Notifier<ChatSessionsState>
         clearEmptyReply: true,
         incrementHistoryRevision: true,
       );
-      saveConversation(nextConversation);
+      await saveConversation(nextConversation);
       return nextCheckpoint;
     } catch (_) {
       state = state.copyWith(isCheckpointing: false);
@@ -742,7 +741,7 @@ class ChatSessionsController extends Notifier<ChatSessionsState>
       state = state.copyWith(clearErrorMessage: true);
       return state.activeConversation;
     }
-    _coordinator.stop();
+    unawaited(_coordinator.stop());
     return (await completion) ?? state.activeConversation;
   }
 

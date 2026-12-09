@@ -1,22 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:oh_my_llm/core/utils/id_generator.dart';
 import 'package:oh_my_llm/core/llm/llm_call_control.dart';
 import 'package:oh_my_llm/core/llm/llm_client.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
-import 'package:oh_my_llm/core/llm/llm_request.dart';
 import 'package:oh_my_llm/core/llm/llm_history_conversion.dart';
-
-import '../domain/agent_models.dart';
-import '../domain/agent_context_batch.dart';
-import '../domain/agent_story_state.dart';
-import 'agent_harness.dart';
-import 'agent_context.dart';
-import 'agent_model.dart';
-import 'agent_script_context.dart';
-import 'ports/agent_store.dart';
+import 'package:oh_my_llm/core/llm/llm_request.dart';
+import 'package:oh_my_llm/core/utils/id_generator.dart';
+import 'package:oh_my_llm/features/agent/application/agent_context.dart';
+import 'package:oh_my_llm/features/agent/application/agent_harness.dart';
+import 'package:oh_my_llm/features/agent/application/agent_model.dart';
+import 'package:oh_my_llm/features/agent/application/agent_script_context.dart';
+import 'package:oh_my_llm/features/agent/application/ports/agent_store.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
 
 class AgentLimits {
   const AgentLimits({

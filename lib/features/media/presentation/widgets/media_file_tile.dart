@@ -1,14 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../application/media_resource_provider.dart';
-import '../../application/models/media_resource_request.dart';
-import '../../domain/media_file_classification.dart';
-import '../../domain/models/file_item.dart';
-import '../models/media_grid_layout_spec.dart';
-import '../models/media_grid_tile_metrics.dart';
-import 'media_image_resource_view.dart';
+import 'package:oh_my_llm/features/media/application/media_resource_provider.dart';
+import 'package:oh_my_llm/features/media/application/models/media_resource_request.dart';
+import 'package:oh_my_llm/features/media/domain/media_file_classification.dart';
+import 'package:oh_my_llm/features/media/domain/models/file_item.dart';
+import 'package:oh_my_llm/features/media/presentation/models/media_grid_layout_spec.dart';
+import 'package:oh_my_llm/features/media/presentation/models/media_grid_tile_metrics.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/media_image_resource_view.dart';
 
 /// 无外框的文件/文件夹网格条目。
 ///

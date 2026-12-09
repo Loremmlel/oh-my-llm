@@ -4,7 +4,7 @@ import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
 
-import 'settings_form_dialog_scaffold.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_scaffold.dart';
 
 /// 设置页表单对话框与独立编辑页面共享的提交状态、校验、脏检查与控制器生命周期管理。
 mixin SettingsFormDialogStateMixin<T extends StatefulWidget> on State<T> {

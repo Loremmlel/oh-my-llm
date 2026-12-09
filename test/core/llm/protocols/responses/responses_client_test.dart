@@ -117,6 +117,7 @@ void main() {
           if (!cancelled.isCompleted) cancelled.complete();
         },
       );
+      addTearDown(() => responseController.close());
       final httpClient = _FakeStreamingHttpClient(
         (_) async => http.StreamedResponse(responseController.stream, 200),
       );
@@ -197,7 +198,7 @@ void main() {
           expect(payload.containsKey('previous_response_id'), isFalse);
           expect(payload.containsKey('conversation'), isFalse);
           final reasoning = payload['reasoning'];
-          expect(reasoning, isA<Map>());
+          expect(reasoning, isA<Map<Object?, Object?>>());
           expect((reasoning as Map).containsKey('include'), isFalse);
           return okResponse();
         });

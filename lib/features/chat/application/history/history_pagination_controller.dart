@@ -1,12 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
 import 'package:oh_my_llm/features/chat/application/history/history_browse_preferences_controller.dart';
-
-import '../../domain/history_pagination_state.dart';
-import '../ports/history_page_query.dart';
+import 'package:oh_my_llm/features/chat/application/ports/history_page_query.dart';
+import 'package:oh_my_llm/features/chat/domain/history_pagination_state.dart';
 
 /// 查询失败时的通用错误文案；具体呈现方式由 UI 决定。
 const historyLoadErrorMessage = '加载历史记录失败';

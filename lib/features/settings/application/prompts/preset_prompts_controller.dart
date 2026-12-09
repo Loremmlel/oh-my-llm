@@ -1,10 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:oh_my_llm/core/persistence/sqlite_entity_repository.dart';
-
-import '../../data/prompts/preset_prompt_repository.dart';
-import '../../domain/models/prompts/preset_prompt.dart';
-import 'settings_entity_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/settings_entity_controller.dart';
+import 'package:oh_my_llm/features/settings/data/prompts/preset_prompt_repository.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 
 final presetPromptsProvider =
     NotifierProvider<PresetPromptsController, List<PresetPrompt>>(

@@ -1,16 +1,15 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oh_my_llm/core/widgets/app_field_group.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-
-import '../../../application/preferences/auto_retry_settings_controller.dart';
-import '../../../application/preferences/font_size_settings_controller.dart';
-import '../../../application/preferences/trailing_directive_settings_controller.dart';
-import '../../../domain/models/preferences/auto_retry_settings.dart';
-import '../shared/settings_section_card.dart';
+import 'package:oh_my_llm/core/widgets/app_field_group.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
 
 /// 自动重试分组内 Switch 项的统一形状：hover 高亮带圆角。
 /// contentPadding 保持 EdgeInsets.zero，让 title 与上方
@@ -62,11 +61,9 @@ class OtherSettingsTab extends ConsumerWidget {
                         fontSizeSettings.copyWith(bodyFontSize: value),
                       );
                 },
-                onChangeEnd: (value) {
-                  ref
-                      .read(fontSizeSettingsProvider.notifier)
-                      .save(fontSizeSettings.copyWith(bodyFontSize: value));
-                },
+                onChangeEnd: (value) => ref
+                    .read(fontSizeSettingsProvider.notifier)
+                    .save(fontSizeSettings.copyWith(bodyFontSize: value)),
               ),
             ],
           ),
@@ -98,11 +95,9 @@ class OtherSettingsTab extends ConsumerWidget {
                   ),
                 ],
                 selected: {settings.retryMode},
-                onSelectionChanged: (selected) {
-                  ref
-                      .read(autoRetrySettingsProvider.notifier)
-                      .save(settings.copyWith(retryMode: selected.first));
-                },
+                onSelectionChanged: (selected) => ref
+                    .read(autoRetrySettingsProvider.notifier)
+                    .save(settings.copyWith(retryMode: selected.first)),
               ),
               const SizedBox(height: 16),
               AppFieldGroup(
@@ -116,11 +111,9 @@ class OtherSettingsTab extends ConsumerWidget {
                     value: settings.maxJitterSeconds,
                     min: 0,
                     max: 60,
-                    onChanged: (value) {
-                      ref
-                          .read(autoRetrySettingsProvider.notifier)
-                          .save(settings.copyWith(maxJitterSeconds: value));
-                    },
+                    onChanged: (value) => ref
+                        .read(autoRetrySettingsProvider.notifier)
+                        .save(settings.copyWith(maxJitterSeconds: value)),
                   ),
                   _AutoRetryNumberField(
                     key: const ValueKey('auto-retry-max-count-field'),
@@ -128,11 +121,9 @@ class OtherSettingsTab extends ConsumerWidget {
                     value: settings.maxRetryCount,
                     min: 0,
                     max: 100,
-                    onChanged: (value) {
-                      ref
-                          .read(autoRetrySettingsProvider.notifier)
-                          .save(settings.copyWith(maxRetryCount: value));
-                    },
+                    onChanged: (value) => ref
+                        .read(autoRetrySettingsProvider.notifier)
+                        .save(settings.copyWith(maxRetryCount: value)),
                   ),
                 ],
               ),
@@ -142,13 +133,11 @@ class OtherSettingsTab extends ConsumerWidget {
                 shape: _switchTileShape,
                 title: const Text('异常 finish_reason 重试'),
                 value: settings.retryOnAbnormalFinishReason,
-                onChanged: (value) {
-                  ref
-                      .read(autoRetrySettingsProvider.notifier)
-                      .save(
-                        settings.copyWith(retryOnAbnormalFinishReason: value),
-                      );
-                },
+                onChanged: (value) => ref
+                    .read(autoRetrySettingsProvider.notifier)
+                    .save(
+                      settings.copyWith(retryOnAbnormalFinishReason: value),
+                    ),
               ),
               const Divider(height: 1),
               SwitchListTile(
@@ -156,11 +145,9 @@ class OtherSettingsTab extends ConsumerWidget {
                 shape: _switchTileShape,
                 title: const Text('超时自动重试'),
                 value: settings.retryOnTimeout,
-                onChanged: (value) {
-                  ref
-                      .read(autoRetrySettingsProvider.notifier)
-                      .save(settings.copyWith(retryOnTimeout: value));
-                },
+                onChanged: (value) => ref
+                    .read(autoRetrySettingsProvider.notifier)
+                    .save(settings.copyWith(retryOnTimeout: value)),
               ),
               AnimatedSize(
                 duration: AppAnimations.quickTransition,
@@ -177,11 +164,9 @@ class OtherSettingsTab extends ConsumerWidget {
                           value: settings.timeoutSeconds,
                           min: 1,
                           max: 300,
-                          onChanged: (value) {
-                            ref
-                                .read(autoRetrySettingsProvider.notifier)
-                                .save(settings.copyWith(timeoutSeconds: value));
-                          },
+                          onChanged: (value) => ref
+                              .read(autoRetrySettingsProvider.notifier)
+                              .save(settings.copyWith(timeoutSeconds: value)),
                         ),
                       )
                     : const SizedBox.shrink(),
@@ -202,11 +187,9 @@ class OtherSettingsTab extends ConsumerWidget {
             children: [
               _TrailingDirectiveContentField(
                 content: trailingSettings.content,
-                onChanged: (value) {
-                  ref
-                      .read(trailingDirectiveSettingsProvider.notifier)
-                      .updateContent(value);
-                },
+                onChanged: (value) => ref
+                    .read(trailingDirectiveSettingsProvider.notifier)
+                    .updateContent(value),
               ),
               const Divider(height: 24),
               SwitchListTile(
@@ -215,11 +198,9 @@ class OtherSettingsTab extends ConsumerWidget {
                 shape: _switchTileShape,
                 title: const Text('轮替模式'),
                 value: trailingSettings.alternatingMode,
-                onChanged: (value) {
-                  ref
-                      .read(trailingDirectiveSettingsProvider.notifier)
-                      .setAlternatingMode(value);
-                },
+                onChanged: (value) => ref
+                    .read(trailingDirectiveSettingsProvider.notifier)
+                    .setAlternatingMode(value),
               ),
             ],
           ),

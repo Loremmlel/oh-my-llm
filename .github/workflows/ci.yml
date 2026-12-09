@@ -46,11 +46,21 @@ jobs:
       - name: analyze
         run: flutter analyze
 
-      # 4) version hook 契约验证（不依赖 flutter，快速失败）
-      - name: verify version hook
-        run: bash scripts/verify-version-hook.sh
+      # Android 36+ 的 Robolectric JVM 测试需要 Java 21。
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
-      # 5) test 门禁：运行必要测试，保留完整日志和真实退出码
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Android Kotlin JVM tests
+        run: |
+          flutter build apk --debug --config-only --no-pub
+          cd android
+          ./gradlew testDebugUnitTest
+
+      # 运行 Flutter 测试，保留完整日志和真实退出码
       - name: test
         run: |
           set +e
@@ -61,7 +71,7 @@ jobs:
           tail -n 150 fltest.log
           exit $CODE
 
-      # 6) 失败时仍上传完整日志，便于从 fltest.log 查失败摘要
+      # 失败时仍上传完整日志，便于从 fltest.log 查失败摘要
       - name: upload test log
         if: always()
         uses: actions/upload-artifact@v4

@@ -2,15 +2,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:oh_my_llm/features/sync/data/udp/sync_multicast_lock.dart';
+import 'package:oh_my_llm/features/sync/data/udp/sync_udp_announcement_codec.dart';
+import 'package:oh_my_llm/features/sync/data/udp/sync_udp_scheduler.dart';
+import 'package:oh_my_llm/features/sync/data/udp/sync_udp_sessions.dart';
+import 'package:oh_my_llm/features/sync/data/udp/sync_udp_socket.dart';
+import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
 
-import '../../domain/models/discovery/discovered_server.dart';
-import 'sync_multicast_lock.dart';
-import 'sync_udp_announcement_codec.dart';
-import 'sync_udp_scheduler.dart';
-import 'sync_udp_sessions.dart';
-import 'sync_udp_socket.dart';
-
-export '../../domain/models/discovery/discovered_server.dart';
+export 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
 
 /// UDP 广播发现服务。
 ///

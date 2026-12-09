@@ -1,16 +1,15 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart'
     as smooth_md;
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
-
-import '../application/agent_workspace_controller.dart';
-import '../domain/agent_story_state.dart';
+import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
+import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
 
 class AgentStoryActions extends ConsumerWidget {
   const AgentStoryActions({super.key});

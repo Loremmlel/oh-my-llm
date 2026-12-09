@@ -1,19 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:video_player/video_player.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
-
-import '../widgets/video_player_controls.dart';
-import 'desktop_video_interaction_controller.dart';
-import 'media_video_controller_factory.dart';
-import 'mobile_video_interaction_controller.dart';
-import 'video_playback_controller.dart';
-import 'video_playback_state.dart';
-import 'video_player_platform_bindings.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/desktop_video_interaction_controller.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/media_video_controller_factory.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/mobile_video_interaction_controller.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_playback_controller.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_playback_state.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/video_player_controls.dart';
+import 'package:video_player/video_player.dart';
 
 /// 全屏视频播放器。
 ///
@@ -120,7 +118,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   void _initPlayer() {
     _desktopFocusedAfterInit = false;
     _desktop?.cancelForRetry();
-    _playback.initialize();
+    unawaited(_playback.initialize());
   }
 
   @override

@@ -114,7 +114,7 @@ void main() {
       mediaResourceProvider(_assetRequest),
       (_, _) {},
     );
-    container.read(mediaResourceProvider(_assetRequest).future);
+    unawaited(container.read(mediaResourceProvider(_assetRequest).future));
     expect(pending.resolveAssetCalls, hasLength(1));
 
     // 重置并替换为新库：旧挂起的 provider 结果被判定失效。

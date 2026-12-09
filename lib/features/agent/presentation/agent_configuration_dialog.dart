@@ -1,21 +1,22 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
-import 'package:oh_my_llm/core/widgets/app_help_button.dart';
-import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
+import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
+import 'package:oh_my_llm/core/widgets/app_field_group.dart';
+import 'package:oh_my_llm/core/widgets/app_help_button.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
-import 'package:oh_my_llm/core/widgets/app_field_group.dart';
-
-import '../application/agent_context.dart';
-import '../application/agent_harness.dart';
-import '../application/agent_workspace_controller.dart';
-import '../domain/agent_models.dart';
-import 'agent_transcript.dart';
+import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
+import 'package:oh_my_llm/features/agent/application/agent_context.dart';
+import 'package:oh_my_llm/features/agent/application/agent_harness.dart';
+import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_transcript.dart';
 
 Future<void> showAgentConfiguration(BuildContext context) => showDialog<void>(
   context: context,
@@ -216,7 +217,7 @@ class _ConfigurationDialogState extends ConsumerState<_ConfigurationDialog> {
     final dialog = PopScope<void>(
       canPop: _allowClose,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close();
+        if (!didPop) unawaited(_close());
       },
       child: AlertDialog(
         title: const AppHelpTitle(

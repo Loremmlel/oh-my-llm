@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import '../../domain/models/discovery/discovered_server.dart';
-import '../../domain/models/protocol/sync_protocol_version.dart';
+import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_version.dart';
 
 /// UDP v4 公告信封的纯编解码边界。
 ///

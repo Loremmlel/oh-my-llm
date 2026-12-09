@@ -3,13 +3,11 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../navigation/app_destination.dart';
-import '../shell/app_shell_scaffold.dart';
-
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/navigation/app_destination.dart';
+import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
 import 'package:oh_my_llm/features/media/application/media_library_session_controller.dart';
 import 'package:oh_my_llm/features/media/application/media_root_directory_controller.dart';
@@ -79,11 +77,13 @@ class _SyncWorkspaceScreenState extends ConsumerState<SyncWorkspaceScreen>
       ref.read(mediaBrowserControllerProvider.notifier).reset();
       ref.read(shufflePlaybackControllerProvider.notifier).reset();
     }
-    if (_hasMediaTab && nextIndex == 2) _initMediaSession();
+    if (_hasMediaTab && nextIndex == 2) unawaited(_initMediaSession());
     _lastStableTabIndex = nextIndex;
-    ref
-        .read(syncWorkspaceTabPreferenceProvider.notifier)
-        .select(nextIndex, tabCount: _tabCount);
+    unawaited(
+      ref
+          .read(syncWorkspaceTabPreferenceProvider.notifier)
+          .select(nextIndex, tabCount: _tabCount),
+    );
     setState(() {});
   }
 

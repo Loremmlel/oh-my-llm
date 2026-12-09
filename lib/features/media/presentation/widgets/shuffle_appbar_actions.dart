@@ -1,11 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
-
-import '../../application/shuffle_playback_controller.dart';
+import 'package:oh_my_llm/features/media/application/shuffle_playback_controller.dart';
 
 /// AppBar 随机播放按钮组。
 ///
@@ -61,7 +59,7 @@ class ShuffleAppBarActions extends ConsumerWidget {
 
     final state = ref.read(shufflePlaybackControllerProvider);
     if (path != null && state is ShufflePlaybackActive) {
-      _navigateToPlayer(context, path, controller);
+      await _navigateToPlayer(context, path, controller);
     } else {
       context.showWarningBubble('当前目录下未找到视频文件');
     }
@@ -106,7 +104,7 @@ class ShuffleAppBarActions extends ConsumerWidget {
   ) async {
     final path = controller.playNext();
     if (path == null) return;
-    _navigateToPlayer(context, path, controller);
+    await _navigateToPlayer(context, path, controller);
   }
 
   Future<void> _onPrevPressed(
@@ -116,7 +114,7 @@ class ShuffleAppBarActions extends ConsumerWidget {
   ) async {
     final path = controller.playPrevious();
     if (path == null) return;
-    _navigateToPlayer(context, path, controller);
+    await _navigateToPlayer(context, path, controller);
   }
 
   Future<void> _navigateToPlayer(

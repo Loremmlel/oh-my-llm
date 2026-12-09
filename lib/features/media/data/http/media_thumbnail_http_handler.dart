@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:oh_my_llm/core/http/http_response_writer.dart';
 
-import 'media_http_handler_base.dart';
-import '../scanning/media_thumbnail_cache.dart';
-import '../scanning/media_thumbnail_generator.dart';
+import 'package:oh_my_llm/features/media/data/http/media_http_handler_base.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_cache.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_generator.dart';
 
 /// 处理 `GET /api/media/thumbnail/{path}` 请求的 Handler。
 ///
@@ -22,14 +22,14 @@ class MediaThumbnailHttpHandler extends MediaHttpHandlerBase {
   @override
   Future<void> handleSafe(HttpRequest request, String relativePath) async {
     if (relativePath == '/') {
-      writeJsonError(request.response, HttpStatus.badRequest, '缺少文件路径');
+      await writeJsonError(request.response, HttpStatus.badRequest, '缺少文件路径');
       return;
     }
 
     final resolvedPath = scanner.resolvePath(relativePath);
     final file = File(resolvedPath);
     if (!file.existsSync()) {
-      writeJsonError(request.response, HttpStatus.notFound, '文件不存在');
+      await writeJsonError(request.response, HttpStatus.notFound, '文件不存在');
       return;
     }
 
@@ -61,7 +61,7 @@ class MediaThumbnailHttpHandler extends MediaHttpHandlerBase {
   @override
   Future<bool> onUnhandledError(HttpRequest request, Object error) async {
     if (error is ProcessException) {
-      writeJsonError(
+      await writeJsonError(
         request.response,
         HttpStatus.internalServerError,
         '外部工具调用失败（ffmpeg 可能未安装）: ${error.message}',
@@ -69,7 +69,7 @@ class MediaThumbnailHttpHandler extends MediaHttpHandlerBase {
       return true;
     }
     if (error is ThumbnailException) {
-      writeJsonError(
+      await writeJsonError(
         request.response,
         HttpStatus.internalServerError,
         '缩略图生成失败: ${error.message}',

@@ -1,21 +1,19 @@
 import 'dart:io' show InternetAddress;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
-
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
-
-import '../../application/broadcast_prefix_length_provider.dart';
-import '../../application/network_interface_provider.dart';
-import '../../application/sync_client_controller.dart';
-import '../../application/sync_server_controller.dart';
-import 'interface_selector.dart';
+import 'package:oh_my_llm/features/sync/application/broadcast_prefix_length_provider.dart';
+import 'package:oh_my_llm/features/sync/application/network_interface_provider.dart';
+import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
+import 'package:oh_my_llm/features/sync/application/sync_server_controller.dart';
+import 'package:oh_my_llm/features/sync/presentation/widgets/interface_selector.dart';
 
 /// 同步页面 Tab 1：连接管理，包含服务端广播与客户端发现/连接。
 class SyncConnectionTab extends ConsumerStatefulWidget {
@@ -335,11 +333,9 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
             controller: _nameController,
             decoration: const InputDecoration(labelText: '设备名称'),
             enabled: !serverState.isRunning,
-            onSubmitted: (value) {
-              ref
-                  .read(syncServerControllerProvider.notifier)
-                  .updateDeviceName(value);
-            },
+            onSubmitted: (value) => ref
+                .read(syncServerControllerProvider.notifier)
+                .updateDeviceName(value),
           ),
           const SizedBox(height: AppSpacing.md),
           if (widget.serverConfiguration case final configuration?) ...[

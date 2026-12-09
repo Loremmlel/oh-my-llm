@@ -1,17 +1,16 @@
 import 'package:equatable/equatable.dart';
-import 'package:oh_my_llm/features/settings/domain/models/preferences/trailing_directive_settings.dart';
-import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_state.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/trailing_directive_settings.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
-
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_message.dart';
-import '../ports/chat_generation_client.dart';
-import '../sessions/chat_sessions_state.dart';
-import '../requests/checkpoint_request_context.dart';
-import 'chat_generation_lifecycle.dart';
+import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
 
 /// 一次 generation 的发送命令（immutable）。
 ///

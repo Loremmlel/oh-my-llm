@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
 
-import 'llm_event.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 
 sealed class LlmContentPart extends Equatable {
   const LlmContentPart();

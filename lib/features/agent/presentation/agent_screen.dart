@@ -1,29 +1,28 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_tab.dart';
-import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
-import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
-import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
+import 'package:oh_my_llm/core/widgets/app_text_tab.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
-
-import '../application/agent_workspace_controller.dart';
-import '../domain/agent_models.dart';
-import '../domain/agent_story_state.dart';
-import 'agent_story_panel.dart';
-import 'agent_summary_dialog.dart';
-import 'agent_documents_panel.dart';
-import 'agent_transcript.dart';
-import 'agent_configuration_dialog.dart';
-import 'agent_context_dialog.dart';
-import 'agent_navigation_drawer.dart';
+import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
+import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
+import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_configuration_dialog.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_context_dialog.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_documents_panel.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_navigation_drawer.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_story_panel.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_summary_dialog.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_transcript.dart';
 
 enum _WorkspaceView { transcript, documents, story }
 
@@ -103,9 +102,11 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
             tooltip: '工作区操作',
             onSelected: (value) {
               if (value == 'workspace') controller.createWorkspace();
-              if (value == 'configuration') showAgentConfiguration(context);
-              if (value == 'context') showAgentContext(context);
-              if (value == 'summary') showAgentSummaries(context);
+              if (value == 'configuration') {
+                unawaited(showAgentConfiguration(context));
+              }
+              if (value == 'context') unawaited(showAgentContext(context));
+              if (value == 'summary') unawaited(showAgentSummaries(context));
             },
             itemBuilder: (_) => [
               if (workspace != null) ...[

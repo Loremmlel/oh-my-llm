@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:http/http.dart' as http;
-
-import '../../application/ports/sync_client_transport.dart';
-import '../../domain/models/protocol/sync_protocol_failure.dart';
-import '../../domain/models/protocol/sync_protocol_message.dart';
-import '../udp/sync_udp_discovery.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_client_transport.dart';
+import 'package:oh_my_llm/features/sync/data/udp/sync_udp_discovery.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
 
 /// 基于 peer HTTP client 与 UDP discovery 的 Sync 客户端传输实现。
 final class HttpSyncClientTransport implements SyncClientTransport {

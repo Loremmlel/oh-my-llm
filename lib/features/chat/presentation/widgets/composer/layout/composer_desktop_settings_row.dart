@@ -1,14 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
-
-import '../../../../application/workspace/chat_workspace_composer_state.dart';
-import '../../workspace/chat_workspace_bindings.dart';
-
-import '../composer_helpers.dart';
-import '../controls/auto_retry_toggle.dart';
-import '../controls/composer_effort_pill.dart';
-import '../controls/thinking_toggle.dart';
-import '../controls/trailing_directive_toggle.dart';
+import 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_composer_state.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/composer_helpers.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/auto_retry_toggle.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/composer_effort_pill.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/thinking_toggle.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/trailing_directive_toggle.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/workspace/chat_workspace_bindings.dart';
 
 class ComposerDesktopSettingsRow extends StatelessWidget {
   const ComposerDesktopSettingsRow({

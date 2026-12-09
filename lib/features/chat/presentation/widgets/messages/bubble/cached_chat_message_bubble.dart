@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../../domain/models/chat_message.dart';
-import 'chat_message_bubble.dart';
-import 'chat_message_bubble_state.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble_state.dart';
 
 /// 为稳定消息缓存气泡子树，避免流式期间重复重建历史 Markdown。
 class CachedChatMessageBubble extends StatefulWidget {

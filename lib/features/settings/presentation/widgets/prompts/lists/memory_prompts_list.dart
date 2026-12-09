@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../domain/models/prompts/memory_prompt.dart';
-import '../../shared/settings_empty_state.dart';
-import '../../shared/settings_entity_row.dart';
-import '../../shared/settings_helpers.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_entity_row.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
 
 /// 记忆总结提示词列表。
 class MemoryPromptsList extends StatelessWidget {
@@ -66,13 +66,11 @@ class _MemoryPromptTile extends StatelessWidget {
       ],
       actions: editDeleteActions(
         onEdit: () => onEditRequested(memoryPrompt),
-        onDelete: () {
-          onDelete(memoryPrompt.id).then((_) {
-            if (context.mounted) {
-              showSettingsSnackbar(context, '记忆总结提示词已删除');
-            }
-          });
-        },
+        onDelete: () => onDelete(memoryPrompt.id).then((_) {
+          if (context.mounted) {
+            showSettingsSnackbar(context, '记忆总结提示词已删除');
+          }
+        }),
       ),
     );
   }

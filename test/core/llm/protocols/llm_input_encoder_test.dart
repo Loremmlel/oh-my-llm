@@ -99,8 +99,9 @@ void main() {
         ),
       ],
     );
-    final input = encodeLlmInput(request, endpoint)['input'] as List;
-    expect((input.first as Map).containsKey('phase'), isFalse);
+    final input = (encodeLlmInput(request, endpoint)['input'] as List)
+        .cast<Map<String, Object?>>();
+    expect(input.first.containsKey('phase'), isFalse);
     expect(input[1]['phase'], 'commentary');
     expect(input[2]['phase'], 'final_answer');
   });
@@ -145,7 +146,11 @@ void main() {
               'type': 'message',
               'role': 'assistant',
               'content': [
-                {'type': 'output_text', 'text': '读取正文', 'annotations': []},
+                {
+                  'type': 'output_text',
+                  'text': '读取正文',
+                  'annotations': <Object?>[],
+                },
               ],
             },
             {
@@ -171,7 +176,7 @@ void main() {
                   'type': 'tool_use',
                   'id': 'read_1',
                   'name': 'read',
-                  'input': {},
+                  'input': <String, Object?>{},
                 },
               ],
             },

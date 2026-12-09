@@ -1,13 +1,12 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_tab.dart';
-import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
-
-import '../application/agent_workspace_controller.dart';
-import 'agent_document_editor.dart';
-import '../domain/agent_models.dart';
+import 'package:oh_my_llm/core/widgets/app_help_button.dart';
+import 'package:oh_my_llm/core/widgets/app_text_tab.dart';
+import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_document_editor.dart';
 
 class AgentDocumentsPanel extends ConsumerStatefulWidget {
   const AgentDocumentsPanel({super.key});

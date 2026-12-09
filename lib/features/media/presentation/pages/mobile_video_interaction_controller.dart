@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'video_playback_controller.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_playback_controller.dart';
 
 /// 移动端（Android）触摸与外接键盘输入状态机。
 ///

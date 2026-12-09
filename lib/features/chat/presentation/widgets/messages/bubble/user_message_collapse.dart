@@ -1,4 +1,4 @@
-import '../../../../domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 const int maxUserMessageLines = 20;
 

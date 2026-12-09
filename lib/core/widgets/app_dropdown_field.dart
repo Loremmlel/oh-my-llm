@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
-import 'app_input_label.dart';
+import 'package:oh_my_llm/core/widgets/app_input_label.dart';
 
 /// 下拉字段共用内容宽度规则；长选项限宽，并提供完整选中值的提示。
 class AppDropdownField<T> extends StatefulWidget {

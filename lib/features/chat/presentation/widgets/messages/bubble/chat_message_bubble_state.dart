@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
-import '../navigation/message_version_info.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_version_info.dart';
 
 /// 缓存只比较显示值，避免每次 build 生成的回调使历史 Markdown 失效。
 class ChatMessageBubbleState extends Equatable {

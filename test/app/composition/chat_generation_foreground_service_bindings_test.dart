@@ -84,6 +84,7 @@ final class FakeForegroundPort implements ChatGenerationForegroundServicePort {
   @override
   void dispose() {
     disposeCount++;
+    unawaited(actionsController.close());
   }
 }
 

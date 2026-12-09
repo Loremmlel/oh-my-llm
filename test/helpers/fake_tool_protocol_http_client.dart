@@ -17,7 +17,9 @@ class FakeToolProtocolHttpClient extends http.BaseClient {
   final requests = <Map<String, dynamic>>[];
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    requests.add(jsonDecode((request as http.Request).body));
+    requests.add(
+      jsonDecode((request as http.Request).body) as Map<String, dynamic>,
+    );
     final index = requests.length - 1;
     final calls = script ?? [(name: toolName, arguments: arguments)];
     final first = index < calls.length;

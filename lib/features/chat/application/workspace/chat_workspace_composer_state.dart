@@ -1,13 +1,12 @@
 import 'package:equatable/equatable.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage_summary.dart';
+import 'package:oh_my_llm/features/chat/application/composer/composer_draft_controller.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_sequence.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
-
-import '../../domain/models/chat_image_attachment.dart';
-import '../composer/composer_draft_controller.dart';
 
 /// composer 的不可变显示快照（read-model 层，不含编辑覆盖）。
 class ChatWorkspaceComposerReadModel extends Equatable {

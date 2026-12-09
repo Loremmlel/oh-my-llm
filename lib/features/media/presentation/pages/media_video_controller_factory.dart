@@ -1,8 +1,7 @@
 import 'dart:io';
 
-import 'package:video_player/video_player.dart';
-
 import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
+import 'package:video_player/video_player.dart';
 
 /// 播放器控制器工厂：按 [MediaResource] 选择本地文件或网络数据源。
 ///
