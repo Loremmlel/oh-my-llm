@@ -2,13 +2,17 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/core/http/peer_http_client_provider.dart';
 import 'package:oh_my_llm/features/media/application/models/media_library_source.dart';
 import 'package:oh_my_llm/features/media/application/ports/media_library.dart';
+import 'package:oh_my_llm/features/media/data/libraries/default_media_library_factory.dart';
 
 abstract interface class MediaLibraryFactory {
   Future<MediaLibrary> open(MediaLibrarySource source);
 }
 
 final mediaLibraryFactoryProvider = Provider<MediaLibraryFactory>((ref) {
-  throw StateError('MediaLibraryFactory 尚未由应用组合层绑定');
+  return DefaultMediaLibraryFactory(
+    peerHttpClient: ref.watch(peerHttpClientProvider),
+  );
 });

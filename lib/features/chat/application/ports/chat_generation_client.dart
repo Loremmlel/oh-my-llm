@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
+import 'package:oh_my_llm/core/providers/llm_client_provider.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_image_store.dart';
+import 'package:oh_my_llm/features/chat/data/generation/chat_text_generation_adapter.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/settings/domain/preset_macros/preset_macro_renderer.dart';
@@ -264,7 +267,9 @@ class ChatRequestMessage {
   }
 }
 
-/// 必须由 app composition 或测试显式绑定的聊天生成客户端。
 final chatGenerationClientProvider = Provider<ChatGenerationClient>((ref) {
-  throw StateError('ChatGenerationClient 尚未由应用组合层绑定');
+  return ChatTextGenerationAdapter(
+    ref.watch(llmClientProvider),
+    imageStore: ref.watch(chatImageStoreProvider),
+  );
 });

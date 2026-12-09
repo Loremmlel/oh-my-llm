@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator.dart';
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_section.dart';
-import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_types.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 
 void main() {
   group('SettingsTransferSection 元数据', () {

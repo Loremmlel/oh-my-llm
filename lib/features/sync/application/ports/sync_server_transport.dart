@@ -1,9 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:oh_my_llm/core/http/http_route_handler.dart';
-
+import 'package:oh_my_llm/features/sync/data/http/http_udp_sync_server_transport.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
 
 /// 启动 Sync 服务端所需的运行期参数。
@@ -39,7 +38,6 @@ abstract interface class SyncServerTransport {
   Future<void> stop();
 }
 
-/// 必须由 app composition 或测试显式绑定的服务端传输实现。
 final syncServerTransportProvider = Provider<SyncServerTransport>((ref) {
-  throw StateError('SyncServerTransport 尚未由应用组合层绑定');
+  return HttpUdpSyncServerTransport();
 });

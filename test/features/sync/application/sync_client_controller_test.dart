@@ -5,13 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/providers/notification_bubble_provider.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_data.dart';
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_client_transport.dart';
-import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
-import 'package:oh_my_llm/features/sync/application/ports/sync_crypto.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_protocol_coordinator.dart';
+import 'package:oh_my_llm/features/sync/application/sync_clock_provider.dart';
 import 'package:oh_my_llm/features/sync/application/sync_server_protocol_coordinator.dart';
 import 'package:oh_my_llm/features/sync/data/security/cryptography_sync_crypto.dart';
 import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
@@ -93,8 +93,8 @@ void main() {
           syncPairingRepositoryProvider.overrideWithValue(
             FakePairingRepository(),
           ),
-          syncCryptoProvider.overrideWithValue(CryptographySyncCrypto()),
-          syncClockProvider.overrideWithValue(FakeSyncClock()),
+
+          syncClockProvider.overrideWithValue(fixedSyncTime),
         ],
       );
       addTearDown(container.dispose);
@@ -230,9 +230,14 @@ void main() {
 
     test('请求使用精确 stable group ID，并以 prepared import 进入 received', () async {
       protocol.requestResult = _requestDocument;
-      final prepared = ScriptedSettingsSyncPreparedImport(
-        summaries: const [
-          SettingsSyncSummaryItem(label: '预设', trailingText: '新增 1 项'),
+      final prepared = ScriptedSettingsImportBatch(
+        summaryItems: const [
+          SettingsTransferSummaryItem(
+            key: '预设',
+            label: '预设',
+            action: SettingsTransferSummaryAction.add,
+            count: 1,
+          ),
         ],
       );
       settingsFacade.preparedImport = prepared;
@@ -296,9 +301,14 @@ void main() {
 
     test('请求完成前切换分组仍使用请求开始时捕获的 group 子集', () async {
       protocol.requestResult = _requestDocument;
-      final prepared = ScriptedSettingsSyncPreparedImport(
-        summaries: const [
-          SettingsSyncSummaryItem(label: '预设', trailingText: '新增 1 项'),
+      final prepared = ScriptedSettingsImportBatch(
+        summaryItems: const [
+          SettingsTransferSummaryItem(
+            key: '预设',
+            label: '预设',
+            action: SettingsTransferSummaryAction.add,
+            count: 1,
+          ),
         ],
       );
       settingsFacade.preparedImport = prepared;
@@ -380,9 +390,14 @@ void main() {
 
     test('切换分组清除敏感确认、待导入状态与错误', () async {
       protocol.requestResult = _requestDocument;
-      settingsFacade.preparedImport = ScriptedSettingsSyncPreparedImport(
-        summaries: const [
-          SettingsSyncSummaryItem(label: '预设', trailingText: '新增 1 项'),
+      settingsFacade.preparedImport = ScriptedSettingsImportBatch(
+        summaryItems: const [
+          SettingsTransferSummaryItem(
+            key: '预设',
+            label: '预设',
+            action: SettingsTransferSummaryAction.add,
+            count: 1,
+          ),
         ],
       );
       await connectToCompatibleServer(
@@ -464,36 +479,26 @@ void main() {
       );
       final clientView = FakeSettingsSyncFacade(
         availableGroups: const [
-          SettingsSyncGroupDescriptor(
-            id: SettingsSyncGroupId('presets'),
-            label: '预设',
-            order: 0,
-            sensitivity: SettingsSyncSensitivity.standard,
+          SettingsTransferGroupDescriptor(
+            group: SettingsTransferGroup.presets,
+            containsSensitive: false,
           ),
         ],
       );
       final serverFacade = FakeSettingsSyncFacade(
         availableGroups: const [
-          SettingsSyncGroupDescriptor(
-            id: SettingsSyncGroupId('presets'),
-            label: '预设',
-            order: 0,
-            sensitivity: SettingsSyncSensitivity.credentialBearing,
+          SettingsTransferGroupDescriptor(
+            group: SettingsTransferGroup.presets,
+            containsSensitive: true,
           ),
         ],
       );
-      expect(
-        clientView.availableGroups.single.sensitivity,
-        SettingsSyncSensitivity.standard,
-      );
-      expect(
-        serverFacade.availableGroups.single.sensitivity,
-        SettingsSyncSensitivity.credentialBearing,
-      );
+      expect(clientView.availableGroups.single.containsSensitive, false);
+      expect(serverFacade.availableGroups.single.containsSensitive, true);
       final server = SyncServerProtocolCoordinator(
         pairingRepository: serverStore,
         crypto: CryptographySyncCrypto(),
-        clock: FakeSyncClock(),
+        clock: fixedSyncTime,
         settingsFacade: serverFacade,
       );
       final code = await server.generatePairingCode();
@@ -501,7 +506,7 @@ void main() {
         transport: _LoopbackSyncClientTransport(server),
         pairingRepository: clientStore,
         crypto: CryptographySyncCrypto(),
-        clock: FakeSyncClock(),
+        clock: fixedSyncTime,
       );
       final peer = const DiscoveredServer(
         deviceName: 'Server',

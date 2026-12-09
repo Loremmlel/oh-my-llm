@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_import_batch.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
-import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_types.dart';
 import 'package:oh_my_llm/features/sync/presentation/widgets/sync_import_confirm_dialog.dart';
 
 /// 同步页面 Tab 2：同步操作，选择同步内容并执行导入。
@@ -239,7 +240,9 @@ class _SyncOperationTabState extends ConsumerState<SyncOperationTab>
     SyncClientState state,
   ) {
     final notifier = ref.read(syncClientControllerProvider.notifier);
-    final availableIds = state.availableGroups.map((group) => group.id).toSet();
+    final availableIds = state.availableGroups
+        .map((group) => SettingsSyncGroupId(group.wireKey))
+        .toSet();
     final allSelected =
         state.selectedGroups.length == availableIds.length &&
         state.selectedGroups.containsAll(availableIds);
@@ -266,12 +269,15 @@ class _SyncOperationTabState extends ConsumerState<SyncOperationTab>
               child: CheckboxListTile(
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(
-                  group.sensitivity == SettingsSyncSensitivity.credentialBearing
+                  group.containsSensitive
                       ? '${group.label}（含敏感凭据）'
                       : group.label,
                 ),
-                value: state.selectedGroups.contains(group.id),
-                onChanged: (_) => notifier.toggleGroup(group.id),
+                value: state.selectedGroups.contains(
+                  SettingsSyncGroupId(group.wireKey),
+                ),
+                onChanged: (_) =>
+                    notifier.toggleGroup(SettingsSyncGroupId(group.wireKey)),
                 minTileHeight: AppInteractionSizes.minimumHitTarget,
                 contentPadding: EdgeInsets.zero,
               ),
@@ -290,8 +296,8 @@ class _SyncOperationTabState extends ConsumerState<SyncOperationTab>
     final isSyncing = state.phase == SyncPhase.syncing;
     final needsSensitiveConfirmation = state.availableGroups.any(
       (group) =>
-          state.selectedGroups.contains(group.id) &&
-          group.sensitivity == SettingsSyncSensitivity.credentialBearing,
+          state.selectedGroups.contains(SettingsSyncGroupId(group.wireKey)) &&
+          group.containsSensitive,
     );
 
     return Align(
@@ -364,7 +370,7 @@ class _SyncOperationTabState extends ConsumerState<SyncOperationTab>
   Future<void> _showImportDialog(
     BuildContext context,
     WidgetRef ref,
-    SettingsSyncPreparedImport preparedImport,
+    SettingsImportBatch preparedImport,
     String? sourceDeviceName,
   ) async {
     final confirmed = await showDialog<bool>(

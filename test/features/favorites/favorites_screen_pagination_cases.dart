@@ -200,7 +200,6 @@ void registerFavoritesScreenPaginationTests() {
           ),
         ],
         // 排除生产绑定，避免与上述覆盖重复 override。
-        bindFavoritesRepositories: false,
       );
     }
 

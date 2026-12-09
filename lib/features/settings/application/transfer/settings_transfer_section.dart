@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_payload.dart';
-import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_types.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 
 /// 一项固定设置的传输描述。
 ///

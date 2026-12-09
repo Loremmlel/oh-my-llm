@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:oh_my_llm/app/composition/cross_feature_bindings.dart';
 import 'package:oh_my_llm/core/http/llm_http_stream_transport.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
@@ -83,12 +82,7 @@ class ControllerTestHarness {
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         sharedPreferencesProvider.overrideWithValue(preferences),
-        // 排除 composition 的 completion 绑定（由 fakeClient 接管），
-        // Riverpod 禁止同一容器内对同一 provider 重复 override。
-        ...appCompositionOverrides(
-          useInMemorySyncSecureStore: true,
-          bindChatGenerationClient: false,
-        ),
+
         chatGenerationClientProvider.overrideWithValue(fakeClient),
       ],
     );

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:oh_my_llm/core/http/peer_http_client_provider.dart';
+import 'package:oh_my_llm/features/sync/data/http/http_sync_client_transport.dart';
 import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
 
@@ -27,7 +28,6 @@ abstract interface class SyncClientTransport {
   });
 }
 
-/// 必须由 app composition 或测试显式绑定的客户端传输实现。
 final syncClientTransportProvider = Provider<SyncClientTransport>((ref) {
-  throw StateError('SyncClientTransport 尚未由应用组合层绑定');
+  return HttpSyncClientTransport(ref.watch(peerHttpClientProvider));
 });

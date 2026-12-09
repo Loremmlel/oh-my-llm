@@ -15,7 +15,6 @@ import 'package:oh_my_llm/features/settings/application/providers/llm_provider_i
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator.dart';
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_payload.dart';
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_section.dart';
-import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/settings/application/worldbooks/world_books_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/custom_headers_config.dart';
@@ -27,6 +26,7 @@ import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
 import 'package:oh_my_llm/features/settings/domain/template_prompt_language/template_prompt_compiler.dart';
 

@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 import 'package:oh_my_llm/core/widgets/transfer_summary_list.dart';
-import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_import_batch.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
 
 /// 同步导入确认对话框。
@@ -14,7 +15,7 @@ class SyncImportConfirmDialog extends ConsumerStatefulWidget {
     super.key,
   });
 
-  final SettingsSyncPreparedImport preparedImport;
+  final SettingsImportBatch preparedImport;
   final String? sourceDeviceName;
 
   @override
@@ -27,9 +28,10 @@ class _SyncImportConfirmDialogState
   bool _isImporting = false;
   bool _sensitiveAcknowledged = false;
   String? _errorMessage;
-  late SettingsSyncPreparedImport _preparedImport = widget.preparedImport;
+  late SettingsImportBatch _preparedImport = widget.preparedImport;
 
-  List<SettingsSyncSummaryItem> get _summaries => _preparedImport.summaries;
+  List<SettingsTransferSummaryItem> get _summaries =>
+      _preparedImport.summaryItems;
 
   bool get _containsSensitive => _preparedImport.containsSensitive;
 
@@ -49,7 +51,7 @@ class _SyncImportConfirmDialogState
 
   Widget _buildAlertDialog(BuildContext context) {
     final hasSensitiveData = _containsSensitive;
-    final summaries = [
+    final summaryItems = [
       for (final summary in _summaries)
         TransferSummaryViewItem(
           label: summary.label,
@@ -101,8 +103,8 @@ class _SyncImportConfirmDialogState
               ),
             ],
             const SizedBox(height: 12),
-            TransferSummaryList(items: summaries),
-            if (summaries.isEmpty) const Text('没有可导入的变化'),
+            TransferSummaryList(items: summaryItems),
+            if (summaryItems.isEmpty) const Text('没有可导入的变化'),
             const SizedBox(height: 12),
             Text(
               '与本地内容重复的条目已被过滤，以上均为待导入变化。',
@@ -150,27 +152,27 @@ class _SyncImportConfirmDialogState
           .executePreparedImport(confirmedSensitive: _sensitiveAcknowledged);
       if (!mounted) return;
       switch (result) {
-        case SettingsSyncImportSuccess():
+        case SettingsImportSuccess():
           Navigator.of(context).pop(true);
-        case SettingsSyncImportSensitiveConfirmationRequired():
+        case SettingsImportSensitiveConfirmationRequired():
           setState(() {
             _isImporting = false;
             _sensitiveAcknowledged = false;
             _errorMessage = '请确认导入敏感内容后重试';
           });
-        case SettingsSyncImportStalePreview(:final refreshedImport):
+        case SettingsImportStalePreview(:final refreshedBatch):
           setState(() {
             _isImporting = false;
-            _preparedImport = refreshedImport;
+            _preparedImport = refreshedBatch;
             _sensitiveAcknowledged = false;
             _errorMessage = '本地设置已变化，请重新确认';
           });
-        case SettingsSyncImportFailure(:final safeReason):
+        case SettingsImportFailure(:final safeReason):
           setState(() {
             _isImporting = false;
             _errorMessage = safeReason;
           });
-        case SettingsSyncImportPartialFailure(
+        case SettingsImportPartialFailure(
           :final failedLabel,
           :final safeReason,
         ):
@@ -178,7 +180,7 @@ class _SyncImportConfirmDialogState
             _isImporting = false;
             _errorMessage = '部分配置已导入：$failedLabel。$safeReason';
           });
-        case SettingsSyncImportAlreadyConsumed():
+        case SettingsImportAlreadyConsumed():
           setState(() {
             _isImporting = false;
             _errorMessage = '导入批次已处理，请重新同步';

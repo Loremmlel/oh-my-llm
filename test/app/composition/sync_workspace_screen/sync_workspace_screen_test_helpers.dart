@@ -7,7 +7,7 @@ import 'package:oh_my_llm/app/composition/sync_workspace_screen.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
-import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
 import 'package:oh_my_llm/features/sync/data/udp/sync_udp_discovery.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,10 +25,6 @@ Future<AppDatabase> pumpSyncScreen(
   /// 传 [router] 时改为用路由器渲染 /sync 下的 SyncWorkspaceScreen，
   /// 供系统返回会改写路由（如退回对话页）的用例断言路由变化。
   GoRouter? router,
-
-  /// 测试在 [extraOverrides] 覆盖 [mediaLibraryFactoryProvider] 时必须
-  /// 传 false，排除 composition 的生产绑定（避免重复 override）。
-  bool bindMediaLibraryFactory = true,
 }) async {
   return pumpTestApp(
     tester,
@@ -38,7 +34,6 @@ Future<AppDatabase> pumpSyncScreen(
     database: database,
     viewportSize: size,
     extraOverrides: extraOverrides,
-    bindMediaLibraryFactory: bindMediaLibraryFactory,
   );
 }
 
@@ -129,7 +124,7 @@ class RecordingMediaBrowserController extends MediaBrowserController {
 }
 
 SyncClientState connectedSyncState({
-  Iterable<SettingsSyncGroupDescriptor>? availableGroups,
+  Iterable<SettingsTransferGroupDescriptor>? availableGroups,
 }) => SyncClientState(
   phase: SyncPhase.connected,
   server: const DiscoveredServer(

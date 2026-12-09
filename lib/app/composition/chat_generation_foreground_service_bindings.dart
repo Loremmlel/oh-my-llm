@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
-
 import 'package:oh_my_llm/app/platform/android_chat_generation_foreground_service.dart';
-import 'package:oh_my_llm/app/platform/noop_chat_generation_foreground_service.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
+import 'package:oh_my_llm/features/chat/data/notifications/noop_chat_generation_foreground_service.dart';
 
 /// 按宿主平台选择生成前台服务端口的纯工厂。
 ///

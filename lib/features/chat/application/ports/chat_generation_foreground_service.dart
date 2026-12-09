@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/features/chat/data/notifications/noop_chat_generation_foreground_service.dart';
 
 /// 前台服务命令失败的固定分类。
 ///
@@ -217,8 +218,13 @@ abstract interface class ChatGenerationForegroundServicePort {
   void dispose();
 }
 
-/// 生产端口必须由 app composition 绑定（Android adapter / no-op）。
+/// 展示一次聊天生成终态系统通知。
+typedef ChatGenerationTerminalNotificationSender = Future<void> Function(
+  ChatGenerationForegroundPayload payload,
+);
+
+/// 非 Android 宿主默认使用空实现；Android 启动时注入系统端口。
 final chatGenerationForegroundServiceProvider =
     Provider<ChatGenerationForegroundServicePort>(
-      (ref) => throw UnsupportedError('聊天生成前台服务必须由 app composition 绑定'),
+      (ref) => NoopChatGenerationForegroundService(),
     );

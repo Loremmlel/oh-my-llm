@@ -1,10 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:oh_my_llm/app/composition/cross_feature_bindings.dart';
 import 'package:oh_my_llm/core/http/custom_headers_http_client.dart';
 import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
 import 'package:oh_my_llm/core/http/http_client_provider.dart';
@@ -99,10 +97,6 @@ Future<_Harness> _createHarness({bool fail = false}) async {
         ref.onDispose(client.close);
         return client;
       }),
-      ...appCompositionOverrides(
-        useInMemorySyncSecureStore: true,
-        hostPlatform: TargetPlatform.windows,
-      ),
     ],
   );
   // 触发 controller build，确保种子会话在 generation 前已加载。

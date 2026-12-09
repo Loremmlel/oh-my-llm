@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
+import 'package:oh_my_llm/features/sync/data/security/secure_sync_pairing_repository.dart';
 import 'package:oh_my_llm/features/sync/domain/models/session/sync_pairing.dart';
 
 /// 配对 metadata 与 secure secret 的原子边界。
@@ -23,5 +24,12 @@ abstract interface class SyncPairingRepository {
 }
 
 final syncPairingRepositoryProvider = Provider<SyncPairingRepository>((ref) {
-  throw StateError('SyncPairingRepository 尚未由应用组合层绑定');
+  return SecureSyncPairingRepository(
+    preferences: ref.watch(sharedPreferencesProvider),
+    secureStore: ref.watch(syncSecureStoreProvider),
+  );
 });
+
+final syncSecureStoreProvider = Provider<SyncSecureStore>(
+  (ref) => const FlutterSyncSecureStore(),
+);

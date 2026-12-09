@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/history_page_query_adapter.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 
 /// 历史页窗口查询请求：一个 count + 当前页的完整语义单元。
@@ -73,7 +76,8 @@ abstract interface class HistoryPageQuery {
   Future<void> dispose();
 }
 
-/// 必须由 app composition 或测试显式绑定的历史页查询实现。
 final historyPageQueryProvider = Provider<HistoryPageQuery>((ref) {
-  throw StateError('HistoryPageQuery 尚未由应用组合层绑定');
+  final adapter = SqliteHistoryPageQueryAdapter(ref.watch(appDatabaseProvider));
+  ref.onDispose(() => unawaited(adapter.dispose()));
+  return adapter;
 });

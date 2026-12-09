@@ -510,13 +510,11 @@ class _FavoriteCollectionItemsScreenState
                       (favorite.sourceConversationId ?? '').trim().isEmpty
                       ? null
                       : () {
-                          ref
-                              .read(favoriteSourceConversationCommandProvider)
-                              .selectSourceConversation(
-                                conversationId: favorite.sourceConversationId!,
-                                assistantMessageId:
-                                    favorite.sourceAssistantMessageId,
-                              );
+                          ref.read(favoriteSourceConversationCommandProvider)(
+                            conversationId: favorite.sourceConversationId!,
+                            assistantMessageId:
+                                favorite.sourceAssistantMessageId,
+                          );
                           context.go(AppDestination.chat.path);
                         },
                 );

@@ -5,11 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/core/constants/app_identity.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
 
-/// 展示一次聊天生成终态系统通知。
-typedef ChatGenerationTerminalNotificationSender = Future<void> Function(
-  ChatGenerationForegroundPayload payload,
-);
-
 /// 测试与非生产组合默认不触碰系统通知；生产由 bootstrap 覆盖。
 final chatGenerationTerminalNotificationSenderProvider =
     Provider<ChatGenerationTerminalNotificationSender>(

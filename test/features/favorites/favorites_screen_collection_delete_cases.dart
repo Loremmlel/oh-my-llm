@@ -199,7 +199,6 @@ void registerFavoritesScreenCollectionDeleteTests() {
         ),
       ],
       // 排除生产绑定，让故障注入装饰器接管收藏夹仓库。
-      bindFavoritesRepositories: false,
     );
     final router = GoRouter.of(tester.element(find.byType(AppBar)));
 

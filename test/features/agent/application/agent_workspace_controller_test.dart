@@ -5,6 +5,8 @@ import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
 import 'package:oh_my_llm/core/llm/protocols/llm_input_encoder.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
+import 'package:oh_my_llm/core/providers/llm_client_provider.dart';
 import 'package:oh_my_llm/features/agent/application/agent_context.dart';
 import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
@@ -22,7 +24,7 @@ void main() {
     final first = AgentWorkspace(id: 'novel', title: '旧作品', draft: '原草稿');
     store.saveWorkspace(first);
     final container = ProviderContainer(
-      overrides: [agentStoreProvider.overrideWithValue(store)],
+      overrides: [appDatabaseProvider.overrideWithValue(database)],
     );
     addTearDown(container.dispose);
     final controller = container.read(agentWorkspaceProvider.notifier);
@@ -39,7 +41,6 @@ void main() {
   test('应用配置直接更新作品并保留历史草稿及原调用输入', () async {
     final database = AppDatabase.inMemory();
     addTearDown(database.close);
-    final store = SqliteAgentStore(database);
     const secondTarget = LlmRequestTarget(
       protocol: LlmApiProtocol.chatCompletions,
       endpoint: 'https://example.com/v1/chat/completions',
@@ -52,8 +53,8 @@ void main() {
     });
     final container = ProviderContainer(
       overrides: [
-        agentStoreProvider.overrideWithValue(store),
-        agentClientProvider.overrideWithValue(client),
+        appDatabaseProvider.overrideWithValue(database),
+        llmClientProvider.overrideWithValue(client),
         agentModelsProvider.overrideWithValue(const [
           AgentModel(
             id: 'model',
@@ -188,8 +189,8 @@ void main() {
     });
     final container = ProviderContainer(
       overrides: [
-        agentStoreProvider.overrideWithValue(store),
-        agentClientProvider.overrideWithValue(client),
+        appDatabaseProvider.overrideWithValue(database),
+        llmClientProvider.overrideWithValue(client),
         agentModelsProvider.overrideWithValue(const [
           AgentModel(
             id: 'new',
@@ -223,7 +224,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         agentStoreProvider.overrideWithValue(store),
-        agentClientProvider.overrideWithValue(client),
+        llmClientProvider.overrideWithValue(client),
         agentModelsProvider.overrideWithValue(const [
           AgentModel(
             id: 'model',
@@ -265,8 +266,8 @@ void main() {
     final client = FakeAgentClient((_, _) => agentReply());
     final container = ProviderContainer(
       overrides: [
-        agentStoreProvider.overrideWithValue(store),
-        agentClientProvider.overrideWithValue(client),
+        appDatabaseProvider.overrideWithValue(database),
+        llmClientProvider.overrideWithValue(client),
         agentModelsProvider.overrideWithValue(const [
           AgentModel(
             id: 'model',

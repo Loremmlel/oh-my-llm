@@ -3,9 +3,8 @@ import 'dart:convert';
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_client_protocol.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_client_transport.dart';
-import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
-import 'package:oh_my_llm/features/sync/application/ports/sync_crypto.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
+import 'package:oh_my_llm/features/sync/data/security/cryptography_sync_crypto.dart';
 import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
@@ -24,8 +23,8 @@ final class SyncClientProtocolCoordinator implements SyncClientProtocol {
 
   final SyncClientTransport _transport;
   final SyncPairingRepository _pairingRepository;
-  final SyncCrypto _crypto;
-  final SyncClock _clock;
+  final CryptographySyncCrypto _crypto;
+  final DateTime Function() _clock;
   final Map<String, SyncSession> _sessions = {};
 
   @override
@@ -107,7 +106,7 @@ final class SyncClientProtocolCoordinator implements SyncClientProtocol {
     if (!_constantTimeEquals(expectedProof, base64Decode(response.proof))) {
       throw const SyncProtocolFailure(SyncProtocolErrorCode.pairingRejected);
     }
-    final now = _clock.now();
+    final now = _clock();
     await _pairingRepository.save(
       record: SyncPairingRecord(
         peer: SyncPeerIdentity(
@@ -151,7 +150,7 @@ final class SyncClientProtocolCoordinator implements SyncClientProtocol {
       requestId: _randomId(16),
       sessionId: session.id,
       sessionToken: base64Encode(session.token),
-      issuedAtMs: _clock.now().millisecondsSinceEpoch,
+      issuedAtMs: _clock().millisecondsSinceEpoch,
       nonce: base64Encode(nonce),
       ciphertext: '',
     );
@@ -260,7 +259,7 @@ final class SyncClientProtocolCoordinator implements SyncClientProtocol {
       salt: [...clientNonce, ...base64Decode(response.serverNonce)],
       info: utf8.encode('oh-my-llm-sync-v4-session'),
     );
-    final now = _clock.now();
+    final now = _clock();
     final session = SyncSession(
       id: response.sessionId,
       peerId: server.serverId,

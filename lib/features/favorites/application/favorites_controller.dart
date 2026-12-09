@@ -25,6 +25,20 @@ class FavoritesLibraryController extends Notifier<int> {
   CollectionsRepository get _collectionsRepo =>
       ref.read(collectionsRepositoryProvider);
 
+  Set<String> loadFavoritedAssistantContents(Set<String> contents) =>
+      _repo.loadFavoritedAssistantContents(contents);
+
+  /// 单条直接反查，多条先筛出已收藏的正文，再读取命中记录。
+  Iterable<Favorite> favoritesForContents(Set<String> contents) sync* {
+    final targets = contents.length <= 1
+        ? contents
+        : loadFavoritedAssistantContents(contents);
+    for (final content in targets) {
+      final favorite = _repo.findByAssistantContent(content);
+      if (favorite != null) yield favorite;
+    }
+  }
+
   DateTime get _now => ref.read(favoritesClockProvider)();
 
   /// 收藏一条模型回复到 [collectionId]（必填非空）。

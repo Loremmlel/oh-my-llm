@@ -16,10 +16,10 @@ lib/
     presentation/           # Screen / Widget
 ```
 
-- 单向依赖：`presentation -> application -> domain`，`data -> domain`（可依赖 `core/`）。presentation 通过 `ref.watch` / `ref.read` 使用 application Provider，不直接 import data 或 `core/persistence/`。
-- application 拥有 `application/ports/`（或中性 domain contract），data 提供实现，由 `app/composition/` / `bootstrap.dart` 绑定。feature 不导入协议实现或 composition。
-- 跨 feature 通过少量 application facade/command 与 app composition 组合；不直接嵌入其他 feature 的内部 presentation。
-- domain 不导入 Flutter、Riverpod、sqlite3。`dart run tool/check_import_boundaries.dart` 是 CI 门禁；allowlist 例外必须窄、可解释且能检测失效条目。
+- presentation 经 application Provider 访问业务，不直接依赖 data 或 core/persistence。domain 保持纯 Dart，不反向依赖其它层；application、data 均不依赖 presentation。
+- application Provider 直接绑定同 feature 的默认实现。多实现、跨平台或需要测试替身时保留接口，测试只覆盖实际替换的 Provider。
+- 跨 feature 使用 application 或 domain，保持功能依赖无环；平台接线与需要反转依赖的跨功能组合由 app 持有。feature 不导入其他 feature 的 data、app/composition、app/platform 或 LLM 协议实现。
+- `dart run tool/check_import_boundaries.dart` 检查分层、跨功能依赖与功能环。
 
 ## 启动与持久化分工
 

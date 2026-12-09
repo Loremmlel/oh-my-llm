@@ -1,22 +1,18 @@
 import 'dart:async';
 
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_import_batch.dart';
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_client_protocol.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_client_transport.dart';
-import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
 import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_types.dart';
 import 'package:oh_my_llm/features/sync/domain/models/session/sync_pairing.dart';
 
-final class FakeSyncClock implements SyncClock {
-  FakeSyncClock([DateTime? now]) : value = now ?? DateTime(2026, 1, 1);
-  DateTime value;
-  @override
-  DateTime now() => value;
-}
+DateTime fixedSyncTime() => DateTime(2026, 1, 1);
 
 final class FakePairingRepository implements SyncPairingRepository {
   FakePairingRepository({
@@ -141,13 +137,14 @@ final class ScriptedSyncClientProtocol implements SyncClientProtocol {
 }
 
 final class FakeSettingsSyncFacade implements SettingsSyncFacade {
-  FakeSettingsSyncFacade({List<SettingsSyncGroupDescriptor>? availableGroups})
-    : availableGroups = List.unmodifiable(
-        availableGroups ?? defaultSettingsSyncGroups,
-      );
+  FakeSettingsSyncFacade({
+    List<SettingsTransferGroupDescriptor>? availableGroups,
+  }) : availableGroups = List.unmodifiable(
+         availableGroups ?? defaultSettingsSyncGroups,
+       );
 
   @override
-  final List<SettingsSyncGroupDescriptor> availableGroups;
+  final List<SettingsTransferGroupDescriptor> availableGroups;
 
   var exportCount = 0;
   Set<SettingsSyncGroupId>? exportedGroups;
@@ -155,7 +152,7 @@ final class FakeSettingsSyncFacade implements SettingsSyncFacade {
   SettingsTransferDocument exportedDocument = SettingsTransferDocument(
     sections: const {},
   );
-  SettingsSyncPreparedImport? preparedImport;
+  SettingsImportBatch? preparedImport;
   Object? preparationError;
 
   @override
@@ -166,35 +163,34 @@ final class FakeSettingsSyncFacade implements SettingsSyncFacade {
   }
 
   @override
-  SettingsSyncPreparedImport prepareIncoming(
+  SettingsImportBatch prepareIncoming(
     SettingsTransferDocument document, {
     required Set<SettingsSyncGroupId> requestedGroups,
   }) {
     this.requestedGroups = Set.unmodifiable(requestedGroups);
     if (preparationError != null) throw preparationError!;
-    return preparedImport ?? ScriptedSettingsSyncPreparedImport();
+    return preparedImport ?? ScriptedSettingsImportBatch();
   }
 }
 
-final class ScriptedSettingsSyncPreparedImport
-    implements SettingsSyncPreparedImport {
-  ScriptedSettingsSyncPreparedImport({
-    this.summaries = const [],
+final class ScriptedSettingsImportBatch implements SettingsImportBatch {
+  ScriptedSettingsImportBatch({
+    this.summaryItems = const [],
     this.containsSensitive = false,
-    this.executeResult = const SettingsSyncImportSuccess(),
+    this.executeResult = const SettingsImportSuccess(),
   });
 
   @override
-  final List<SettingsSyncSummaryItem> summaries;
+  final List<SettingsTransferSummaryItem> summaryItems;
 
   @override
   final bool containsSensitive;
 
-  SettingsSyncImportExecutionResult executeResult;
+  SettingsImportExecutionResult executeResult;
   bool? requestedSensitiveConfirmation;
 
   @override
-  Future<SettingsSyncImportExecutionResult> execute({
+  Future<SettingsImportExecutionResult> execute({
     required bool confirmedSensitive,
   }) async {
     requestedSensitiveConfirmation = confirmedSensitive;
@@ -203,40 +199,28 @@ final class ScriptedSettingsSyncPreparedImport
 }
 
 const defaultSettingsSyncGroups = [
-  SettingsSyncGroupDescriptor(
-    id: SettingsSyncGroupId('providers'),
-    label: '服务商',
-    order: 0,
-    sensitivity: SettingsSyncSensitivity.credentialBearing,
+  SettingsTransferGroupDescriptor(
+    group: SettingsTransferGroup.providers,
+    containsSensitive: true,
   ),
-  SettingsSyncGroupDescriptor(
-    id: SettingsSyncGroupId('presets'),
-    label: '预设',
-    order: 1,
-    sensitivity: SettingsSyncSensitivity.standard,
+  SettingsTransferGroupDescriptor(
+    group: SettingsTransferGroup.presets,
+    containsSensitive: false,
   ),
-  SettingsSyncGroupDescriptor(
-    id: SettingsSyncGroupId('prompts'),
-    label: '提示词',
-    order: 2,
-    sensitivity: SettingsSyncSensitivity.standard,
+  SettingsTransferGroupDescriptor(
+    group: SettingsTransferGroup.prompts,
+    containsSensitive: false,
   ),
-  SettingsSyncGroupDescriptor(
-    id: SettingsSyncGroupId('network'),
-    label: '网络',
-    order: 3,
-    sensitivity: SettingsSyncSensitivity.credentialBearing,
+  SettingsTransferGroupDescriptor(
+    group: SettingsTransferGroup.network,
+    containsSensitive: true,
   ),
-  SettingsSyncGroupDescriptor(
-    id: SettingsSyncGroupId('outputProcessing'),
-    label: '输出处理',
-    order: 4,
-    sensitivity: SettingsSyncSensitivity.standard,
+  SettingsTransferGroupDescriptor(
+    group: SettingsTransferGroup.outputProcessing,
+    containsSensitive: false,
   ),
-  SettingsSyncGroupDescriptor(
-    id: SettingsSyncGroupId('other'),
-    label: '其它',
-    order: 5,
-    sensitivity: SettingsSyncSensitivity.standard,
+  SettingsTransferGroupDescriptor(
+    group: SettingsTransferGroup.other,
+    containsSensitive: false,
   ),
 ];

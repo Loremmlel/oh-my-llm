@@ -9,7 +9,7 @@ import 'package:oh_my_llm/core/llm/protocols/protocol_routing_llm_client.dart';
 import 'package:oh_my_llm/core/llm/protocols/responses/responses_client.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
 
-/// 仅组合层拥有协议实现，feature 接受各自 port 的绑定。
+/// 集中创建协议客户端，共用外部 HTTP 传输、日志与自定义请求头。
 final llmClientProvider = Provider<LlmClient>((ref) {
   final transport = LlmHttpStreamTransport(
     httpClient: ref.watch(httpClientProvider),

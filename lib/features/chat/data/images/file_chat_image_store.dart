@@ -27,30 +27,20 @@ class FileChatImageStore implements ChatImageStore {
     Uint8List bytes, {
     required String name,
   }) async {
-    if (bytes.isEmpty || bytes.length > maxImportBytes) {
-      throw const FormatException('图片为空或超过 20 MiB，请选择较小的图片');
-    }
-    final prepared = await Isolate.run(() => _prepareImage(bytes));
-    final id = sha256.convert(prepared.bytes).toString();
+    final (attachment, data) = await _prepareAttachment(bytes, name);
+    final id = attachment.id;
     await directory.create(recursive: true);
     final file = _file(id);
     final temporary = await directory.createTemp('.import-');
     try {
       final pending = File('${temporary.path}${Platform.pathSeparator}image');
-      await pending.writeAsBytes(prepared.bytes, flush: true);
+      await pending.writeAsBytes(data, flush: true);
       // 同一内容始终落到同一文件；重新添加也可修复被外部损坏的文件。
       await pending.rename(file.path);
     } finally {
       await temporary.delete(recursive: true);
     }
-    return ChatImageAttachment(
-      id: id,
-      name: name.split(RegExp(r'[/\\]')).last,
-      mimeType: prepared.mimeType,
-      byteLength: prepared.bytes.length,
-      width: prepared.width,
-      height: prepared.height,
-    );
+    return attachment;
   }
 
   @override
@@ -69,6 +59,51 @@ class FileChatImageStore implements ChatImageStore {
     }
     return bytes;
   }
+}
+
+final class MemoryChatImageStore implements ChatImageStore {
+  final _images = <String, Uint8List>{};
+
+  @override
+  Future<ChatImageAttachment> importImage(
+    Uint8List bytes, {
+    required String name,
+  }) async {
+    final (attachment, data) = await _prepareAttachment(bytes, name);
+    _images[attachment.id] = data;
+    return attachment;
+  }
+
+  @override
+  Future<Uint8List> read(String id) async {
+    final data = _images[id];
+    if (data == null) {
+      throw const FormatException('图片文件已丢失，请重新添加图片，或将这条消息从发送上下文中排除');
+    }
+    return Uint8List.fromList(data);
+  }
+}
+
+Future<(ChatImageAttachment, Uint8List)> _prepareAttachment(
+  Uint8List bytes,
+  String name,
+) async {
+  if (bytes.isEmpty || bytes.length > FileChatImageStore.maxImportBytes) {
+    throw const FormatException('图片为空或超过 20 MiB，请选择较小的图片');
+  }
+  final prepared = await Isolate.run(() => _prepareImage(bytes));
+  final id = sha256.convert(prepared.bytes).toString();
+  return (
+    ChatImageAttachment(
+      id: id,
+      name: name.split(RegExp(r'[/\\]')).last,
+      mimeType: prepared.mimeType,
+      byteLength: prepared.bytes.length,
+      width: prepared.width,
+      height: prepared.height,
+    ),
+    prepared.bytes,
+  );
 }
 
 ({Uint8List bytes, String mimeType, int width, int height}) _prepareImage(

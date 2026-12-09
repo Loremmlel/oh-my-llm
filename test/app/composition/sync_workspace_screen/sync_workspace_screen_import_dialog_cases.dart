@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_import_batch.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
 import 'package:oh_my_llm/features/sync/presentation/widgets/sync_import_confirm_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,13 +18,13 @@ import 'sync_workspace_screen_test_helpers.dart';
 class _GateSyncClientController extends SyncClientController {
   _GateSyncClientController(this.gate);
 
-  final Completer<SettingsSyncImportExecutionResult> gate;
+  final Completer<SettingsImportExecutionResult> gate;
 
   @override
   SyncClientState build() => connectedSyncState();
 
   @override
-  Future<SettingsSyncImportExecutionResult> executePreparedImport({
+  Future<SettingsImportExecutionResult> executePreparedImport({
     required bool confirmedSensitive,
   }) => gate.future;
 }
@@ -31,7 +32,7 @@ class _GateSyncClientController extends SyncClientController {
 class _PreparedSyncClientController extends SyncClientController {
   _PreparedSyncClientController(this.preparedImport);
 
-  final SettingsSyncPreparedImport preparedImport;
+  final SettingsImportBatch preparedImport;
 
   @override
   SyncClientState build() => SyncClientState(
@@ -49,19 +50,28 @@ void registerSyncScreenImportDialogTests() {
       preferences = await SharedPreferences.getInstance();
     });
 
-    SettingsSyncPreparedImport buildTestData() =>
-        ScriptedSettingsSyncPreparedImport(
-          summaries: const [
-            SettingsSyncSummaryItem(label: 'LLM 服务商', trailingText: '新增 1 项'),
-            SettingsSyncSummaryItem(label: '记忆总结提示词', trailingText: '新增 1 项'),
-          ],
-          containsSensitive: true,
-        );
+    SettingsImportBatch buildTestData() => ScriptedSettingsImportBatch(
+      summaryItems: const [
+        SettingsTransferSummaryItem(
+          key: 'LLM 服务商',
+          label: 'LLM 服务商',
+          action: SettingsTransferSummaryAction.add,
+          count: 1,
+        ),
+        SettingsTransferSummaryItem(
+          key: '记忆总结提示词',
+          label: '记忆总结提示词',
+          action: SettingsTransferSummaryAction.add,
+          count: 1,
+        ),
+      ],
+      containsSensitive: true,
+    );
 
     testWidgets('导入中 Back 不能关闭对话框，失败恢复后可关闭', (tester) async {
       // 导入动作挂在 gate 上：先确认 busy 窗口（导入中 + 取消禁用），
       // 再通过 completeError 让导入失败恢复 busy 状态，精确控制时长。
-      final gate = Completer<SettingsSyncImportExecutionResult>();
+      final gate = Completer<SettingsImportExecutionResult>();
       await pumpTestApp(
         tester,
         preferences: preferences,
@@ -118,9 +128,13 @@ void registerSyncScreenImportDialogTests() {
     });
 
     testWidgets('预处理导入对话框把敏感确认传给控制器', (tester) async {
-      final prepared = ScriptedSettingsSyncPreparedImport(
-        summaries: const [
-          SettingsSyncSummaryItem(label: '测试设置', trailingText: '替换'),
+      final prepared = ScriptedSettingsImportBatch(
+        summaryItems: const [
+          SettingsTransferSummaryItem(
+            key: '测试设置',
+            label: '测试设置',
+            action: SettingsTransferSummaryAction.replace,
+          ),
         ],
         containsSensitive: true,
       );
@@ -165,14 +179,44 @@ void registerSyncScreenImportDialogTests() {
     });
 
     testWidgets('短屏同步导入摘要可触摸滚动且取消始终可达', (tester) async {
-      final prepared = ScriptedSettingsSyncPreparedImport(
-        summaries: const [
-          SettingsSyncSummaryItem(label: 'LLM 服务商', trailingText: '新增 1 项'),
-          SettingsSyncSummaryItem(label: '模板提示词', trailingText: '新增 1 项'),
-          SettingsSyncSummaryItem(label: '预设提示词', trailingText: '新增 1 项'),
-          SettingsSyncSummaryItem(label: '记忆总结提示词', trailingText: '新增 1 项'),
-          SettingsSyncSummaryItem(label: '固定顺序提示词', trailingText: '新增 1 项'),
-          SettingsSyncSummaryItem(label: '输出正则处理', trailingText: '新增 1 项'),
+      final prepared = ScriptedSettingsImportBatch(
+        summaryItems: const [
+          SettingsTransferSummaryItem(
+            key: 'LLM 服务商',
+            label: 'LLM 服务商',
+            action: SettingsTransferSummaryAction.add,
+            count: 1,
+          ),
+          SettingsTransferSummaryItem(
+            key: '模板提示词',
+            label: '模板提示词',
+            action: SettingsTransferSummaryAction.add,
+            count: 1,
+          ),
+          SettingsTransferSummaryItem(
+            key: '预设提示词',
+            label: '预设提示词',
+            action: SettingsTransferSummaryAction.add,
+            count: 1,
+          ),
+          SettingsTransferSummaryItem(
+            key: '记忆总结提示词',
+            label: '记忆总结提示词',
+            action: SettingsTransferSummaryAction.add,
+            count: 1,
+          ),
+          SettingsTransferSummaryItem(
+            key: '固定顺序提示词',
+            label: '固定顺序提示词',
+            action: SettingsTransferSummaryAction.add,
+            count: 1,
+          ),
+          SettingsTransferSummaryItem(
+            key: '输出正则处理',
+            label: '输出正则处理',
+            action: SettingsTransferSummaryAction.add,
+            count: 1,
+          ),
         ],
         containsSensitive: true,
       );

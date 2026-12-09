@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
 import 'package:oh_my_llm/features/sync/domain/models/session/sync_session.dart';
 
 /// session 和 replay nonce 都只保存在内存中。
@@ -12,7 +11,7 @@ final class SyncSessionRegistry {
   static const freshnessWindow = Duration(minutes: 1);
   static const _maxNoncesPerSession = 256;
 
-  final SyncClock _clock;
+  final DateTime Function() _clock;
   final Map<String, SyncSession> _sessions = {};
   final Map<String, Map<String, DateTime>> _usedNonces = {};
 
@@ -27,7 +26,7 @@ final class SyncSessionRegistry {
     if (session == null || !_constantTimeEquals(session.token, token)) {
       return null;
     }
-    final now = _clock.now();
+    final now = _clock();
     final touched = session.touch(now);
     _sessions[sessionId] = touched;
     return touched;
@@ -35,7 +34,7 @@ final class SyncSessionRegistry {
 
   bool isFresh(int issuedAtMs) {
     final issuedAt = DateTime.fromMillisecondsSinceEpoch(issuedAtMs);
-    return (_clock.now().difference(issuedAt)).abs() <= freshnessWindow;
+    return (_clock().difference(issuedAt)).abs() <= freshnessWindow;
   }
 
   bool consumeNonce({required String sessionId, required List<int> nonce}) {
@@ -44,7 +43,7 @@ final class SyncSessionRegistry {
     if (values == null) return false;
     final key = base64Encode(nonce);
     if (values.containsKey(key)) return false;
-    values[key] = _clock.now();
+    values[key] = _clock();
     if (values.length > _maxNoncesPerSession) {
       final oldest = values.entries.reduce(
         (current, next) => current.value.isBefore(next.value) ? current : next,
@@ -71,7 +70,7 @@ final class SyncSessionRegistry {
   }
 
   void purgeExpired() {
-    final now = _clock.now();
+    final now = _clock();
     final expired = _sessions.values
         .where((session) {
           return now.difference(session.createdAt) > absoluteLifetime ||

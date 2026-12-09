@@ -108,9 +108,7 @@ Future<AppDatabase> setUpFavoritesScreen(
 /// 在已有数据库与偏好实例上重挂收藏页面。
 ///
 /// 复用同一 [preferences] 实例是关键：运行时写入的容量等偏好保存在该
-/// 实例中，重挂后可验证持久化恢复语义。[extraOverrides] 覆盖 favorites/
-/// collections 仓库时必须传 [bindFavoritesRepositories] = false，
-/// 避免 composition 生产绑定与测试覆盖重复 override 同一 provider。
+/// 实例中，重挂后可验证持久化恢复语义。
 Future<void> repumpFavoritesScreen(
   WidgetTester tester, {
   required SharedPreferences preferences,
@@ -118,7 +116,6 @@ Future<void> repumpFavoritesScreen(
   Size viewportSize = const Size(1440, 1200),
   String? initialLocation,
   List<Override> extraOverrides = const [],
-  bool bindFavoritesRepositories = true,
 }) {
   return pumpTestApp(
     tester,
@@ -130,7 +127,6 @@ Future<void> repumpFavoritesScreen(
       videoPlayerBindingsFactory: _mobileTestBindings,
     ),
     extraOverrides: extraOverrides,
-    bindFavoritesRepositories: bindFavoritesRepositories,
   );
 }
 

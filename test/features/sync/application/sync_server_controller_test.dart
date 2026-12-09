@@ -55,11 +55,7 @@ void main() {
     }) {
       final container = ProviderContainer(
         overrides: [
-          ...appCompositionOverrides().where(
-            (override) =>
-                transport == null ||
-                override.origin != syncServerTransportProvider,
-          ),
+          ...appCompositionOverrides(),
           appDatabaseProvider.overrideWithValue(database),
           sharedPreferencesProvider.overrideWithValue(preferences),
           if (transport != null)

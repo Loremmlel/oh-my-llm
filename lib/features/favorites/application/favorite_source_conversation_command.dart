@@ -1,15 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 
-/// Favorites 发起的来源对话定位命令。
-abstract interface class FavoriteSourceConversationCommand {
-  void selectSourceConversation({
-    required String conversationId,
-    String? assistantMessageId,
-  });
-}
+typedef FavoriteSourceConversationCommand = void Function({
+  required String conversationId,
+  String? assistantMessageId,
+});
 
-/// 必须由 app composition 或测试显式绑定的来源对话命令。
 final favoriteSourceConversationCommandProvider =
-    Provider<FavoriteSourceConversationCommand>((ref) {
-      throw StateError('FavoriteSourceConversationCommand 尚未由应用组合层绑定');
-    });
+    Provider<FavoriteSourceConversationCommand>(
+      (ref) =>
+          ({required conversationId, assistantMessageId}) => ref
+              .read(chatSessionsProvider.notifier)
+              .selectConversationAndNavigateToMessage(
+                conversationId,
+                messageId: assistantMessageId,
+              ),
+    );

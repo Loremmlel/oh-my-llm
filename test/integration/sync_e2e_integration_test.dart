@@ -16,14 +16,17 @@ import 'package:oh_my_llm/features/settings/data/prompts/sqlite_memory_prompt_re
 import 'package:oh_my_llm/features/settings/data/providers/llm_model_config_repository.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/custom_headers_config.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_import_batch.dart';
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document.dart';
 import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_protocol_coordinator.dart';
 import 'package:oh_my_llm/features/sync/application/sync_server_protocol_coordinator.dart';
 import 'package:oh_my_llm/features/sync/data/http/http_sync_client_transport.dart';
 import 'package:oh_my_llm/features/sync/data/http/sync_http_handler.dart';
 import 'package:oh_my_llm/features/sync/data/http/sync_http_server.dart';
 import 'package:oh_my_llm/features/sync/data/security/cryptography_sync_crypto.dart';
+import 'package:oh_my_llm/features/sync/data/security/secure_sync_pairing_repository.dart';
 import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_version.dart';
@@ -42,7 +45,7 @@ void main() {
     final coordinator = SyncServerProtocolCoordinator(
       pairingRepository: serverStore,
       crypto: CryptographySyncCrypto(),
-      clock: FakeSyncClock(),
+      clock: fixedSyncTime,
       settingsFacade: FakeSettingsSyncFacade(),
     );
     final server = SyncHttpServer();
@@ -71,7 +74,7 @@ void main() {
           identity: SyncPeerIdentity(id: clientId, displayName: clientId),
         ),
         crypto: CryptographySyncCrypto(),
-        clock: FakeSyncClock(),
+        clock: fixedSyncTime,
       );
       await client.pair(
         server: peer,
@@ -171,7 +174,7 @@ void main() {
       final serverCoordinator = SyncServerProtocolCoordinator(
         pairingRepository: serverStore,
         crypto: CryptographySyncCrypto(),
-        clock: FakeSyncClock(),
+        clock: fixedSyncTime,
         settingsFacade: serverContainer.read(settingsSyncFacadeProvider),
       );
       final server = SyncHttpServer();
@@ -198,7 +201,7 @@ void main() {
         transport: HttpSyncClientTransport(httpClient),
         pairingRepository: clientStore,
         crypto: CryptographySyncCrypto(),
-        clock: FakeSyncClock(),
+        clock: fixedSyncTime,
       );
       final groups = {
         const SettingsSyncGroupId('prompts'),
@@ -251,21 +254,18 @@ void main() {
           .prepareIncoming(document, requestedGroups: groups);
       expect(prepared.containsSensitive, isTrue);
       expect(
-        prepared.summaries.map((item) => item.label),
+        prepared.summaryItems.map((item) => item.label),
         containsAll(<String>['记忆提示词', '自定义请求头']),
       );
       expect(
-        prepared.summaries.every(
+        prepared.summaryItems.every(
           (item) => !item.trailingText.contains('secret'),
         ),
         isTrue,
       );
 
       final unconfirmed = await prepared.execute(confirmedSensitive: false);
-      expect(
-        unconfirmed,
-        isA<SettingsSyncImportSensitiveConfirmationRequired>(),
-      );
+      expect(unconfirmed, isA<SettingsImportSensitiveConfirmationRequired>());
       expect(
         clientContainer.read(memoryPromptsProvider).map((item) => item.id),
         ['local-memory'],
@@ -286,7 +286,7 @@ void main() {
       );
 
       final imported = await prepared.execute(confirmedSensitive: true);
-      expect(imported, isA<SettingsSyncImportSuccess>());
+      expect(imported, isA<SettingsImportSuccess>());
       expect(
         clientContainer
             .read(memoryPromptsProvider)
@@ -395,7 +395,7 @@ void main() {
     final serverCoordinator = SyncServerProtocolCoordinator(
       pairingRepository: serverStore,
       crypto: CryptographySyncCrypto(),
-      clock: FakeSyncClock(),
+      clock: fixedSyncTime,
       settingsFacade: serverFacade,
     );
     final server = SyncHttpServer();
@@ -425,7 +425,7 @@ void main() {
       transport: HttpSyncClientTransport(httpClient),
       pairingRepository: clientStore,
       crypto: CryptographySyncCrypto(),
-      clock: FakeSyncClock(),
+      clock: fixedSyncTime,
     );
     final groups = {const SettingsSyncGroupId('prompts')};
     final pairingCode = await serverCoordinator.generatePairingCode();
@@ -506,10 +506,8 @@ ProviderContainer _createSettingsContainer({
     overrides: [
       appDatabaseProvider.overrideWithValue(database),
       sharedPreferencesProvider.overrideWithValue(preferences),
-      ...appCompositionOverrides(
-        useInMemorySyncSecureStore: true,
-        hostPlatform: TargetPlatform.windows,
-      ),
+      syncSecureStoreProvider.overrideWith((ref) => InMemorySyncSecureStore()),
+      ...appCompositionOverrides(hostPlatform: TargetPlatform.windows),
     ],
   );
 }

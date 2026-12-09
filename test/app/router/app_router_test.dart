@@ -508,7 +508,6 @@ void main() {
       database: db,
       router: router,
       viewportSize: const Size(1280, 900),
-      bindHistoryPageQuery: false,
       extraOverrides: [historyPageQueryProvider.overrideWithValue(query)],
     );
 
