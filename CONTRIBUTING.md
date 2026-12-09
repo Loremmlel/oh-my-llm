@@ -36,7 +36,7 @@ flutter run -d windows
 
 维护测试入口时，在 Windows 执行 `.\scripts\verify-test-runner.ps1`；它使用本地假 Flutter 验证参数/中文日志、stderr、退出码和挂起子进程清理，不替代真实 Flutter 测试。运行时生成的 fixture 和日志全部在 ignored 的 `logs/`。
 
-根测试入口发现 `test/`。Android JVM 测试使用与 [CI](.github/workflows/ci.yml) 相同的 JDK。新检出先用 `flutter build apk --debug --config-only` 生成 Gradle wrapper 和本地 SDK 配置，再在 `android/` 下执行 `./gradlew testDebugUnitTest`。维护 `third_party/scrollable_positioned_list` 时在子包目录运行 `flutter test`。
+根测试入口发现 `test/`。Android JVM 测试使用与 [CI](.github/workflows/ci.yml) 相同的 JDK。新检出先用 `flutter build apk --debug --config-only` 生成 Gradle wrapper 和本地 SDK 配置，再在 `android/` 下执行 `./gradlew :app:testDebugUnitTest` 运行应用模块单测。维护 `third_party/scrollable_positioned_list` 时在子包目录运行 `flutter test`。
 
 ## 构建
 

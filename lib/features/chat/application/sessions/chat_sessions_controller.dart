@@ -615,6 +615,8 @@ class ChatSessionsController extends Notifier<ChatSessionsState>
         updatedAt: now,
       );
 
+      await saveConversation(nextConversation);
+      if (_disposed) return nextCheckpoint;
       state = state.copyWith(
         conversations: replaceConversation(nextConversation),
         conversationSummaries: replaceOrAddSummary(
@@ -626,10 +628,9 @@ class ChatSessionsController extends Notifier<ChatSessionsState>
         clearEmptyReply: true,
         incrementHistoryRevision: true,
       );
-      await saveConversation(nextConversation);
       return nextCheckpoint;
     } catch (_) {
-      state = state.copyWith(isCheckpointing: false);
+      if (!_disposed) state = state.copyWith(isCheckpointing: false);
       rethrow;
     } finally {
       _checkpointRequest = null;

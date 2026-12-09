@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../helpers/async/async_test_signals.dart';
 import '../../../../helpers/chat/controllable_chat_conversation_repository.dart';
 import '../../../../helpers/chat/fake_chat_generation_client.dart';
+import '../../../../helpers/fixtures.dart';
 
 /// generation 生命周期的串行化竞态契约。
 ///
@@ -89,6 +90,38 @@ void main() {
       );
 
   const defaultTimeout = Duration(seconds: 5);
+
+  test('检查点写入期间保持忙碌，落盘失败后保留原会话与历史版本', () async {
+    fakeClient.enqueueChunks(['首轮回复']);
+    await sendMsg('用于总结的消息');
+    final before = container.read(chatSessionsProvider);
+    final gate = repository.gateSave(repository.saveCallCount + 1);
+    fakeClient.enqueueChunks(['检查点总结']);
+    final pending = container
+        .read(chatSessionsProvider.notifier)
+        .createCheckpoint(
+          modelConfig: _testModel,
+          memoryPrompt: TestFixtures.memoryPrompt(id: 'memory'),
+          reasoningEnabled: false,
+          reasoningEffort: ReasoningEffort.medium,
+        );
+
+    await gate.reached.future.timeout(defaultTimeout);
+    expect(container.read(isChatBusyProvider), isTrue);
+    expect(
+      container.read(activeChatConversationProvider),
+      before.activeConversation,
+    );
+
+    final error = StateError('模拟检查点落盘失败');
+    repository.releaseSave(gate.index, error: error);
+    await expectLater(pending, throwsA(same(error)));
+    final after = container.read(chatSessionsProvider);
+    expect(container.read(isChatBusyProvider), isFalse);
+    expect(after.activeConversation, before.activeConversation);
+    expect(after.conversationSummaries, before.conversationSummaries);
+    expect(after.historyRevision, before.historyRevision);
+  });
 
   group('serialized generation run contract', () {
     test('同一事件循环并发发送只接纳第一个 command', () async {
