@@ -285,14 +285,22 @@ class AgentWorkspaceException implements Exception {
 
 AgentRunUsage aggregateRunUsage(
   AgentRunRecord root,
-  Iterable<AgentRunRecord> children,
+  Map<String, List<AgentRunRecord>> childrenByParent,
 ) {
   var total = root.usage;
-  for (final child in children) {
-    total = total.add(
-      child.usage,
-      completed: child.status == AgentRunStatus.completed,
-    );
+  final visited = {root.id};
+  final pending = [root.id];
+  while (pending.isNotEmpty) {
+    final children = childrenByParent[pending.removeLast()];
+    if (children == null) continue;
+    for (final child in children) {
+      if (!visited.add(child.id)) continue;
+      total = total.add(
+        child.usage,
+        completed: child.status == AgentRunStatus.completed,
+      );
+      pending.add(child.id);
+    }
   }
   return total;
 }

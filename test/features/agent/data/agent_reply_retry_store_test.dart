@@ -44,6 +44,10 @@ void main() {
         status: AgentRunStatus.completed,
       ),
     );
+    expect(
+      store.listDescendantRuns('novel', round.id).map((r) => r.id),
+      contains('grandchild'),
+    );
     store.saveContextBatch(
       'novel',
       AgentContextBatch(

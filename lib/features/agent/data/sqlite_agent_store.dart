@@ -350,10 +350,21 @@ class SqliteAgentStore {
           );
   }
 
-  List<AgentRunRecord> listChildRuns(String workspaceId, String parentId) => [
+  List<AgentRunRecord> listDescendantRuns(
+    String workspaceId,
+    String parentId,
+  ) => [
     for (final row in database.connection.select(
-      "SELECT record_json FROM agent_runs WHERE workspace_id = ? AND json_extract(record_json, '\$.parentId') = ? ORDER BY started_at, id;",
-      [workspaceId, parentId],
+      r'''WITH RECURSIVE tree(id) AS (
+        VALUES (?)
+        UNION
+        SELECT child.id FROM agent_runs child
+        JOIN tree ON json_extract(child.record_json, '$.parentId') = tree.id
+        WHERE child.workspace_id = ?
+      )
+      SELECT record_json FROM agent_runs JOIN tree USING (id)
+      WHERE workspace_id = ? AND id != ? ORDER BY started_at, id;''',
+      [parentId, workspaceId, workspaceId, parentId],
     ))
       decodeAgentRun(
         _histories.readRecord(

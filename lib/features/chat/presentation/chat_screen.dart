@@ -201,10 +201,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // conversationId 校验的 post-frame 调度。
     ref.listenManual<String>(activeConversationIdProvider, (prev, next) {
       // 切换即丢弃编辑事务；旧会话的 session draft 从未被编辑写入，保持原值。
-      setState(() {
-        _images.invalidate();
-        _edit.clear();
-      });
+      if (prev != null) {
+        setState(() {
+          _images.invalidate();
+          _edit.clear();
+        });
+      }
       final draft = _restoreDraftFor(next);
       _templates.sync(
         resolveSelectedTemplatePrompt(

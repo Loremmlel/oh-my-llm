@@ -549,7 +549,7 @@ class AgentWorkspaceController extends Notifier<AgentWorkspaceState> {
       ? null
       : _store.readContextBatch(state.workspace!.id);
   List<AgentRunRecord> runsFor(AgentRunRecord record) =>
-      _store.listChildRuns(record.workspaceId, record.id);
+      _store.listDescendantRuns(record.workspaceId, record.id);
 
   AgentContextBatch contextBatchFor(int count) {
     final committed = state.storyRounds.reversed

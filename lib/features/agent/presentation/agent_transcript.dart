@@ -85,6 +85,7 @@ class AgentTranscript extends StatefulWidget {
 
 class _AgentTranscriptState extends State<AgentTranscript> {
   Map<String, List<AgentRunRecord>> _children = {};
+  Map<String, AgentRunUsage> _treeUsage = {};
   Map<String, AgentStoryRound> _rounds = {};
   @override
   void initState() {
@@ -96,7 +97,10 @@ class _AgentTranscriptState extends State<AgentTranscript> {
   @override
   void didUpdateWidget(AgentTranscript oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.allRuns != widget.allRuns) _indexRuns();
+    if (oldWidget.allRuns != widget.allRuns ||
+        oldWidget.records != widget.records) {
+      _indexRuns();
+    }
     if (oldWidget.storyRounds != widget.storyRounds) _indexRounds();
   }
 
@@ -108,6 +112,10 @@ class _AgentTranscriptState extends State<AgentTranscript> {
     for (final children in _children.values) {
       children.sort((a, b) => a.startedAt.compareTo(b.startedAt));
     }
+    _treeUsage = {
+      for (final record in widget.records)
+        record.id: aggregateRunUsage(record, _children),
+    };
   }
 
   void _indexRounds() {
@@ -162,6 +170,7 @@ class _AgentTranscriptState extends State<AgentTranscript> {
                     child: _RunTranscript(
                       key: ValueKey(record.id),
                       record: record,
+                      usage: _treeUsage[record.id]!,
                       showRetry: record.id == widget.retryReplyId,
                       onRetry: widget.onRetry,
                       round:
@@ -197,12 +206,14 @@ class _RunTranscript extends StatefulWidget {
     super.key,
     required this.record,
     required this.children,
+    required this.usage,
     this.round,
     this.showRetry = false,
     this.onRetry,
   });
   final AgentRunRecord record;
   final List<AgentRunRecord> children;
+  final AgentRunUsage usage;
   final AgentStoryRound? round;
   final bool showRetry;
   final VoidCallback? onRetry;
@@ -212,11 +223,6 @@ class _RunTranscript extends StatefulWidget {
 
 class _RunTranscriptState extends State<_RunTranscript> {
   late bool _expanded = !_hasResult;
-  late String _usage = _summarizeUsage();
-  String _summarizeUsage() => _usageLabel(
-    aggregateRunUsage(record, children),
-    completed: record.status == AgentRunStatus.completed,
-  );
   AgentRunRecord get record => widget.record;
   List<AgentRunRecord> get children => widget.children;
   bool get _hasResult =>
@@ -224,9 +230,6 @@ class _RunTranscriptState extends State<_RunTranscript> {
   @override
   void didUpdateWidget(_RunTranscript oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.record != record || oldWidget.children != children) {
-      _usage = _summarizeUsage();
-    }
     if ((oldWidget.round == null && widget.round != null) ||
         (oldWidget.record.status == AgentRunStatus.running &&
             record.status != AgentRunStatus.running)) {
@@ -352,7 +355,13 @@ class _RunTranscriptState extends State<_RunTranscript> {
                       step: record.steps[i],
                       record: record,
                     ),
-                  Text(_usage, style: theme.textTheme.bodySmall),
+                  Text(
+                    _usageLabel(
+                      widget.usage,
+                      completed: record.status == AgentRunStatus.completed,
+                    ),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ],
               ),
             ),

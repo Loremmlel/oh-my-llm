@@ -1,3 +1,4 @@
+import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
@@ -19,7 +20,7 @@ import 'package:oh_my_llm/features/settings/domain/template_prompt_language/temp
 import 'package:oh_my_llm/features/settings/domain/template_prompt_language/template_prompt_program.dart';
 
 /// 一次模板校验的展示结果：编译/值错误、活跃变量与发送可用性。
-class _ComposerTemplateValidation {
+class _ComposerTemplateValidation extends Equatable {
   const _ComposerTemplateValidation({
     required this.sendAllowed,
     this.compileErrorText,
@@ -37,6 +38,15 @@ class _ComposerTemplateValidation {
   final TemplatePromptProgram? program;
   final Set<String> activeInputVariableNames;
   final Map<String, TemplatePromptValueError> valueErrorsByVariable;
+
+  @override
+  List<Object?> get props => [
+    sendAllowed,
+    compileErrorText,
+    program,
+    activeInputVariableNames,
+    valueErrorsByVariable,
+  ];
 }
 
 /// 聊天工作区中的输入与设置面板。
@@ -139,6 +149,7 @@ class _ExpandedComposerState extends State<_ExpandedComposer> {
   @override
   void didUpdateWidget(_ExpandedComposer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.compilation == null && widget.compilation == null) return;
     _inputs?.removeListener(_validate);
     _listenToTemplate();
     _validate();

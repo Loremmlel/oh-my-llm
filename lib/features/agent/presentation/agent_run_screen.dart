@@ -107,11 +107,15 @@ class AgentRunScreen extends ConsumerWidget {
                 : AgentTranscript(
                     records: [current],
                     allRuns: {
-                      for (final r
-                          in ref
-                              .read(agentWorkspaceProvider.notifier)
-                              .runsFor(current))
-                        r.id: r,
+                      // 当前时间线已包含整棵树，只有历史深链需要从存储补读后代。
+                      if (!state.runs.any(
+                        (r) => r.id == runId && r.workspaceId == workspaceId,
+                      ))
+                        for (final r
+                            in ref
+                                .read(agentWorkspaceProvider.notifier)
+                                .runsFor(current))
+                          r.id: r,
                       for (final r in state.runs.where(
                         (r) => r.workspaceId == current.workspaceId,
                       ))
