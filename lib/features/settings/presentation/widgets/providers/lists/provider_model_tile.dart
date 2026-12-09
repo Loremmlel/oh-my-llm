@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
 import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';

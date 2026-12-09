@@ -4,8 +4,6 @@ import 'package:characters/characters.dart';
 import 'package:equatable/equatable.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage_summary.dart';
-
-import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
@@ -276,4 +274,10 @@ class ChatConversation extends Equatable {
     trailingDirectiveEnabled,
     excludedMessageIds,
   ];
+}
+
+/// [ChatMessage] 父 ID 便捷扩展。
+extension ChatMessageParent on ChatMessage {
+  /// 返回消息的有效父 ID：自身 parentId 优先，否则回退到会话根 ID。
+  String get effectiveParentId => parentId ?? rootConversationParentId;
 }

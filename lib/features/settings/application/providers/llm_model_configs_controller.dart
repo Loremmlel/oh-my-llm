@@ -3,7 +3,6 @@ import 'package:oh_my_llm/features/settings/application/providers/llm_provider_i
 import 'package:oh_my_llm/features/settings/data/providers/llm_model_config_repository.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
-import 'package:oh_my_llm/features/settings/domain/services/llm_provider_normalization.dart';
 
 final llmProviderConfigsProvider =
     NotifierProvider<LlmProviderConfigsController, List<LlmProviderConfig>>(

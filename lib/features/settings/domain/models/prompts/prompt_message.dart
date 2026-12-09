@@ -1,8 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message_placement.dart';
-import 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message_role.dart';
-
 String buildPresetPromptMessageFallbackTitle({
   required PromptMessageRole role,
   required PromptMessagePlacement placement,
@@ -110,4 +107,31 @@ class PromptMessage extends Equatable {
     sourceIdentifier,
     importInsertionOrder,
   ];
+}
+
+/// Prompt 模板附加消息在请求中的拼接位置。
+enum PromptMessagePlacement {
+  before('前置'),
+  beforeLatestInput('最新输入前'),
+  after('后置');
+
+  const PromptMessagePlacement(this.label);
+  final String label;
+  String get apiValue => name;
+  static final _byName = values.asNameMap();
+  static PromptMessagePlacement fromApiValue(String value) =>
+      _byName[value] ?? before;
+}
+
+/// Prompt 模板中附加消息的发送角色。
+enum PromptMessageRole {
+  system('System'),
+  user('User'),
+  assistant('Assistant');
+
+  const PromptMessageRole(this.label);
+  final String label;
+  String get apiValue => name;
+  static final _byName = values.asNameMap();
+  static PromptMessageRole fromApiValue(String value) => _byName[value] ?? user;
 }

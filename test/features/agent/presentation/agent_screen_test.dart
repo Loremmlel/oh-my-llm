@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/router/app_router.dart';
+import 'package:oh_my_llm/core/http/llm_client_provider.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
-import 'package:oh_my_llm/core/providers/llm_client_provider.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/features/agent/application/agent_runtime.dart';
 import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
@@ -259,7 +259,7 @@ void main() {
         );
       } else if (index == 2) {
         childStarted.complete();
-        yield const LlmEvent(reasoningDelta: '正在逐项核对角色已经知道的事情。');
+        yield const LlmTextDelta(reasoningDelta: '正在逐项核对角色已经知道的事情。');
         await release.future;
         yield LlmCompleted(agentReply(text: '子任务核对完成。'));
       } else {

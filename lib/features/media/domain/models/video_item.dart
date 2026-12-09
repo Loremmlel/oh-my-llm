@@ -1,5 +1,7 @@
+import 'package:equatable/equatable.dart';
+
 /// 递归扫描返回的轻量级视频条目。
-class VideoItem {
+class VideoItem extends Equatable {
   final String name;
   final String relativePath;
 
@@ -15,12 +17,5 @@ class VideoItem {
   }
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is VideoItem &&
-          name == other.name &&
-          relativePath == other.relativePath;
-
-  @override
-  int get hashCode => Object.hash(name, relativePath);
+  List<Object?> get props => [name, relativePath];
 }

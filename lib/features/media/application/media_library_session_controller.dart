@@ -26,11 +26,9 @@ final class MediaLibrarySessionOpening extends MediaLibrarySessionState {
 
 final class MediaLibrarySessionActive extends MediaLibrarySessionState {
   const MediaLibrarySessionActive({
-    required this.sourceKind,
     required this.library,
     required this.generation,
   });
-  final MediaSourceKind sourceKind;
   final MediaLibrary library;
   final int generation;
 }
@@ -60,7 +58,6 @@ class MediaLibrarySessionController extends Notifier<MediaLibrarySessionState> {
       final library = await ref.read(mediaLibraryFactoryProvider).open(source);
       if (!_isCurrent(generation)) return false;
       state = MediaLibrarySessionActive(
-        sourceKind: source.kind,
         library: library,
         generation: generation,
       );

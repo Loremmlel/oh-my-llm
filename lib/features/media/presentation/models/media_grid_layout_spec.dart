@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:oh_my_llm/core/constants/app_layout_density.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 
 /// 每个媒体密度对应的网格布局规格：限宽、间距、内边距与标题行数。
 ///

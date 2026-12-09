@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
@@ -51,7 +52,7 @@ void registerChatSessionsControllerStopCases() {
     final sendFuture = sendMsg('请开始生成');
     await controlled.listened;
     controlled.add(
-      const ChatGenerationChunk(
+      const LlmTextDelta(
         contentDelta: '部分回复',
         finishReason: 'stop',
         usage: LlmUsage(inputTokens: 80, outputTokens: 4),
@@ -83,7 +84,7 @@ void registerChatSessionsControllerStopCases() {
 
   test('stopStreaming 在 cancel 挂起时仍能一次终止', () async {
     final listened = Completer<void>();
-    final streamController = StreamController<ChatGenerationChunk>(
+    final streamController = StreamController<LlmTextDelta>(
       onListen: listened.complete,
       onCancel: () => Completer<void>().future,
     );
@@ -93,7 +94,7 @@ void registerChatSessionsControllerStopCases() {
 
     final sendFuture = sendMsg('测试挂起 cancel');
     await listened.future;
-    streamController.add(const ChatGenerationChunk(contentDelta: '部分内容'));
+    streamController.add(const LlmTextDelta(contentDelta: '部分内容'));
     await harness.waitForState(
       (state) => state.streamingReply?.content == '部分内容',
       description: '流式内容达到期望片段',
@@ -118,7 +119,7 @@ void registerChatSessionsControllerStopCases() {
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         sharedPreferencesProvider.overrideWithValue(preferences),
-        chatGenerationClientProvider.overrideWithValue(fakeClient),
+        chatGenerationClientProvider.overrideWithValue(fakeClient.call),
         chatConversationRepositoryProvider.overrideWithValue(repository),
       ],
     );
@@ -136,7 +137,7 @@ void registerChatSessionsControllerStopCases() {
           reasoningEffort: ReasoningEffort.medium,
         );
     await controlled.listened;
-    controlled.add(const ChatGenerationChunk(contentDelta: '部分内容'));
+    controlled.add(const LlmTextDelta(contentDelta: '部分内容'));
     await waitForProviderState(
       container: stopContainer,
       provider: chatSessionsProvider,
@@ -159,7 +160,7 @@ void registerChatSessionsControllerStopCases() {
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         sharedPreferencesProvider.overrideWithValue(preferences),
-        chatGenerationClientProvider.overrideWithValue(fakeClient),
+        chatGenerationClientProvider.overrideWithValue(fakeClient.call),
         chatConversationRepositoryProvider.overrideWithValue(
           SqliteChatConversationRepository(database),
         ),
@@ -184,7 +185,7 @@ void registerChatSessionsControllerStopCases() {
             reasoningEffort: ReasoningEffort.medium,
           );
       await controlled.listened;
-      controlled.add(const ChatGenerationChunk(contentDelta: '部分'));
+      controlled.add(const LlmTextDelta(contentDelta: '部分'));
       await waitForProviderState(
         container: disposeContainer,
         provider: chatSessionsProvider,
@@ -195,7 +196,7 @@ void registerChatSessionsControllerStopCases() {
       disposeContainer.dispose();
       disposed = true;
       await sendFuture.timeout(const Duration(seconds: 2));
-      controlled.add(const ChatGenerationChunk(contentDelta: '迟到'));
+      controlled.add(const LlmTextDelta(contentDelta: '迟到'));
       await controlled.close();
     }, (error, stack) => unexpected.add(error));
 

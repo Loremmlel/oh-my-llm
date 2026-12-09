@@ -12,11 +12,11 @@ Never _invalid(String message) =>
 Map<String, Object> encodeLlmInput(LlmRequest request, Uri endpoint) {
   final names = request.tools.map((tool) => tool.name).toSet();
   if (names.length != request.tools.length) _invalid('工具名称重复');
-  if (request.toolChoice.kind == LlmToolChoiceKind.named &&
-      !names.contains(request.toolChoice.name)) {
+  if (request.toolChoice case LlmToolNamed(:final name)
+      when !names.contains(name)) {
     _invalid('指定工具未定义');
   }
-  if (request.toolChoice.kind == LlmToolChoiceKind.required && names.isEmpty) {
+  if (request.toolChoice is LlmToolRequired && names.isEmpty) {
     _invalid('required 必须声明工具');
   }
   final options = request.options;
@@ -350,28 +350,30 @@ Map<String, Object> encodeLlmTools(LlmRequest request) {
       },
   ];
   final choice = request.toolChoice;
+  final anthropic = protocol == LlmApiProtocol.anthropic;
+  final type = switch (choice) {
+    LlmToolAuto() => 'auto',
+    LlmToolNone() => 'none',
+    LlmToolRequired() => anthropic ? 'any' : 'required',
+    LlmToolNamed() => 'tool',
+  };
   final Object wireChoice;
-  if (protocol == LlmApiProtocol.anthropic) {
+  if (anthropic) {
     wireChoice = {
-      'type': switch (choice.kind) {
-        LlmToolChoiceKind.required => 'any',
-        LlmToolChoiceKind.named => 'tool',
-        _ => choice.kind.name,
-      },
-      if (choice.kind == LlmToolChoiceKind.named) 'name': choice.name!,
-      if (choice.kind != LlmToolChoiceKind.none &&
-          request.parallelToolCalls != null)
+      'type': type,
+      if (choice case LlmToolNamed(:final name)) 'name': name,
+      if (choice is! LlmToolNone && request.parallelToolCalls != null)
         'disable_parallel_tool_use': !request.parallelToolCalls!,
     };
-  } else if (choice.kind == LlmToolChoiceKind.named) {
+  } else if (choice case LlmToolNamed(:final name)) {
     wireChoice = protocol == LlmApiProtocol.chatCompletions
         ? {
             'type': 'function',
-            'function': {'name': choice.name!},
+            'function': {'name': name},
           }
-        : {'type': 'function', 'name': choice.name!};
+        : {'type': 'function', 'name': name};
   } else {
-    wireChoice = choice.kind.name;
+    wireChoice = type;
   }
   return {
     'tools': definitions,

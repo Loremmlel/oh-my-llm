@@ -1,14 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_notification.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 
 void main() {
   test('终态错误只投影安全摘要，原始凭据不进入通知', () {
     const secret = 'sk-secret-123';
     for (final error in [
-      ChatGenerationException(
+      LlmException(
         'Authorization: $secret',
         statusCode: 401,
         responseBody: '用户正文和 $secret',

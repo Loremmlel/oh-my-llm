@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 
 import 'package:oh_my_llm/features/favorites/application/favorites_controller.dart';
 import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';
@@ -11,21 +11,12 @@ import 'package:oh_my_llm/features/favorites/domain/models/favorite_collection_s
 ///
 /// watch revision：任何成功 mutation 后重读 repository；系统"未分类"
 /// 恒置顶，普通夹按名称稳定排序。
-final collectionsSummariesProvider =
-    NotifierProvider<
-      CollectionsSummariesController,
-      List<FavoriteCollectionSummary>
-    >(CollectionsSummariesController.new);
-
-/// summaries 的只读投影控制器；state 完全由 repository 派生。
-class CollectionsSummariesController
-    extends Notifier<List<FavoriteCollectionSummary>> {
-  @override
-  List<FavoriteCollectionSummary> build() {
-    ref.watch(favoritesLibraryProvider);
-    return ref.watch(collectionsRepositoryProvider).loadSummaries();
-  }
-}
+final collectionsSummariesProvider = Provider<List<FavoriteCollectionSummary>>((
+  ref,
+) {
+  ref.watch(favoritesLibraryProvider);
+  return ref.watch(collectionsRepositoryProvider).loadSummaries();
+});
 
 /// 选择器用的收藏夹列表（query reader）：排序同 [collectionsSummariesProvider]，
 /// 并过滤历史残留的名为"未分类"的普通行——系统行已承担该语义，

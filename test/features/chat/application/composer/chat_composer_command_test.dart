@@ -90,7 +90,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(
           await SharedPreferences.getInstance(),
         ),
-        chatGenerationClientProvider.overrideWithValue(fakeClient),
+        chatGenerationClientProvider.overrideWithValue(fakeClient.call),
         chatConversationRepositoryProvider.overrideWithValue(repository),
       ],
     );

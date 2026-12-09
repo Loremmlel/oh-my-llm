@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
-import 'package:oh_my_llm/core/utils/id_generator.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
+import 'package:oh_my_llm/core/utils/app_utils.dart';
 
 import 'package:oh_my_llm/features/favorites/application/favorites_browse_preferences_controller.dart';
 import 'package:oh_my_llm/features/favorites/application/favorites_clock_provider.dart';

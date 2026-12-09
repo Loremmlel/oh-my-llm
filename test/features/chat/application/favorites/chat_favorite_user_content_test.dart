@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:oh_my_llm/features/chat/application/favorites/chat_favorite_user_content.dart';
+import 'package:oh_my_llm/features/chat/application/favorites/chat_favorites_facade.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 

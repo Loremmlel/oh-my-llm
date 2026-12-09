@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 /// 自适应主从布局：宽屏双栏，窄屏回退为调用方提供的紧凑布局。
 ///

@@ -103,7 +103,7 @@ void main() {
       presetPrompt: preset,
       conversationMessages: conversation.messages.take(3).toList(),
       latestInputMessageId: 'u2',
-      filter: const ExcludeByIdMessageFilter({'u2'}),
+      excludedMessageIds: const {'u2'},
     );
     expect(result.messages.last.content, '<input></input>');
   });

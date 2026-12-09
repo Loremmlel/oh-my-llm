@@ -194,8 +194,6 @@ class ImportBoundaryChecker {
         (llmContract &&
             (llmImplementation ||
                 (resolvedTarget?.startsWith('lib/core/http/') ?? false) ||
-                resolvedTarget ==
-                    'lib/core/providers/llm_client_provider.dart' ||
                 (resolvedTarget?.startsWith('lib/app/') ?? false) ||
                 _frameworkPackages.contains(_packageName(importUri))))) {
       return violation('LLM_IMPLEMENTATION_BOUNDARY', 'LLM 契约保持中立，协议实现仅由组合层装配');

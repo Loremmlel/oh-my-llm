@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:oh_my_llm/core/http/llm_http_stream_transport.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/protocols/chat_completions/chat_completions_client.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
@@ -83,7 +84,7 @@ class ControllerTestHarness {
         appDatabaseProvider.overrideWithValue(database),
         sharedPreferencesProvider.overrideWithValue(preferences),
 
-        chatGenerationClientProvider.overrideWithValue(fakeClient),
+        chatGenerationClientProvider.overrideWithValue(fakeClient.call),
       ],
     );
   }
@@ -127,7 +128,7 @@ class ControllerTestHarness {
   /// async StreamController 连续 addError + close。error 与 done 经 streamCompletion
   /// 的 async* 生成器投递，时序与生产环境一致。手工构造的 StreamController 或
   /// `Stream.error` 复现不出此 bug：事件不经 async* 生成器调度。
-  Stream<ChatGenerationChunk> realIdleTimeoutStream({
+  Stream<LlmTextDelta> realIdleTimeoutStream({
     Duration idleTimeout = const Duration(milliseconds: 50),
   }) {
     final httpClient = _IdleTimeoutHttpClient();

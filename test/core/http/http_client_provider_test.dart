@@ -3,9 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
 import 'package:oh_my_llm/core/http/http_client_provider.dart';
-import 'package:oh_my_llm/core/http/peer_http_client_provider.dart';
 
 void main() {
   test('生产 HTTP 绑定只向 LLM 请求注入自定义 Header，peer 请求保持隔离', () async {

@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 import 'package:oh_my_llm/features/media/presentation/widgets/media_grid_density_actions.dart';

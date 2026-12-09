@@ -52,32 +52,15 @@ class AutoRetrySettings extends Equatable {
     bool? retryOnAbnormalFinishReason,
     bool? retryOnTimeout,
     int? timeoutSeconds,
-    bool clearMaxJitterSeconds = false,
-    bool clearMaxRetryCount = false,
-    bool clearRetryMode = false,
-    bool clearRetryOnAbnormalFinishReason = false,
-    bool clearRetryOnTimeout = false,
-    bool clearTimeoutSeconds = false,
   }) {
     return AutoRetrySettings(
-      maxJitterSeconds: clearMaxJitterSeconds
-          ? 15
-          : maxJitterSeconds ?? this.maxJitterSeconds,
-      maxRetryCount: clearMaxRetryCount
-          ? 0
-          : maxRetryCount ?? this.maxRetryCount,
-      retryMode: clearRetryMode
-          ? RetryMode.perMinuteWindow
-          : retryMode ?? this.retryMode,
-      retryOnAbnormalFinishReason: clearRetryOnAbnormalFinishReason
-          ? false
-          : retryOnAbnormalFinishReason ?? this.retryOnAbnormalFinishReason,
-      retryOnTimeout: clearRetryOnTimeout
-          ? false
-          : retryOnTimeout ?? this.retryOnTimeout,
-      timeoutSeconds: clearTimeoutSeconds
-          ? 30
-          : timeoutSeconds ?? this.timeoutSeconds,
+      maxJitterSeconds: maxJitterSeconds ?? this.maxJitterSeconds,
+      maxRetryCount: maxRetryCount ?? this.maxRetryCount,
+      retryMode: retryMode ?? this.retryMode,
+      retryOnAbnormalFinishReason:
+          retryOnAbnormalFinishReason ?? this.retryOnAbnormalFinishReason,
+      retryOnTimeout: retryOnTimeout ?? this.retryOnTimeout,
+      timeoutSeconds: timeoutSeconds ?? this.timeoutSeconds,
     );
   }
 

@@ -35,7 +35,7 @@ void registerChatScreenNavigationTests() {
       database: database,
       extraOverrides: [
         chatGenerationClientProvider.overrideWithValue(
-          FakeChatGenerationClient(),
+          FakeChatGenerationClient().call,
         ),
       ],
     );

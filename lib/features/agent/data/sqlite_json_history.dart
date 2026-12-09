@@ -10,6 +10,19 @@ class SqliteJsonHistory {
   SqliteJsonHistory(this.database);
   final Database database;
 
+  Map<String, dynamic> readRecord(
+    String workspaceId,
+    Object? json, {
+    bool includeHistory = true,
+  }) => expand(
+    workspaceId,
+    jsonDecode(json as String) as Map<String, dynamic>,
+    includeHistory: includeHistory,
+  );
+
+  String writeRecord(String workspaceId, Map<String, dynamic> record) =>
+      jsonEncode(compact(workspaceId, record));
+
   String write(String workspaceId, Iterable<Object?> items) {
     var head = '';
     final insertItem = database.prepare('''

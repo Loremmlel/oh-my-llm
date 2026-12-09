@@ -62,7 +62,7 @@ void main() {
       router: router,
       viewportSize: size,
       extraOverrides: [
-        chatGenerationClientProvider.overrideWithValue(client),
+        chatGenerationClientProvider.overrideWithValue(client.call),
         chatImageSourceProvider.overrideWithValue(source),
         chatImageStoreProvider.overrideWithValue(store),
       ],

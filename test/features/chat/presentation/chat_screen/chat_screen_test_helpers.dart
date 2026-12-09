@@ -66,7 +66,7 @@ Future<AppDatabase> pumpChatScreen(
     database: db,
     viewportSize: size,
     extraOverrides: [
-      chatGenerationClientProvider.overrideWithValue(fakeClient),
+      chatGenerationClientProvider.overrideWithValue(fakeClient.call),
     ],
   );
 }
@@ -117,7 +117,7 @@ Future<ChatScreenMountScope> pumpChatScreenScope(
     ),
     viewportSize: size,
     extraOverrides: [
-      chatGenerationClientProvider.overrideWithValue(fakeClient),
+      chatGenerationClientProvider.overrideWithValue(fakeClient.call),
     ],
     database: db,
     preferences: prefs,

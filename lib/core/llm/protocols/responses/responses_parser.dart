@@ -5,18 +5,8 @@ import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
-
-/// 单个 Responses SSE 事件的解析结果。
-///
-/// [chunk] 非空时由客户端 yield；[isDone] 为 true 表示流已到达
-/// `response.completed` / `response.incomplete` 终态，客户端应立即停止消费；
-/// [recognized] 为 false
-/// 表示未知且与文本无关的事件，客户端记录诊断后忽略。
-typedef ResponsesParseResult = ({
-  LlmEvent? chunk,
-  bool isDone,
-  bool recognized,
-});
+import 'package:oh_my_llm/core/llm/protocols/llm_response_accumulator.dart';
+import 'package:oh_my_llm/core/llm/protocols/streaming_protocol_parser.dart';
 
 /// 解析 OpenAI Responses 协议 SSE 事件（[SseEvent.data] -> [LlmEvent]）。
 ///
@@ -37,31 +27,48 @@ typedef ResponsesParseResult = ({
 /// - 其余事件类型与文本无关（生命周期/记账/未来新增事件），按未知事件忽略。
 ///
 /// 每次请求创建一个 parser 实例，事件间无跨请求状态。
-class ResponsesParser {
+class ResponsesParser extends StreamingProtocolParser {
+  @override
+  List<Map<String, Object?>>? replayItems(
+    LlmResponseAccumulator accumulated,
+    List<LlmToolCall> calls,
+  ) => hasReliableReplay ? nativeItems : null;
+  @override
+  LlmStopKind? get stopKind => refused
+      ? LlmStopKind.refused
+      : completed
+      ? LlmStopKind.completed
+      : rawFinishReason != null
+      ? LlmStopKind.incomplete
+      : LlmStopKind.unknown;
+
   ResponsesParser({required this._protocol, required this._uri});
 
   final LlmApiProtocol _protocol;
   final Uri _uri;
   final _items = <int, Map<String, Object?>>{};
   final _done = <int>{};
-  final _deltas = <LlmToolArgumentsDelta>[];
+  final _arguments = <int, _ToolArguments>{};
   bool completed = false;
   bool refused = false;
   bool get hasReliableReplay =>
       completed && _items.isNotEmpty && _items.keys.every(_done.contains);
+  @override
   String? rawFinishReason;
-
-  List<LlmToolArgumentsDelta> takeToolDeltas() {
-    final result = _deltas.toList();
-    _deltas.clear();
-    return result;
-  }
 
   List<Map<String, Object?>> get nativeItems {
     final indexes = _items.keys.toList()..sort();
-    return [for (final index in indexes) _items[index]!];
+    return [
+      for (final index in indexes)
+        {
+          ..._items[index]!,
+          if (_arguments[index] case final buffer?)
+            'arguments': buffer.text.toString(),
+        },
+    ];
   }
 
+  @override
   String? get completedText {
     if (!hasReliableReplay) return null;
     final text = StringBuffer();
@@ -83,6 +90,7 @@ class ResponsesParser {
     return text.toString();
   }
 
+  @override
   List<LlmToolCall> finishToolCalls() {
     final calls = <LlmToolCall>[];
     for (final entry in _items.entries) {
@@ -132,8 +140,12 @@ class ResponsesParser {
       if (item['arguments'] is! String) {
         throw const LlmException('工具 arguments 必须为字符串');
       }
-      if (utf8.encode(item['arguments'] as String).length > maxLlmToolBytes) {
-        throw const LlmException('工具参数超过大小限制');
+      final arguments = item['arguments'] as String;
+      final buffer = _ToolArguments()..append(arguments);
+      if (done) {
+        _arguments.remove(index);
+      } else {
+        _arguments[index] = buffer;
       }
       final count = _items.entries
           .where((e) => e.key != index && e.value['type'] == 'function_call')
@@ -182,14 +194,11 @@ class ResponsesParser {
               : 'arguments'];
       if (value is! String) throw const LlmException('工具参数片段必须为字符串');
       final isDelta = type == 'response.function_call_arguments.delta';
-      final bytes =
-          utf8.encode(value).length +
-          (isDelta ? utf8.encode(item['arguments'] as String).length : 0);
-      if (bytes > maxLlmToolBytes) throw const LlmException('工具参数超过大小限制');
-      final arguments = isDelta ? '${item['arguments']}$value' : value;
-      item['arguments'] = arguments;
-      if (type == 'response.function_call_arguments.delta') {
-        _deltas.add(
+      final buffer = isDelta ? _arguments[index]! : _ToolArguments();
+      buffer.append(value);
+      _arguments[index] = buffer;
+      if (isDelta) {
+        addToolDelta(
           LlmToolArgumentsDelta(
             index: index,
             callId: item['call_id'] as String?,
@@ -217,22 +226,12 @@ class ResponsesParser {
   }
 
   /// 解析一个 SSE 事件。
-  ResponsesParseResult parse(SseEvent event) {
+  @override
+  LlmParseResult parse(SseEvent event) {
     // 事件 data 由 decoder 保证边界；两端空白不影响 JSON 解析。
     final data = event.data.trim();
 
-    late final Object? decoded;
-    try {
-      decoded = jsonDecode(data);
-    } on FormatException {
-      throw LlmException(
-        'SSE 数据解析失败：${data.length > 100 ? '${data.substring(0, 100)}…' : data}',
-        protocol: _protocol,
-        uri: _uri,
-        responseBody: data,
-      );
-    }
-
+    final decoded = decodeSseJson(data, _protocol, _uri);
     if (decoded is! Map) {
       // 非对象 JSON（如数组）没有协议字段，按空事件忽略。
       return (chunk: null, isDone: false, recognized: false);
@@ -297,12 +296,12 @@ class ResponsesParser {
   }
 
   /// 文本增量事件的结果。
-  ResponsesParseResult _textResult({
+  LlmParseResult _textResult({
     String contentDelta = '',
     String reasoningDelta = '',
   }) {
     return (
-      chunk: LlmEvent(
+      chunk: LlmTextDelta(
         contentDelta: contentDelta,
         reasoningDelta: reasoningDelta,
       ),
@@ -313,7 +312,7 @@ class ResponsesParser {
 
   /// 终态事件（completed/incomplete）的结果：携带归一化 finishReason 与
   /// response envelope 中自然携带的 usage。
-  ResponsesParseResult _terminalResult(
+  LlmParseResult _terminalResult(
     Object? responseEnvelope, {
     required String rawFinishReason,
   }) {
@@ -321,7 +320,7 @@ class ResponsesParser {
         ? _extractUsage(responseEnvelope['usage'])
         : null;
     return (
-      chunk: LlmEvent(
+      chunk: LlmTextDelta(
         finishReason: _normalizeFinishReason(rawFinishReason),
         usage: usage,
       ),
@@ -394,22 +393,39 @@ class ResponsesParser {
     final outputDetails = usage['output_tokens_details'];
     final inputDetails = usage['input_tokens_details'];
     final extracted = LlmUsage(
-      inputTokens: _intOrNull(usage['input_tokens']),
-      outputTokens: _intOrNull(usage['output_tokens']),
+      inputTokens: nonNegativeIntOrNull(usage['input_tokens']),
+      outputTokens: nonNegativeIntOrNull(usage['output_tokens']),
       reasoningTokens: outputDetails is Map
-          ? _intOrNull(outputDetails['reasoning_tokens'])
+          ? nonNegativeIntOrNull(outputDetails['reasoning_tokens'])
           : null,
       cachedInputTokens: inputDetails is Map
-          ? _intOrNull(inputDetails['cached_tokens'])
+          ? nonNegativeIntOrNull(inputDetails['cached_tokens'])
           : null,
       cacheWriteInputTokens: inputDetails is Map
-          ? _intOrNull(inputDetails['cache_write_tokens'])
+          ? nonNegativeIntOrNull(inputDetails['cache_write_tokens'])
           : null,
     );
     return extracted.hasAnyValue ? extracted : null;
   }
+}
 
-  int? _intOrNull(Object? value) {
-    return value is int && value >= 0 ? value : null;
+class _ToolArguments {
+  final text = StringBuffer();
+  int _bytes = 0;
+  bool _endsWithHighSurrogate = false;
+
+  void append(String fragment) {
+    if (fragment.isEmpty) return;
+    var bytes = _bytes + utf8.encode(fragment).length;
+    final first = fragment.codeUnitAt(0);
+    // 跨片段的代理对共占 4 字节；分别编码时两个替代字符各占 3 字节。
+    if (_endsWithHighSurrogate && first >= 0xdc00 && first <= 0xdfff) {
+      bytes -= 2;
+    }
+    if (bytes > maxLlmToolBytes) throw const LlmException('工具参数超过大小限制');
+    final last = fragment.codeUnitAt(fragment.length - 1);
+    _endsWithHighSurrogate = last >= 0xd800 && last <= 0xdbff;
+    _bytes = bytes;
+    text.write(fragment);
   }
 }

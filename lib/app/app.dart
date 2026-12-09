@@ -6,7 +6,7 @@ import 'package:oh_my_llm/app/composition/chat_generation_notification_coordinat
 import 'package:oh_my_llm/app/platform/windows_navigation_input_adapter.dart';
 import 'package:oh_my_llm/app/router/app_router.dart';
 import 'package:oh_my_llm/app/theme/app_theme.dart';
-import 'package:oh_my_llm/core/constants/app_identity.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/http/http_client_provider.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_stack.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';

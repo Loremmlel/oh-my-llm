@@ -1,6 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
 
+import 'package:oh_my_llm/core/http/http_response_writer.dart';
 import 'package:oh_my_llm/features/media/data/http/dto/media_file_item_dto.dart';
 import 'package:oh_my_llm/features/media/data/http/media_http_handler_base.dart';
 
@@ -19,14 +19,8 @@ class MediaHttpHandler extends MediaHttpHandlerBase {
   Future<void> handleSafe(HttpRequest request, String relativePath) async {
     final items = await scanner.scan(relativePath);
 
-    final json = jsonEncode([
+    await writeJsonOk(request.response, [
       for (final item in items) MediaFileItemDto.fromDomain(item).toJson(),
     ]);
-    request.response
-      ..statusCode = HttpStatus.ok
-      ..headers.contentType = ContentType.json
-      ..headers.set('Access-Control-Allow-Origin', '*')
-      ..write(json);
-    await request.response.close();
   }
 }

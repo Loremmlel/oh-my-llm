@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:oh_my_llm/core/http/llm_http_stream_transport.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_client.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
+import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/llm/protocols/chat_completions/chat_completions_client.dart';
 
 const _target = LlmRequestTarget(
@@ -17,6 +19,45 @@ const _target = LlmRequestTarget(
 );
 
 void main() {
+  test('complete 折叠正文、推理、末个 finish reason 与分散 usage', () async {
+    final result = await collectLlmResult(
+      Stream.fromIterable([
+        const LlmTextDelta(
+          contentDelta: '正',
+          usage: LlmUsage(
+            inputTokens: 10,
+            cachedInputTokens: 3,
+            cacheWriteInputTokens: 2,
+          ),
+        ),
+        const LlmTextDelta(
+          reasoningDelta: '思考',
+          finishReason: 'length',
+          usage: LlmUsage(
+            outputTokens: 20,
+            reasoningTokens: 5,
+            cachedInputTokens: 0,
+          ),
+        ),
+        const LlmTextDelta(contentDelta: '文', finishReason: 'stop'),
+      ]),
+    );
+
+    expect(result.content, '正文');
+    expect(result.reasoningContent, '思考');
+    expect(result.finishReason, 'stop');
+    expect(
+      result.usage,
+      const LlmUsage(
+        inputTokens: 10,
+        outputTokens: 20,
+        reasoningTokens: 5,
+        cachedInputTokens: 0,
+        cacheWriteInputTokens: 2,
+      ),
+    );
+  });
+
   for (final mode in ['缺失结果', '重复结果', '切换模型']) {
     test('$mode 在发送前失败', () async {
       final httpClient = _Http();
@@ -91,7 +132,10 @@ void main() {
     final events = await stream.toList();
     expect(httpClient.sends, 1);
     expect(events.whereType<LlmCompleted>(), hasLength(1));
-    expect(events.map((e) => e.contentDelta).join(), '正文');
+    expect(
+      events.whereType<LlmTextDelta>().map((e) => e.contentDelta).join(),
+      '正文',
+    );
     expect(events.whereType<LlmCompleted>().single.result.content, '正文');
   });
 

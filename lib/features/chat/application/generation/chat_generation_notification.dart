@@ -4,8 +4,8 @@ import 'dart:math' as math;
 
 import 'package:characters/characters.dart';
 import 'package:equatable/equatable.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
 import 'package:oh_my_llm/features/chat/domain/chat_error_messages.dart';
 
@@ -266,14 +266,14 @@ String summarizeChatGenerationNotificationError(ChatGenerationOutcome outcome) {
   final error = outcome.error;
   if (error == ChatErrorMessages.outputRuleEmptied) return '输出处理失败';
   if (error is TimeoutException ||
-      (error is ChatGenerationException && error.cause is TimeoutException)) {
+      (error is LlmException && error.cause is TimeoutException)) {
     return '请求超时';
   }
   if (error is SocketException ||
-      (error is ChatGenerationException && error.cause is SocketException)) {
+      (error is LlmException && error.cause is SocketException)) {
     return '网络不可达';
   }
-  if (error is ChatGenerationException) {
+  if (error is LlmException) {
     return switch (error.statusCode) {
       401 => '认证失败',
       403 => '请求被拒绝',

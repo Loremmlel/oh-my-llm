@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 
-import 'package:oh_my_llm/core/utils/id_generator.dart';
+import 'package:oh_my_llm/core/utils/app_utils.dart';
 
 /// 通知气泡的语义类型，决定默认图标、色调和停留时间。
 enum NotificationBubbleType {

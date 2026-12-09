@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/http/sse_event_decoder.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/llm/protocols/responses/responses_parser.dart';
@@ -14,6 +17,43 @@ void main() {
 
   /// 从 data 文本构造 SSE 事件（rawData 带 data: 前缀）。
   SseEvent event(String data) => SseEvent(data: data, rawData: 'data: $data');
+
+  test('工具参数按 UTF-8 累计，跨片段字符刚好达到上限后拒绝再追加', () {
+    final parser = newParser();
+    parser.parse(
+      event(
+        jsonEncode({
+          'type': 'response.output_item.added',
+          'output_index': 0,
+          'item': {
+            'id': 'item',
+            'type': 'function_call',
+            'arguments': 'a' * (maxLlmToolBytes - 4),
+          },
+        }),
+      ),
+    );
+    void append(String delta) {
+      parser.parse(
+        event(
+          jsonEncode({
+            'type': 'response.function_call_arguments.delta',
+            'output_index': 0,
+            'item_id': 'item',
+            'delta': delta,
+          }),
+        ),
+      );
+    }
+
+    append('\uD83D');
+    append('\uDE00');
+    expect(
+      (parser.nativeItems.single['arguments'] as String).endsWith('😀'),
+      isTrue,
+    );
+    expect(() => append('x'), throwsA(isA<LlmException>()));
+  });
 
   // ── 文本四通道 ────────────────────────────────────────────────
 

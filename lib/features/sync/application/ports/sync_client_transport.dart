@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oh_my_llm/core/http/peer_http_client_provider.dart';
+import 'package:oh_my_llm/core/http/http_client_provider.dart';
 import 'package:oh_my_llm/features/sync/data/http/http_sync_client_transport.dart';
 import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';

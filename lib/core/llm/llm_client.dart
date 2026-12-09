@@ -55,7 +55,12 @@ abstract class LlmClient {
           call.claim();
           subscription = generate(request, call).listen(
             (event) {
-              if (event.usage case final update?) {
+              final usageUpdate = switch (event) {
+                LlmTextDelta(:final usage) => usage,
+                LlmCompleted(:final result) => result.usage,
+                LlmToolArgumentsDelta() => null,
+              };
+              if (usageUpdate case final update?) {
                 usage = usage?.merge(update) ?? update;
               }
               output.add(event);
@@ -81,33 +86,36 @@ abstract class LlmClient {
     return output.stream;
   }
 
-  Future<LlmResult> complete(
-    LlmRequest request, {
-    LlmCallControl? control,
-  }) async {
-    final content = StringBuffer();
-    final reasoning = StringBuffer();
-    String? finishReason;
-    LlmUsage? usage;
-    LlmResult? completed;
-    await for (final event in streamCompletion(request, control: control)) {
-      if (event is LlmCompleted) {
-        completed = event.result;
-        continue;
-      }
-      content.write(event.contentDelta);
-      reasoning.write(event.reasoningDelta);
-      finishReason = event.finishReason ?? finishReason;
-      if (event.usage case final update?) {
-        usage = usage?.merge(update) ?? update;
-      }
+  Future<LlmResult> complete(LlmRequest request, {LlmCallControl? control}) =>
+      collectLlmResult(streamCompletion(request, control: control));
+}
+
+Future<LlmResult> collectLlmResult(Stream<LlmEvent> events) async {
+  final content = StringBuffer();
+  final reasoning = StringBuffer();
+  String? finishReason;
+  LlmUsage? usage;
+  LlmResult? completed;
+  await for (final event in events) {
+    switch (event) {
+      case LlmCompleted(:final result):
+        completed = result;
+      case LlmToolArgumentsDelta():
+        break;
+      case LlmTextDelta():
+        content.write(event.contentDelta);
+        reasoning.write(event.reasoningDelta);
+        finishReason = event.finishReason ?? finishReason;
+        if (event.usage case final update?) {
+          usage = usage?.merge(update) ?? update;
+        }
     }
-    return completed ??
-        LlmResult(
-          content: content.toString(),
-          reasoningContent: reasoning.toString(),
-          finishReason: finishReason,
-          usage: usage,
-        );
   }
+  return completed ??
+      LlmResult(
+        content: content.toString(),
+        reasoningContent: reasoning.toString(),
+        finishReason: finishReason,
+        usage: usage,
+      );
 }

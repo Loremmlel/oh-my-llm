@@ -52,7 +52,10 @@ void main() {
       ),
     );
     final events = await client.streamCompletion(_request([])).toList();
-    expect(events.map((e) => e.contentDelta).join(), isEmpty);
+    expect(
+      events.whereType<LlmTextDelta>().map((e) => e.contentDelta).join(),
+      isEmpty,
+    );
     expect(events.whereType<LlmCompleted>().single.result.content, '最终正文');
     expect(
       events.whereType<LlmCompleted>().single.result.assistantTurn!.text,

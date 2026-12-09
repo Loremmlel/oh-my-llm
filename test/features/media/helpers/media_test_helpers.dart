@@ -53,11 +53,8 @@ final class PreActivatedMediaLibrarySessionController
   final int generation;
 
   @override
-  MediaLibrarySessionState build() => MediaLibrarySessionActive(
-    sourceKind: MediaSourceKind.remote,
-    library: library,
-    generation: generation,
-  );
+  MediaLibrarySessionState build() =>
+      MediaLibrarySessionActive(library: library, generation: generation);
 }
 
 /// 应用层测试容器：注入 Fake 媒体库工厂并持有全部 autoDispose 控制器的订阅。

@@ -30,7 +30,7 @@ void main() {
       final reasoning = '核对人物动机。' * 32768;
       final client = StreamingAgentClient((request, index) async* {
         if (index == 0) {
-          if (streamed) yield LlmEvent(reasoningDelta: reasoning);
+          if (streamed) yield LlmTextDelta(reasoningDelta: reasoning);
           yield LlmCompleted(
             agentReply(
               reasoning: reasoning,
@@ -63,7 +63,7 @@ void main() {
     test('${streamed ? '流式' : '仅终态'}输出超过字节预算时停止且不执行工具', () async {
       final reasoning = '想' * (700 * 1024);
       final client = StreamingAgentClient((_, _) async* {
-        if (streamed) yield LlmEvent(reasoningDelta: reasoning);
+        if (streamed) yield LlmTextDelta(reasoningDelta: reasoning);
         yield LlmCompleted(
           agentReply(
             reasoning: reasoning,
@@ -143,7 +143,7 @@ void main() {
     );
     final running = runner.run('委派审稿');
     await mainStarted.future;
-    mainStream.add(const LlmEvent(reasoningDelta: '先确认角色知情边界'));
+    mainStream.add(const LlmTextDelta(reasoningDelta: '先确认角色知情边界'));
     await visible.future;
     expect(snapshots.values.single.steps.last.isRunning, isTrue);
     mainStream.add(
@@ -165,7 +165,7 @@ void main() {
     expect(parent.steps.last.label, 'spawn_subagent');
     expect(parent.steps.last.isRunning, isTrue);
     expect(parent.steps.last.content, contains('核对知情边界'));
-    childStream.add(const LlmEvent(reasoningDelta: '阿弥并不知道钥匙的位置'));
+    childStream.add(const LlmTextDelta(reasoningDelta: '阿弥并不知道钥匙的位置'));
     await childVisible.future;
     runner.cancel();
     expect((await running).status, AgentRunStatus.cancelled);

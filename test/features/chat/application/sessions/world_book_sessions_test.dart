@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/features/chat/application/composer/chat_composer_command.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/application/requests/chat_context_preview.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
@@ -59,7 +59,7 @@ void main() {
       harness.fakeClient.lastRequestMessages.first.content,
       book.promptContent,
     );
-    stream.add(const ChatGenerationChunk(contentDelta: '旧请求结束'));
+    stream.add(const LlmTextDelta(contentDelta: '旧请求结束'));
     await stream.close();
     await pending;
     harness.fakeClient.enqueueChunks(['新请求结束']);

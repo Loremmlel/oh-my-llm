@@ -29,10 +29,10 @@ void main() {
     test('${protocol.name} 自定义 CoT 标签与原生推理共同显示，终态不重复追加', () async {
       final core = _Client(
         (_, _) => Stream.fromIterable([
-          const LlmEvent(reasoningDelta: '原生推理。'),
-          const LlmEvent(contentDelta: '<thinking_'),
-          const LlmEvent(contentDelta: 'diy>自定义推理。</thinking_di'),
-          const LlmEvent(contentDelta: 'y>正文<'),
+          const LlmTextDelta(reasoningDelta: '原生推理。'),
+          const LlmTextDelta(contentDelta: '<thinking_'),
+          const LlmTextDelta(contentDelta: 'diy>自定义推理。</thinking_di'),
+          const LlmTextDelta(contentDelta: 'y>正文<'),
           LlmCompleted(
             const LlmResult(
               content: '完整结果不能重复追加',
@@ -44,16 +44,18 @@ void main() {
           ),
         ]),
       );
-      final result = await ChatTextGenerationAdapter(core).complete(
-        ChatGenerationRequest(
-          target: ChatGenerationRequestTarget(
-            protocol: protocol,
-            endpoint: 'https://example.com',
-            apiKey: 'test',
-            model: 'test',
+      final result = await collectLlmResult(
+        ChatTextGenerationAdapter(core).streamCompletion(
+          ChatGenerationRequest(
+            target: ChatGenerationRequestTarget(
+              protocol: protocol,
+              endpoint: 'https://example.com',
+              apiKey: 'test',
+              model: 'test',
+            ),
+            messages: const [],
+            customReasoningTag: 'thinking_diy',
           ),
-          messages: const [],
-          customReasoningTag: 'thinking_diy',
         ),
       );
       expect(result.content, '正文<');
@@ -78,9 +80,11 @@ void main() {
         ],
       );
       await expectLater(
-        ChatTextGenerationAdapter(core).complete(request),
+        collectLlmResult(
+          ChatTextGenerationAdapter(core).streamCompletion(request),
+        ),
         throwsA(
-          isA<ChatGenerationException>().having(
+          isA<LlmException>().having(
             (e) => e.message,
             '能力提示',
             contains('未开启图像输入'),
@@ -92,7 +96,7 @@ void main() {
   }
   test('Messages 合并模板消息时保留图片与正文的相对顺序', () async {
     final core = _Client(
-      (_, _) => Stream.value(const LlmEvent(contentDelta: '看到了')),
+      (_, _) => Stream.value(const LlmTextDelta(contentDelta: '看到了')),
     );
     final store = TestChatImageStore();
     final request = ChatGenerationRequest(
@@ -113,7 +117,12 @@ void main() {
         const ChatRequestMessage(role: ChatMessageRole.system, content: '后置模板'),
       ],
     );
-    await ChatTextGenerationAdapter(core, imageStore: store).complete(request);
+    await collectLlmResult(
+      ChatTextGenerationAdapter(
+        core,
+        imageStore: store,
+      ).streamCompletion(request),
+    );
     final message = core.request!.input.last as LlmUserMessage;
     expect((message.content.first as LlmImagePart).bytes, testImageBytes);
     expect(message.content.whereType<LlmTextPart>().map((p) => p.text), [
@@ -123,7 +132,12 @@ void main() {
     store.missing = true;
     core.request = null;
     await expectLater(
-      ChatTextGenerationAdapter(core, imageStore: store).complete(request),
+      collectLlmResult(
+        ChatTextGenerationAdapter(
+          core,
+          imageStore: store,
+        ).streamCompletion(request),
+      ),
       throwsFormatException,
     );
     expect(core.request, isNull);
@@ -131,12 +145,14 @@ void main() {
   test('聊天适配器拆分跨片段标签且不重复追加最终正文', () async {
     final core = _Client(
       (request, control) => Stream.fromIterable([
-        const LlmEvent(contentDelta: '<thi'),
-        const LlmEvent(contentDelta: 'nking>推理</thinking>正文'),
+        const LlmTextDelta(contentDelta: '<thi'),
+        const LlmTextDelta(contentDelta: 'nking>推理</thinking>正文'),
         LlmCompleted(const LlmResult(content: '<thinking>推理</thinking>正文')),
       ]),
     );
-    final result = await ChatTextGenerationAdapter(core).complete(_request);
+    final result = await collectLlmResult(
+      ChatTextGenerationAdapter(core).streamCompletion(_request),
+    );
     expect(result.content, '正文');
     expect(result.reasoningContent, '推理');
     expect(core.request!.tools, isEmpty);
@@ -153,9 +169,11 @@ void main() {
           Stream.value(LlmCompleted(const LlmResult(diagnosticBody: '诊断'))),
     );
     await expectLater(
-      ChatTextGenerationAdapter(core).complete(_request),
+      collectLlmResult(
+        ChatTextGenerationAdapter(core).streamCompletion(_request),
+      ),
       throwsA(
-        isA<ChatGenerationException>()
+        isA<LlmException>()
             .having((e) => e.message, '消息', '请求未返回有效内容')
             .having((e) => e.responseBody, '诊断', '诊断'),
       ),

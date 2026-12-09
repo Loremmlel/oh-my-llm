@@ -1,13 +1,14 @@
 import 'package:equatable/equatable.dart';
 
-enum AgentScriptStatus { planned, active, completed }
+enum AgentScriptStatus {
+  planned('尚未开始'),
+  active('正在推进'),
+  completed('已完成');
 
-extension AgentScriptStatusLabel on AgentScriptStatus {
-  String get label => switch (this) {
-    AgentScriptStatus.planned => '尚未开始',
-    AgentScriptStatus.active => '正在推进',
-    AgentScriptStatus.completed => '已完成',
-  };
+  const AgentScriptStatus(this.label);
+  final String label;
+  static final _byName = values.asNameMap();
+  static AgentScriptStatus? tryParse(String value) => _byName[value];
 }
 
 /// 备忘绑定实际正文来源，随主时间线检查点与撤回快照一起保存。

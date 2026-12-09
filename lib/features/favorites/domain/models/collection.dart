@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 
 /// 收藏夹，用于对收藏条目进行分类。
 class FavoriteCollection extends Equatable {

@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:oh_my_llm/core/constants/model_display_name.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 
 import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';

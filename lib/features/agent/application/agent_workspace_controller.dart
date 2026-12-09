@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/core/http/llm_client_provider.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_history_conversion.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
 import 'package:oh_my_llm/core/llm/llm_usage_summary.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
-import 'package:oh_my_llm/core/providers/llm_client_provider.dart';
-import 'package:oh_my_llm/core/utils/id_generator.dart';
+import 'package:oh_my_llm/core/utils/app_utils.dart';
 import 'package:oh_my_llm/features/agent/application/agent_context.dart';
 import 'package:oh_my_llm/features/agent/application/agent_model.dart';
 import 'package:oh_my_llm/features/agent/application/agent_runtime.dart';

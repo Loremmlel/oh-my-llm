@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:oh_my_llm/core/http/llm_headers.dart';
 import 'package:oh_my_llm/core/http/sse_event_decoder.dart';
 import 'package:oh_my_llm/core/llm/llm_call_control.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
@@ -166,7 +167,7 @@ class LlmHttpStreamTransport {
           attempt: attempt,
           uri: uri,
           method: request.method,
-          headers: {...request.headers, ...extraHeaders},
+          headers: mergeHeadersCaseInsensitive(request.headers, extraHeaders),
           payload: body,
           logBody: false,
         ),

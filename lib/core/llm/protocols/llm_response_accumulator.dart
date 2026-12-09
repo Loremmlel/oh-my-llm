@@ -13,10 +13,12 @@ class LlmResponseAccumulator {
   Duration get _now => elapsed?.call() ?? _clock.elapsed;
   final _content = StringBuffer();
   final _reasoning = StringBuffer();
+  String get content => _content.toString();
+  String get reasoningContent => _reasoning.toString();
   String? _finishReason;
   LlmUsage? _usage;
 
-  void add(LlmEvent event) {
+  void add(LlmTextDelta event) {
     if (!event.isEmpty) _firstOutputAt ??= _now;
     _content.write(event.contentDelta);
     _reasoning.write(event.reasoningDelta);
@@ -50,19 +52,21 @@ class LlmResponseAccumulator {
     }
     if (toolCalls.isNotEmpty &&
         request != null &&
-        (request.toolChoice.kind == LlmToolChoiceKind.none ||
+        (request.toolChoice is LlmToolNone ||
             (request.parallelToolCalls == false && toolCalls.length > 1) ||
-            (request.toolChoice.kind == LlmToolChoiceKind.named &&
-                toolCalls.any(
-                  (call) => call.name != request.toolChoice.name,
-                )))) {
+            (switch (request.toolChoice) {
+              LlmToolNamed(:final name) => toolCalls.any(
+                (call) => call.name != name,
+              ),
+              _ => false,
+            }))) {
       throw const LlmException('返回的工具调用违反请求选择约束');
     }
     final usage = _usage ?? (_firstOutputAt == null ? null : const LlmUsage());
     return LlmResult(
       requestId: requestId,
-      content: completedText ?? _content.toString(),
-      reasoningContent: _reasoning.toString(),
+      content: completedText ?? content,
+      reasoningContent: reasoningContent,
       finishReason: rawFinishReason ?? _finishReason,
       usage: usage?.merge(
         LlmUsage(outputDuration: _now, timeToFirstToken: _firstOutputAt),
@@ -79,8 +83,8 @@ class LlmResponseAccumulator {
                 model: request.target.model,
                 items: nativeItems,
               ),
-              text: completedText ?? _content.toString(),
-              reasoning: _reasoning.toString(),
+              text: completedText ?? content,
+              reasoning: reasoningContent,
               toolCalls: toolCalls,
             ),
       stopKind:

@@ -27,7 +27,7 @@
 1. 检查点记忆（system）
 2. 模板 placement == before
 3. 对话选定的多本世界书，按对话保存的书籍顺序、书内条目顺序，全量注入启用且正文非空的条目（system，XML 分隔）
-4. 经 request_message_filter 过滤的有效历史，不含本次最新输入
+4. 按 excludedMessageIds 过滤的有效历史，不含本次最新输入
 5. 模板 placement == beforeLatestInput
 6. 显式指定的本次最新用户输入（若对话启用末尾指令且内容非空，紧跟其后追加末尾指令；轮替模式则在输入末尾拼接过渡提示并插入 assistant「明白」）
 7. 模板 placement == after

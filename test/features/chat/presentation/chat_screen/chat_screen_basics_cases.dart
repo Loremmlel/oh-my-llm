@@ -2,9 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
@@ -196,7 +196,7 @@ void registerChatScreenBasicsTests() {
     expect(find.text('对话检查点'), findsOneWidget);
 
     // 检查点创建完成（busy 恢复 false）后，Back 可以关闭。
-    controlled.add(const ChatGenerationChunk(contentDelta: '检查点内容'));
+    controlled.add(const LlmTextDelta(contentDelta: '检查点内容'));
     await controlled.close();
     await waitForProviderState(
       container: container,
@@ -507,7 +507,7 @@ void registerChatScreenBasicsTests() {
     await tester.pump();
     await tester.pump();
 
-    controlled.add(const ChatGenerationChunk(contentDelta: '第九轮回复'));
+    controlled.add(const LlmTextDelta(contentDelta: '第九轮回复'));
     await tester.pump();
     await pumpStreamMarkdownRefresh(tester);
     expect(find.textContaining('第九轮回复').hitTestable(), findsWidgets);

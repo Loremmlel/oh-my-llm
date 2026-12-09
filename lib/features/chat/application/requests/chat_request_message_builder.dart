@@ -1,15 +1,13 @@
 import 'dart:math';
 
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
-import 'package:oh_my_llm/features/chat/application/requests/request_message_filter.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/trailing_directive_settings.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
 import 'package:oh_my_llm/features/settings/domain/preset_macros/preset_macro_renderer.dart';
-
-export 'package:oh_my_llm/features/chat/application/requests/request_message_filter.dart';
 
 const trailingDirectiveAlternatingPrompt = '请输出"明白"，具体指令我接下来会给你。';
 const trailingDirectiveAlternatingAck = '明白';
@@ -36,7 +34,7 @@ class ChatPreparedContext {
   }
 
   List<ChatRequestMessage> requireMessages() {
-    if (hasErrors) throw ChatGenerationException(errorText);
+    if (hasErrors) throw LlmException(errorText);
     return messages;
   }
 }
@@ -47,7 +45,7 @@ List<ChatRequestMessage> buildRequestMessages({
   required List<ChatMessage> conversationMessages,
   String? latestInputMessageId,
   List<ChatCheckpoint> checkpointChain = const [],
-  RequestMessageFilter filter = RequestMessageFilter.passthrough,
+  Set<String> excludedMessageIds = const {},
   TrailingDirectiveSettings trailingDirective =
       const TrailingDirectiveSettings(),
   bool trailingDirectiveEnabled = false,
@@ -57,7 +55,7 @@ List<ChatRequestMessage> buildRequestMessages({
   conversationMessages: conversationMessages,
   latestInputMessageId: latestInputMessageId,
   checkpointChain: checkpointChain,
-  filter: filter,
+  excludedMessageIds: excludedMessageIds,
   trailingDirective: trailingDirective,
   trailingDirectiveEnabled: trailingDirectiveEnabled,
 ).requireMessages();
@@ -69,13 +67,15 @@ ChatPreparedContext prepareChatContext({
   required List<ChatMessage> conversationMessages,
   String? latestInputMessageId,
   List<ChatCheckpoint> checkpointChain = const [],
-  RequestMessageFilter filter = RequestMessageFilter.passthrough,
+  Set<String> excludedMessageIds = const {},
   List<ChatRequestMessage> prefixMessages = const [],
   TrailingDirectiveSettings trailingDirective =
       const TrailingDirectiveSettings(),
   bool trailingDirectiveEnabled = false,
 }) {
-  final filtered = filter.apply(conversationMessages);
+  final filtered = conversationMessages
+      .where((m) => !excludedMessageIds.contains(m.id))
+      .toList();
   final latestIndex = filtered.indexWhere(
     (message) =>
         message.id == latestInputMessageId &&

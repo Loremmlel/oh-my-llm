@@ -14,7 +14,7 @@ import 'package:oh_my_llm/features/chat/data/generation/chat_completions/inline_
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// 聊天文本政策留在此边界，共享调用保留模型原始输出。
-class ChatTextGenerationAdapter extends ChatGenerationClient {
+class ChatTextGenerationAdapter {
   ChatTextGenerationAdapter(this.client, {this.imageStore});
   final LlmClient client;
   final ChatImageStore? imageStore;
@@ -28,7 +28,7 @@ class ChatTextGenerationAdapter extends ChatGenerationClient {
       return LlmTextMessage(role: role, text: text);
     }
     if (role != LlmRole.user || imageStore == null) {
-      throw const ChatGenerationException('图片只能用于用户消息，且必须配置图片存储');
+      throw const LlmException('图片只能用于用户消息，且必须配置图片存储');
     }
     final parts = <LlmContentPart>[];
     for (final (index, message) in sources.indexed) {
@@ -46,12 +46,11 @@ class ChatTextGenerationAdapter extends ChatGenerationClient {
     return LlmUserMessage(content: parts);
   }
 
-  @override
-  Stream<ChatGenerationChunk> streamCompletion(ChatGenerationRequest request) {
+  Stream<LlmTextDelta> streamCompletion(ChatGenerationRequest request) {
     final control = LlmCallControl();
-    StreamSubscription<ChatGenerationChunk>? subscription;
-    late StreamController<ChatGenerationChunk> output;
-    output = StreamController<ChatGenerationChunk>(
+    StreamSubscription<LlmTextDelta>? subscription;
+    late StreamController<LlmTextDelta> output;
+    output = StreamController<LlmTextDelta>(
       onListen: () {
         subscription = _stream(
           request,
@@ -69,25 +68,25 @@ class ChatTextGenerationAdapter extends ChatGenerationClient {
     return output.stream;
   }
 
-  Stream<ChatGenerationChunk> _stream(
+  Stream<LlmTextDelta> _stream(
     ChatGenerationRequest request,
     LlmCallControl control,
   ) async* {
     final protocol = request.target.protocol;
     if (!request.target.supportsImageInput &&
         request.messages.any((message) => message.images.isNotEmpty)) {
-      throw const ChatGenerationException(unsupportedChatImageInputMessage);
+      throw const LlmException(unsupportedChatImageInputMessage);
     }
     final totalImageBytes = request.messages
         .expand((message) => message.images)
         .fold(0, (size, image) => size + image.byteLength);
     if (totalImageBytes > LlmImagePart.maxRequestBytes) {
-      throw const ChatGenerationException('本次上下文的图片总大小超过 20 MiB，请排除较早的图片消息');
+      throw const LlmException('本次上下文的图片总大小超过 20 MiB，请排除较早的图片消息');
     }
     if (request.messages.any(
       (m) => m.images.isNotEmpty && m.role != ChatMessageRole.user,
     )) {
-      throw const ChatGenerationException('图片只能用于用户消息');
+      throw const LlmException('图片只能用于用户消息');
     }
     final input = <LlmInputItem>[];
     if (protocol == LlmApiProtocol.anthropic) {
@@ -118,12 +117,7 @@ class ChatTextGenerationAdapter extends ChatGenerationClient {
     }
     if (control.isCancelled) return;
     final llmRequest = LlmRequest(
-      target: LlmRequestTarget(
-        protocol: protocol,
-        endpoint: request.target.endpoint,
-        apiKey: request.target.apiKey,
-        model: request.target.model,
-      ),
+      target: request.target,
       input: input,
       options: LlmGenerationOptions(
         reasoningEffort: request.reasoningEffort,
@@ -154,59 +148,46 @@ class ChatTextGenerationAdapter extends ChatGenerationClient {
     var hadContent = false;
     String? diagnosticBody;
     String? finishReason;
-    try {
-      await for (final event in client.streamCompletion(
-        llmRequest,
-        control: control,
-      )) {
-        if (event is LlmCompleted) {
-          diagnosticBody = event.result.diagnosticBody;
-          if (event.usage != null) {
-            yield ChatGenerationChunk(
-              finishReason: finishReason ?? event.finishReason,
-              usage: event.usage,
-            );
-          }
-          continue;
+    await for (final event in client.streamCompletion(
+      llmRequest,
+      control: control,
+    )) {
+      if (event is LlmCompleted) {
+        diagnosticBody = event.result.diagnosticBody;
+        if (event.result.usage != null) {
+          yield LlmTextDelta(
+            finishReason: finishReason ?? event.result.finishReason,
+            usage: event.result.usage,
+          );
         }
-        final split = splitInlineReasoning
-            ? splitter.splitContent(event.contentDelta)
-            : InlineReasoningSplitResult(content: event.contentDelta);
-        final chunk = ChatGenerationChunk(
-          contentDelta: split.content,
-          reasoningDelta: event.reasoningDelta + split.reasoning,
-          finishReason: event.finishReason,
-          usage: event.usage,
-        );
-        finishReason = event.finishReason ?? finishReason;
-        hadContent |= !chunk.isEmpty;
-        yield chunk;
+        continue;
       }
-      if (splitInlineReasoning) {
-        final trailing = splitter.flushRemainder();
-        if (trailing != null && !trailing.isEmpty) {
-          hadContent = true;
-          yield trailing;
-        }
+      if (event is! LlmTextDelta) continue;
+      final split = splitInlineReasoning
+          ? splitter.splitContent(event.contentDelta)
+          : InlineReasoningSplitResult(content: event.contentDelta);
+      final chunk = LlmTextDelta(
+        contentDelta: split.content,
+        reasoningDelta: event.reasoningDelta + split.reasoning,
+        finishReason: event.finishReason,
+        usage: event.usage,
+      );
+      finishReason = event.finishReason ?? finishReason;
+      hadContent |= !chunk.isEmpty;
+      yield chunk;
+    }
+    if (splitInlineReasoning) {
+      final trailing = splitter.flushRemainder();
+      if (trailing != null && !trailing.isEmpty) {
+        hadContent = true;
+        yield trailing;
       }
-      if (!hadContent) {
-        throw ChatGenerationException(
-          '请求未返回有效内容',
-          protocol: protocol,
-          responseBody: diagnosticBody,
-        );
-      }
-    } on LlmException catch (error) {
-      throw ChatGenerationException(
-        error.message,
-        protocol: error.protocol,
-        uri: error.uri,
-        statusCode: error.statusCode,
-        apiErrorCode: error.apiErrorCode,
-        responseBody: error.responseBody,
-        usage: error.usage,
-        cause: error.cause,
-        causeStackTrace: error.causeStackTrace,
+    }
+    if (!hadContent) {
+      throw LlmException(
+        '请求未返回有效内容',
+        protocol: protocol,
+        responseBody: diagnosticBody,
       );
     }
   }

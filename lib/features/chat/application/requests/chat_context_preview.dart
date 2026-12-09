@@ -47,7 +47,7 @@ ChatPreparedContext previewChatContext({
     conversationMessages: context.tailMessages,
     latestInputMessageId: input?.id,
     checkpointChain: context.checkpointChain,
-    filter: ExcludeByIdMessageFilter(conversation.excludedMessageIds.toSet()),
+    excludedMessageIds: conversation.excludedMessageIds.toSet(),
     trailingDirective: trailingDirective,
     trailingDirectiveEnabled: conversation.trailingDirectiveEnabled,
   );

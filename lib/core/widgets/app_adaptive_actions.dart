@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 /// 按宽度断点选择动作列表的响应式原语。
 ///

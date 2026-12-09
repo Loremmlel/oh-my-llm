@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
@@ -33,8 +33,8 @@ void registerChatSessionsControllerGenerationCases() {
   test('发送后保存用户模板元数据、助手正文、终止原因和用量', () async {
     const usage = LlmUsage(inputTokens: 100, cachedInputTokens: 25);
     fakeClient.enqueueDeltas(const [
-      ChatGenerationChunk(contentDelta: '回复', usage: usage),
-      ChatGenerationChunk(finishReason: 'stop'),
+      LlmTextDelta(contentDelta: '回复', usage: usage),
+      LlmTextDelta(finishReason: 'stop'),
     ]);
     await container
         .read(chatSessionsProvider.notifier)
@@ -133,7 +133,7 @@ void registerChatSessionsControllerGenerationCases() {
       cachedInputTokens: 40,
     );
     fakeClient.enqueueError(
-      const ChatGenerationException(
+      const LlmException(
         'API 请求失败',
         statusCode: 429,
         responseBody: '{"error":"rate limit exceeded"}',
@@ -177,13 +177,13 @@ void registerChatSessionsControllerGenerationCases() {
 
     final sendFuture = sendMsg('先思考再失败');
     await controlled.listened;
-    controlled.add(const ChatGenerationChunk(reasoningDelta: '思考中'));
+    controlled.add(const LlmTextDelta(reasoningDelta: '思考中'));
     // 等推理增量投影到状态再投递错误：错误与增量按序消费。
     await harness.waitForState(
       (s) => s.streamingReply?.reasoningContent == '思考中',
       description: '推理增量达到期望片段',
     );
-    controlled.addError(const ChatGenerationException('请求失败'));
+    controlled.addError(const LlmException('请求失败'));
     await sendFuture;
 
     final state = container.read(chatSessionsProvider);
@@ -201,7 +201,7 @@ void registerChatSessionsControllerGenerationCases() {
   });
 
   test('sendMessage 空回复时保留助手占位节点并设置内联错误', () async {
-    fakeClient.enqueueDeltas(const [ChatGenerationChunk(finishReason: 'stop')]);
+    fakeClient.enqueueDeltas(const [LlmTextDelta(finishReason: 'stop')]);
     await sendMsg('触发空回复');
 
     final state = container.read(chatSessionsProvider);
@@ -229,7 +229,7 @@ void registerChatSessionsControllerGenerationCases() {
 
   test('失败后连续空回复的两个错误标识始终指向最新占位', () async {
     // 先模拟错误 -> errorMessageAssistantId 设置，emptyReplyAssistantId 为空
-    fakeClient.enqueueError(ChatGenerationException('模拟错误'));
+    fakeClient.enqueueError(LlmException('模拟错误'));
     await sendMsg('触发错误');
 
     var state = container.read(chatSessionsProvider);

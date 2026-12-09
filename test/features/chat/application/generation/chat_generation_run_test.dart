@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_contract.dart';
@@ -54,7 +55,7 @@ void main() {
   ChatGenerationRun newRun({_FakeHost? host, ChatGenerationCommand? command}) {
     return ChatGenerationRun(
       generationId: 1,
-      client: fakeClient,
+      client: fakeClient.call,
       host: host ?? _FakeHost(),
       command: command ?? newCommand(),
     );
@@ -93,7 +94,7 @@ void main() {
       ('第二段', '第一段第二段'),
       ('第三段', '第一段第二段第三段'),
     ]) {
-      controlled.add(ChatGenerationChunk(contentDelta: delta));
+      controlled.add(LlmTextDelta(contentDelta: delta));
       await host.waitForProjection(
         (progress) => progress.streamingReply?.content == expected,
       );
@@ -151,16 +152,14 @@ void main() {
 
   test('重试后成功递增尝试编号，各次用量分别结算', () async {
     fakeClient.enqueueDeltas(const [
-      ChatGenerationChunk(
-        usage: LlmUsage(inputTokens: 10, cachedInputTokens: 5),
-      ),
+      LlmTextDelta(usage: LlmUsage(inputTokens: 10, cachedInputTokens: 5)),
     ]); // attempt 1 空 -> retry
     fakeClient.enqueueDeltas(const [
-      ChatGenerationChunk(
+      LlmTextDelta(
         contentDelta: 'ok',
         usage: LlmUsage(inputTokens: 7, cachedInputTokens: 0),
       ),
-      ChatGenerationChunk(usage: LlmUsage(outputTokens: 3)),
+      LlmTextDelta(usage: LlmUsage(outputTokens: 3)),
     ]); // attempt 2 成功
     final host = _FakeHost(
       attemptDecisionFor: (s) => s.attempt == 1
@@ -222,7 +221,7 @@ void main() {
     unawaited(run.start());
     await controlled.listened; // 等待 run 开始监听后再投递 chunk
     controlled.add(
-      const ChatGenerationChunk(
+      const LlmTextDelta(
         contentDelta: '部分',
         usage: LlmUsage(inputTokens: 8, cachedInputTokens: 2),
       ),
@@ -276,7 +275,7 @@ void main() {
 
     unawaited(run.start());
     await controlled.listened; // 等待 run 开始监听后再投递 chunk
-    controlled.add(const ChatGenerationChunk(contentDelta: 'x'));
+    controlled.add(const LlmTextDelta(contentDelta: 'x'));
     await host.waitForProjection(
       (p) => p.streamingReply?.content.contains('x') ?? false,
     );
@@ -316,7 +315,7 @@ void main() {
     await controlled.listened; // 确认已进入流式后再 dispose
     final progressCount = host.progress.length;
     run.dispose();
-    controlled.add(const ChatGenerationChunk(contentDelta: '迟到正文'));
+    controlled.add(const LlmTextDelta(contentDelta: '迟到正文'));
     controlled.addError(StateError('迟到错误'));
     await controlled.close();
     expect(await run.completion, isNull);
@@ -406,7 +405,7 @@ void main() {
 
     unawaited(run.start());
     await controlled.listened; // 等待 run 开始监听后再投递 chunk
-    controlled.add(const ChatGenerationChunk(contentDelta: 'x'));
+    controlled.add(const LlmTextDelta(contentDelta: 'x'));
     await host.waitForProjection(
       (p) => p.streamingReply?.content.contains('x') ?? false,
     );
@@ -426,7 +425,7 @@ void main() {
 
     unawaited(run.start());
     await controlled.listened; // 等待 run 开始监听后再投递 chunk
-    controlled.add(const ChatGenerationChunk(contentDelta: 'part'));
+    controlled.add(const LlmTextDelta(contentDelta: 'part'));
     await host.waitForProjection(
       (p) => p.streamingReply?.content.contains('part') ?? false,
     );
@@ -434,7 +433,7 @@ void main() {
     await run.completion;
 
     // 迟到回调：订阅已随 stop 取消，事件被丢弃；run 已 terminal，无任何处理路径。
-    controlled.add(const ChatGenerationChunk(contentDelta: 'late'));
+    controlled.add(const LlmTextDelta(contentDelta: 'late'));
     controlled.addError(StateError('late err'));
     await controlled.close();
 

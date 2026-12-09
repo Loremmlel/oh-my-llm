@@ -7,7 +7,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
-import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 import '../helpers/chat/fake_chat_generation_client.dart';
@@ -23,7 +23,7 @@ void main() {
     final containerA = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: fakeClient,
+      fakeClient: fakeClient.call,
     );
     addTearDown(database.close);
 
@@ -62,7 +62,7 @@ void main() {
     final containerB = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: FakeChatGenerationClient(),
+      fakeClient: FakeChatGenerationClient().call,
     );
     final restoredNewBranch = containerB
         .read(chatSessionsProvider)
@@ -89,7 +89,7 @@ void main() {
     final containerC = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: FakeChatGenerationClient(),
+      fakeClient: FakeChatGenerationClient().call,
     );
     addTearDown(containerC.dispose);
 

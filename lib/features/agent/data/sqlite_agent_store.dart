@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
-import 'package:oh_my_llm/core/utils/id_generator.dart';
-import 'package:oh_my_llm/core/utils/markdown_front_matter.dart';
+import 'package:oh_my_llm/features/agent/data/agent_document_dao.dart';
 import 'package:oh_my_llm/features/agent/data/agent_record_codec.dart';
+import 'package:oh_my_llm/features/agent/data/agent_story_dao.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_json_history.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
@@ -15,6 +15,13 @@ class SqliteAgentStore {
   SqliteAgentStore(this.database);
   final AppDatabase database;
   late final _histories = SqliteJsonHistory(database.connection);
+  late final _documents = AgentDocumentDao(database, loadRun);
+  late final _stories = AgentStoryDao(
+    database,
+    _histories,
+    _documents,
+    loadRun,
+  );
 
   Map<String, AgentRunUsage> readRunUsages(String workspaceId) {
     final usages = <String, AgentRunUsage>{};
@@ -39,19 +46,6 @@ class SqliteAgentStore {
     }
     return usages;
   }
-
-  Map<String, dynamic> _readRecord(
-    String workspaceId,
-    Object? json, {
-    bool includeHistory = true,
-  }) => _histories.expand(
-    workspaceId,
-    jsonDecode(json as String) as Map<String, dynamic>,
-    includeHistory: includeHistory,
-  );
-
-  String _writeRecord(String workspaceId, Map<String, dynamic> record) =>
-      jsonEncode(_histories.compact(workspaceId, record));
 
   AgentContextBatch? readContextBatch(String workspaceId) {
     final rows = database.connection.select(
@@ -108,217 +102,33 @@ class SqliteAgentStore {
     );
   }
 
-  AgentStoryState readStoryState(String workspaceId) {
-    final rows = database.connection.select(
-      'SELECT record_json FROM agent_story_states WHERE workspace_id = ?;',
-      [workspaceId],
-    );
-    return rows.isEmpty
-        ? AgentStoryState()
-        : AgentStoryState.fromJson(
-            jsonDecode(rows.single['record_json'] as String)
-                as Map<String, dynamic>,
-          );
-  }
-
-  AgentStoryRound? readStoryRound(String workspaceId, String roundId) {
-    final rows = database.connection.select(
-      'SELECT record_json FROM agent_story_rounds WHERE workspace_id = ? AND id = ?;',
-      [workspaceId, roundId],
-    );
-    return rows.isEmpty
-        ? null
-        : decodeAgentStoryRound(
-            _readRecord(workspaceId, rows.single['record_json']),
-          );
-  }
-
-  AgentStoryRound? latestStoryRound(String workspaceId) {
-    final rows = database.connection.select(
-      "SELECT record_json FROM agent_story_rounds WHERE workspace_id = ? AND status IN ('pending', 'committed') ORDER BY sequence DESC LIMIT 1;",
-      [workspaceId],
-    );
-    return rows.isEmpty
-        ? null
-        : decodeAgentStoryRound(
-            _readRecord(workspaceId, rows.single['record_json']),
-          );
-  }
-
+  AgentStoryState readStoryState(String workspaceId) =>
+      _stories.readStoryState(workspaceId);
+  AgentStoryRound? readStoryRound(String workspaceId, String roundId) =>
+      _stories.readStoryRound(workspaceId, roundId);
+  AgentStoryRound? latestStoryRound(String workspaceId) =>
+      _stories.latestStoryRound(workspaceId);
   List<AgentStoryRound> listStoryRounds(
     String workspaceId, {
     bool includeHistory = true,
-  }) => [
-    for (final row in database.connection.select(
-      'SELECT record_json FROM agent_story_rounds WHERE workspace_id = ? ORDER BY sequence DESC;',
-      [workspaceId],
-    ))
-      decodeAgentStoryRound(
-        _readRecord(
-          workspaceId,
-          row['record_json'],
-          includeHistory: includeHistory,
-        ),
-      ),
-  ];
-
-  AgentStoryRound prepareStoryRound(AgentStoryRound round) {
-    late AgentStoryRound result;
-    database.runInTransaction((_) {
-      final workspaceId = round.beforeWorkspace.id;
-      final owner = loadRun(workspaceId, round.id);
-      if (owner == null ||
-          owner.parentId != null ||
-          owner.role != AgentRole.coordinator ||
-          owner.status != AgentRunStatus.running) {
-        throw const AgentWorkspaceException('正文轮次不属于当前主任务。');
-      }
-      final current = readStoryRound(workspaceId, round.id);
-      if (round.writerRunId case final writerId?) {
-        final writer = loadRun(workspaceId, writerId);
-        if (writer == null ||
-            writer.role != AgentRole.writer ||
-            writer.parentId != round.id ||
-            writer.roundRunId != round.id ||
-            (current == null && writer.status != AgentRunStatus.running)) {
-          throw const AgentWorkspaceException('写作任务不属于当前正文轮次。');
-        }
-      }
-      if (current != null &&
-          (current.status != AgentStoryRoundStatus.pending ||
-              current.document != round.document ||
-              current.beforeState != round.beforeState)) {
-        throw const AgentWorkspaceException('本轮已保存或绑定了另一版正文，请先撤回或放弃本轮。');
-      }
-      final latest = latestStoryRound(workspaceId);
-      if (latest?.status == AgentStoryRoundStatus.pending &&
-          latest?.id != round.id) {
-        throw const AgentWorkspaceException('作品有未完成的状态更新，请先重试或放弃该轮。');
-      }
-      _checkStoryInputs(round);
-      result = current?.copyWith(stateAgentId: round.stateAgentId) ?? round;
-      _saveStoryRound(result);
-    });
-    return result;
-  }
-
+  }) => _stories.listStoryRounds(workspaceId, includeHistory: includeHistory);
+  AgentStoryRound prepareStoryRound(AgentStoryRound round) =>
+      _stories.prepareStoryRound(round);
   AgentStoryRound commitStoryRound(
     String workspaceId,
     String roundId,
     String stateAgentId,
     List<AgentStateOperation> operations,
-  ) {
-    late AgentStoryRound result;
-    database.runInTransaction((_) {
-      final round = readStoryRound(workspaceId, roundId);
-      if (round == null || round.stateAgentId != stateAgentId) {
-        throw const AgentWorkspaceException('状态更新任务不匹配。');
-      }
-      if (round.status == AgentStoryRoundStatus.committed) {
-        if (operations.length != round.operations.length ||
-            Iterable<int>.generate(operations.length)
-                .any((i) => operations[i] != round.operations[i])) {
-          throw const AgentWorkspaceException('本轮已经保存，不能提交另一批修改。');
-        }
-        result = round;
-        return;
-      }
-      if (round.status != AgentStoryRoundStatus.pending ||
-          latestStoryRound(workspaceId)?.id != roundId) {
-        throw const AgentWorkspaceException('本轮已撤回或不再是最新轮次。');
-      }
-      final child = loadRun(workspaceId, stateAgentId);
-      final root = loadRun(workspaceId, round.id);
-      if (root?.status != AgentRunStatus.running ||
-          child == null ||
-          child.parentId != (round.writerRunId ?? roundId) ||
-          child.roundRunId != roundId ||
-          child.status != AgentRunStatus.running ||
-          child.role != AgentRole.state) {
-        throw const AgentWorkspaceException('只有本轮绑定的状态 Agent 可以更新剧情。');
-      }
-      _checkStoryInputs(round);
-      final next = round.beforeState.apply(operations, generateEntityId);
-      result = round.copyWith(
-        status: AgentStoryRoundStatus.committed,
-        afterState: next,
-        operations: operations,
-      );
-      _saveStoryState(workspaceId, next);
-      _saveStoryRound(result);
-    });
-    return result;
-  }
-
-  void _checkStoryInputs(AgentStoryRound round) {
-    if (readStoryState(round.beforeWorkspace.id).revision !=
-            round.beforeState.revision ||
-        readDocument(round.beforeWorkspace.id, round.document.name) !=
-            round.document ||
-        round.document.kind != AgentDocumentKind.document) {
-      throw const AgentWorkspaceException('正文或状态已变化，拒绝保存过期结果。请放弃本轮后重新开始。');
-    }
-  }
-
-  void _saveStoryState(String workspaceId, AgentStoryState value) {
-    database.connection.execute(
-      'INSERT INTO agent_story_states (workspace_id, record_json) VALUES (?, ?) ON CONFLICT(workspace_id) DO UPDATE SET record_json = excluded.record_json;',
-      [workspaceId, jsonEncode(value.toJson())],
-    );
-  }
-
-  void _saveStoryRound(AgentStoryRound round) {
-    database.connection.execute(
-      'INSERT INTO agent_story_rounds (id, workspace_id, status, record_json) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status, record_json = excluded.record_json;',
-      [
-        round.id,
-        round.beforeWorkspace.id,
-        round.status.name,
-        _writeRecord(round.beforeWorkspace.id, encodeAgentStoryRound(round)),
-      ],
-    );
-  }
-
+  ) =>
+      _stories.commitStoryRound(workspaceId, roundId, stateAgentId, operations);
   void withdrawStoryRound(String workspaceId, String roundId) {
     database.runInTransaction((_) => _withdrawStoryRound(workspaceId, roundId));
   }
 
   void _withdrawStoryRound(String workspaceId, String roundId) {
-    final round = latestStoryRound(workspaceId);
-    if (round == null || round.id != roundId) {
-      throw const AgentWorkspaceException('只能撤回作品最新一轮。');
-    }
-    if (database.connection.select(
-      "SELECT 1 FROM agent_runs WHERE workspace_id = ? AND status = 'running' LIMIT 1;",
-      [workspaceId],
-    ).isNotEmpty) {
-      throw const AgentWorkspaceException('请先停止作品的运行，再撤回。');
-    }
-    final state = readStoryState(workspaceId);
-    if (state !=
-        AgentStoryState(
-          revision: state.revision,
-          rows: (round.afterState ?? round.beforeState).rows,
-        )) {
-      throw const AgentWorkspaceException('状态已经变化，不能覆盖后续剧情。');
-    }
-    // 版本继续递增，防止撤回后旧异步结果误中相同版本。
-    _saveStoryState(
-      workspaceId,
-      AgentStoryState(
-        revision: state.revision + 1,
-        rows: round.beforeState.rows,
-      ),
-    );
-    _saveStoryRound(
-      round.copyWith(
-        status: round.status == AgentStoryRoundStatus.pending
-            ? AgentStoryRoundStatus.discarded
-            : AgentStoryRoundStatus.withdrawn,
-      ),
-    );
+    final round = _stories.withdrawLatest(workspaceId, roundId);
     final current = loadWorkspace(workspaceId)!;
-    _restoreRunDocuments(workspaceId, roundId);
+    _documents.restoreRunDocuments(workspaceId, roundId);
     _saveWorkspace(
       current.copyWith(
         history: round.beforeWorkspace.history,
@@ -333,34 +143,6 @@ class SqliteAgentStore {
         workspaceId,
         batch.copyWith(status: AgentContextBatchStatus.invalidated),
       );
-    }
-  }
-
-  void _restoreRunDocuments(String workspaceId, String roundId) {
-    // 只恢复本轮仍拥有的写入；用户后来手动修改的文档不被撤回覆盖。
-    for (final entry in database.connection.select(
-      'SELECT * FROM agent_document_undo WHERE workspace_id = ? AND run_id = ?;',
-      [workspaceId, roundId],
-    )) {
-      final owned = database.connection.select(
-        'SELECT 1 FROM agent_documents WHERE workspace_id = ? AND name = ? AND source_run_id = ?;',
-        [workspaceId, entry['name'], roundId],
-      );
-      if (owned.isEmpty) continue;
-      database.connection.execute(
-        'DELETE FROM agent_documents WHERE workspace_id = ? AND name = ?;',
-        [workspaceId, entry['name']],
-      );
-      if (entry['before_json'] != null) {
-        final previous = decodeAgentDocument(
-          jsonDecode(entry['before_json'] as String) as Map<String, dynamic>,
-        );
-        _saveDocument(
-          workspaceId,
-          previous,
-          entry['before_source_run_id'] as String?,
-        );
-      }
     }
   }
 
@@ -399,7 +181,7 @@ class SqliteAgentStore {
       if (round != null) {
         _withdrawStoryRound(workspaceId, runId);
       } else {
-        _restoreRunDocuments(workspaceId, runId);
+        _documents.restoreRunDocuments(workspaceId, runId);
       }
       // 原任务身份保持不变，旧子任务与轮次不能成为可切换的回复版本。
       database.connection.execute(
@@ -458,7 +240,7 @@ class SqliteAgentStore {
     return rows.isEmpty
         ? null
         : decodeAgentWorkspace({
-            ..._readRecord(id, rows.single['record_json']),
+            ..._histories.readRecord(id, rows.single['record_json']),
             'draft': rows.single['draft'],
           });
   }
@@ -487,7 +269,7 @@ class SqliteAgentStore {
       [
         workspace.id,
         DateTime.now().toIso8601String(),
-        _writeRecord(
+        _histories.writeRecord(
           workspace.id,
           encodeAgentWorkspace(workspace)..remove('draft'),
         ),
@@ -548,7 +330,7 @@ class SqliteAgentStore {
       )
       .map(
         (row) => decodeAgentRun(
-          _readRecord(
+          _histories.readRecord(
             workspaceId,
             row['record_json'],
             includeHistory: includeHistory,
@@ -563,7 +345,9 @@ class SqliteAgentStore {
     );
     return rows.isEmpty
         ? null
-        : decodeAgentRun(_readRecord(workspaceId, rows.single['record_json']));
+        : decodeAgentRun(
+            _histories.readRecord(workspaceId, rows.single['record_json']),
+          );
   }
 
   List<AgentRunRecord> listChildRuns(String workspaceId, String parentId) => [
@@ -572,7 +356,11 @@ class SqliteAgentStore {
       [workspaceId, parentId],
     ))
       decodeAgentRun(
-        _readRecord(workspaceId, row['record_json'], includeHistory: false),
+        _histories.readRecord(
+          workspaceId,
+          row['record_json'],
+          includeHistory: false,
+        ),
       ),
   ];
 
@@ -591,7 +379,7 @@ class SqliteAgentStore {
         run.workspaceId,
         run.startedAt.toIso8601String(),
         run.status.name,
-        _writeRecord(run.workspaceId, encodeAgentRun(run)),
+        _histories.writeRecord(run.workspaceId, encodeAgentRun(run)),
       ],
     );
     if (workspace != null) _saveWorkspace(workspace);
@@ -604,7 +392,10 @@ class SqliteAgentStore {
         )
         .map(
           (row) => decodeAgentRun(
-            _readRecord(row['workspace_id'] as String, row['record_json']),
+            _histories.readRecord(
+              row['workspace_id'] as String,
+              row['record_json'],
+            ),
           ),
         )
         .toList();
@@ -636,23 +427,10 @@ class SqliteAgentStore {
     }
   }
 
-  List<AgentDocument> listDocuments(String workspaceId) => database.connection
-      .select(
-        "SELECT *, hex(substr(CAST(content AS BLOB), 1, 3)) = 'EFBBBF' AS has_bom FROM agent_documents WHERE workspace_id = ? ORDER BY name;",
-        [workspaceId],
-      )
-      .map(_document)
-      .toList();
-
-  AgentDocument? readDocument(String workspaceId, String name) {
-    _validateName(name);
-    final rows = database.connection.select(
-      "SELECT *, hex(substr(CAST(content AS BLOB), 1, 3)) = 'EFBBBF' AS has_bom FROM agent_documents WHERE workspace_id = ? AND name = ?;",
-      [workspaceId, name],
-    );
-    return rows.isEmpty ? null : _document(rows.single);
-  }
-
+  List<AgentDocument> listDocuments(String workspaceId) =>
+      _documents.listDocuments(workspaceId);
+  AgentDocument? readDocument(String workspaceId, String name) =>
+      _documents.readDocument(workspaceId, name);
   AgentDocument writeDocument(
     String workspaceId,
     String name,
@@ -660,140 +438,12 @@ class SqliteAgentStore {
     AgentDocumentKind? kind,
     String? sourceRunId,
     String? documentId,
-  }) {
-    if (utf8.encode(content).length > 256 * 1024) {
-      throw const AgentWorkspaceException('文档不能超过 256 KiB。');
-    }
-    final original = documentId == null
-        ? null
-        : listDocuments(workspaceId)
-              .where((d) => d.id == documentId)
-              .firstOrNull;
-    if (documentId != null && original == null) {
-      throw const AgentWorkspaceException('要编辑的资料不存在，请重新打开。');
-    }
-    final effectiveKind =
-        kind ??
-        original?.kind ??
-        (name.trim().isEmpty ? null : readDocument(workspaceId, name)?.kind) ??
-        AgentDocumentKind.document;
-    var description = '';
-    if (effectiveKind == AgentDocumentKind.script) {
-      try {
-        final metadata = parseMarkdownFrontMatter(content);
-        name = metadata.name;
-        description = metadata.description;
-      } on FormatException catch (error) {
-        throw AgentWorkspaceException(error.message);
-      }
-    }
-    _validateName(name);
-    late AgentDocument document;
-    database.runInTransaction((_) {
-      final named = readDocument(workspaceId, name);
-      if (original != null && named != null && original.id != named.id) {
-        throw const AgentWorkspaceException('该名称已被其它资料使用，请修改 name。');
-      }
-      final current = original ?? named;
-      if (current == null && listDocuments(workspaceId).length >= 100) {
-        throw const AgentWorkspaceException('每个工作区最多保存 100 份文档。');
-      }
-      if (sourceRunId != null) {
-        if (documentId != null ||
-            effectiveKind != AgentDocumentKind.document ||
-            (current != null && current.kind != AgentDocumentKind.document)) {
-          throw const AgentWorkspaceException('模型只能保存普通文档，不能修改设定或剧本。');
-        }
-        final owner = loadRun(workspaceId, sourceRunId!);
-        if (owner == null ||
-            (owner.role != AgentRole.coordinator &&
-                owner.role != AgentRole.writer) ||
-            owner.status != AgentRunStatus.running) {
-          throw const AgentWorkspaceException('文档写入不属于当前主任务。');
-        }
-        if (owner.parentId != null) {
-          final root = loadRun(workspaceId, owner.roundRunId);
-          if (root == null ||
-              root.parentId != null ||
-              root.role != AgentRole.coordinator ||
-              root.status != AgentRunStatus.running ||
-              owner.parentId != root.id) {
-            throw const AgentWorkspaceException('写作任务不属于当前主任务。');
-          }
-        }
-        sourceRunId = owner.roundRunId;
-        final rows = database.connection.select(
-          'SELECT source_run_id FROM agent_documents WHERE workspace_id = ? AND name = ?;',
-          [workspaceId, name],
-        );
-        // 同一轮无论改稿多少次，只留写入前的一份撤回快照。
-        database.connection.execute(
-          'INSERT OR IGNORE INTO agent_document_undo (workspace_id, run_id, name, before_json, before_source_run_id) VALUES (?, ?, ?, ?, ?);',
-          [
-            workspaceId,
-            sourceRunId,
-            name,
-            current == null ? null : jsonEncode(encodeAgentDocument(current)),
-            rows.firstOrNull?['source_run_id'],
-          ],
-        );
-      }
-      document = AgentDocument(
-        id: current?.id ?? generateEntityId(),
-        kind: effectiveKind,
-        name: name,
-        content: content,
-        description: description,
-      );
-      if (original != null && original.name != name) {
-        database.connection.execute(
-          'DELETE FROM agent_documents WHERE workspace_id = ? AND document_id = ?;',
-          [workspaceId, original.id],
-        );
-      }
-      _saveDocument(workspaceId, document, sourceRunId);
-    });
-    return document;
-  }
-
-  void _saveDocument(
-    String workspaceId,
-    AgentDocument document,
-    String? sourceRunId,
-  ) {
-    database.connection.execute(
-      'INSERT INTO agent_documents (workspace_id, name, content, document_id, kind, source_run_id) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(workspace_id, name) DO UPDATE SET content = excluded.content, kind = excluded.kind, source_run_id = excluded.source_run_id;',
-      [
-        workspaceId,
-        document.name,
-        document.content,
-        document.id,
-        document.kind.name,
-        sourceRunId,
-      ],
-    );
-  }
-
-  void _validateName(String name) {
-    if (name.trim().isEmpty ||
-        name != name.trim() ||
-        name.length > 120 ||
-        RegExp(r'[\x00-\x1f/\\]').hasMatch(name) ||
-        name == '.' ||
-        name == '..') {
-      throw const AgentWorkspaceException('文档名需为 1–120 个字符，不能包含路径分隔符或控制字符。');
-    }
-  }
-
-  AgentDocument _document(Map<String, Object?> row) => AgentDocument(
-    id: row['document_id'] as String,
-    kind: AgentDocumentKind.values.byName(row['kind'] as String),
-    name: row['name'] as String,
-    // sqlite3 的 UTF-8 解码会吞掉开头 BOM；全文往返需要显式保留它。
-    content:
-        '${row['has_bom'] == 1 ? '\uFEFF' : ''}${row['content'] as String}',
-    description: row['kind'] == AgentDocumentKind.script.name
-        ? parseMarkdownFrontMatter(row['content'] as String).description
-        : '',
+  }) => _documents.writeDocument(
+    workspaceId,
+    name,
+    content,
+    kind: kind,
+    sourceRunId: sourceRunId,
+    documentId: documentId,
   );
 }

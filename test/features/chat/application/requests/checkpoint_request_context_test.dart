@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oh_my_llm/features/chat/application/requests/chat_request_message_builder.dart';
 import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
-import 'package:oh_my_llm/features/chat/application/requests/request_message_filter.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
@@ -317,7 +315,7 @@ void main() {
         memoryPrompt: memoryPrompt,
         conversationMessages: conversationMessages,
         checkpointChain: const [],
-        filter: const ExcludeByIdMessageFilter({'m-exclude'}),
+        excludedMessageIds: const {'m-exclude'},
       );
 
       // 在 system prompt + 对话消息 + 末尾指令中查找

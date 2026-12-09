@@ -61,8 +61,12 @@ class LlmException implements Exception {
 }
 
 /// 单次模型调用的增量；只有完整终态可以用于续接。
-class LlmEvent extends Equatable {
-  const LlmEvent({
+sealed class LlmEvent extends Equatable {
+  const LlmEvent();
+}
+
+final class LlmTextDelta extends LlmEvent {
+  const LlmTextDelta({
     this.contentDelta = '',
     this.reasoningDelta = '',
     this.finishReason,
@@ -129,18 +133,11 @@ final class LlmToolArgumentsDelta extends LlmEvent {
   final String? callId;
   final String? name;
   @override
-  List<Object?> get props => [
-    ...super.props,
-    index,
-    argumentsDelta,
-    callId,
-    name,
-  ];
+  List<Object?> get props => [index, argumentsDelta, callId, name];
 }
 
 final class LlmCompleted extends LlmEvent {
-  LlmCompleted(this.result)
-    : super(finishReason: result.finishReason, usage: result.usage);
+  const LlmCompleted(this.result);
   final LlmResult result;
   @override
   List<Object?> get props => [result];
