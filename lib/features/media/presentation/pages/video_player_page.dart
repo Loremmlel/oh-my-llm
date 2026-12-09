@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/desktop_video_interaction_controller.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/media_video_controller_factory.dart';
@@ -45,6 +46,8 @@ class VideoPlayerPage extends StatefulWidget {
 
 class _VideoPlayerPageState extends State<VideoPlayerPage>
     with WidgetsBindingObserver {
+  final _controls = ValueNotifier(const VideoPlaybackState());
+  Record? _surface;
   late final VideoPlaybackController _playback;
   late final VideoPlayerPlatformBindings _bindings;
   MobileVideoInteractionController? _mobile;
@@ -132,6 +135,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     _desktop?.dispose();
     _mobile?.dispose();
     _playback.dispose();
+    _controls.dispose();
     // 外部移除路由与系统返回共用恢复任务，避免重复恢复系统 UI。
     unawaited(_restorePlatformSession());
     super.dispose();
@@ -206,7 +210,19 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
         if (mounted) _playerFocusNode.requestFocus();
       });
     }
-    setState(() {});
+    _controls.value = s;
+    final surface = (
+      s.controller,
+      s.controller?.value.aspectRatio,
+      s.isInitialized,
+      s.hasError,
+      s.errorMessage,
+      s.controlsVisible,
+      s.hasEnded,
+      s.isPlaying,
+      desktop?.isCursorVisible,
+    );
+    if (_surface != surface) setState(() => _surface = surface);
   }
 
   /// 播放表面焦点变化：边框随焦点重建；失焦时通知 Desktop 取消在途方向键。
@@ -304,9 +320,14 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _mobile?.updateScreenWidth(MediaQuery.sizeOf(context).width);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = _playback.state;
-    _mobile?.updateScreenWidth(MediaQuery.sizeOf(context).width);
 
     return PopScope(
       // 手机端允许系统预览返回；只有提交手势才恢复系统 UI，取消不打断播放。
@@ -327,24 +348,33 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                 Positioned.fill(child: _buildInteractionLayer(s)),
                 IgnorePointer(
                   child: Center(
-                    child: VideoCenterHint(
-                      visible:
-                          s.isInitialized &&
-                          !s.hasError &&
-                          (!s.isPlaying || s.centerFeedback != null),
-                      feedback: s.centerFeedback,
-                      showPauseIcon:
-                          s.isInitialized && !s.hasError && !s.isPlaying,
+                    child: ValueListenableBuilder(
+                      valueListenable: _controls,
+                      builder: (context, s, _) => VideoCenterHint(
+                        visible:
+                            s.isInitialized &&
+                            !s.hasError &&
+                            (!s.isPlaying || s.centerFeedback != null),
+                        feedback: s.centerFeedback,
+                        showPauseIcon:
+                            s.isInitialized && !s.hasError && !s.isPlaying,
+                      ),
                     ),
                   ),
                 ),
                 FocusTraversalOrder(
                   order: const NumericFocusOrder(2),
-                  child: _buildTopControls(s),
+                  child: ValueListenableBuilder(
+                    valueListenable: _controls,
+                    builder: (context, s, _) => _buildControls(s, top: true),
+                  ),
                 ),
                 FocusTraversalOrder(
                   order: const NumericFocusOrder(3),
-                  child: _buildBottomControls(s),
+                  child: ValueListenableBuilder(
+                    valueListenable: _controls,
+                    builder: (context, s, _) => _buildControls(s, top: false),
+                  ),
                 ),
               ],
             ),
@@ -509,7 +539,9 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     if (!s.isInitialized) {
       return Semantics(
         label: '正在加载视频',
-        child: Center(child: CircularProgressIndicator(color: Colors.white54)),
+        child: const Center(
+          child: CircularProgressIndicator(color: Colors.white54),
+        ),
       );
     }
 
@@ -577,7 +609,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   }
 
   /// 错误状态：单一 live status 节点；可见 icon/text 排除重复语义，
-  /// 「重试」保留 ElevatedButton 自动语义。
+  /// 「重试」保留 FilledButton 自动语义。
   Widget _buildErrorState(VideoPlaybackState s) {
     return Semantics(
       container: true,
@@ -587,7 +619,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ExcludeSemantics(
+          const ExcludeSemantics(
             child: Icon(Icons.error_outline, color: Colors.white54, size: 64),
           ),
           const SizedBox(height: 12),
@@ -599,7 +631,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
             ),
           ),
           const SizedBox(height: 16),
-          ElevatedButton(onPressed: _initPlayer, child: const Text('重试')),
+          FilledButton(onPressed: _initPlayer, child: const Text('重试')),
         ],
       ),
     );
@@ -607,72 +639,16 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
 
   /// 顶部控制栏：隐藏时同时退出 pointer/focus/semantics，
   /// 但祖先 FocusNode 始终存在以观察 descendant focus。
-  Widget _buildTopControls(VideoPlaybackState s) {
-    final desktop = _desktop;
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      child: Focus(
-        focusNode: _topControlsFocusNode,
-        child: ExcludeFocus(
-          excluding: !s.controlsVisible,
-          child: ExcludeSemantics(
-            excluding: !s.controlsVisible,
-            child: IgnorePointer(
-              ignoring: !s.controlsVisible,
-              child: AnimatedOpacity(
-                opacity: s.controlsVisible ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 300),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.black54, Colors.transparent],
-                    ),
-                  ),
-                  child: SafeArea(
-                    bottom: false,
-                    child: VideoTopBar(
-                      fileName: widget.fileName,
-                      playbackSpeed: s.persistentSpeed,
-                      volume: s.volume,
-                      onBack: () => unawaited(_requestClose()),
-                      onSpeedChanged: _playback.setPersistentSpeed,
-                      onVolumeChanged: _playback.setVolume,
-                      onPointerEnter: desktop?.onControlsPointerEnter,
-                      onPointerExit: desktop?.onControlsPointerExit,
-                      onFocusChanged: desktop == null
-                          ? null
-                          : _handleDesktopControlsFocusChanged,
-                      onInteractionStarted: _handleControlsInteractionStarted,
-                      onInteractionEnded: _handleControlsInteractionEnded,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 底部控制栏：同 [_buildTopControls] 的退出策略。
-  ///
-  /// Slider 是长按拖动目标，与系统手势（返回/边缘滑动）竞争触摸；
-  /// 左右按 systemGestureInsets 收缩命中区域让位给系统手势，
-  /// 渐变背景仍保持 edge-to-edge。
-  Widget _buildBottomControls(VideoPlaybackState s) {
+  Widget _buildControls(VideoPlaybackState s, {required bool top}) {
     final gestureInsets = MediaQuery.systemGestureInsetsOf(context);
     final desktop = _desktop;
     return Positioned(
-      bottom: 0,
+      top: top ? 0 : null,
+      bottom: top ? null : 0,
       left: 0,
       right: 0,
       child: Focus(
-        focusNode: _bottomControlsFocusNode,
+        focusNode: top ? _topControlsFocusNode : _bottomControlsFocusNode,
         child: ExcludeFocus(
           excluding: !s.controlsVisible,
           child: ExcludeSemantics(
@@ -681,43 +657,61 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
               ignoring: !s.controlsVisible,
               child: AnimatedOpacity(
                 opacity: s.controlsVisible ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 300),
+                duration: AppAnimations.fadeTransition,
                 child: Container(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [Colors.black54, Colors.transparent],
+                      begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+                      end: top ? Alignment.bottomCenter : Alignment.topCenter,
+                      colors: const [Colors.black54, Colors.transparent],
                     ),
                   ),
                   child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        left: gestureInsets.left,
-                        right: gestureInsets.right,
-                      ),
-                      child: VideoBottomBar(
-                        isPlaying: s.isPlaying,
-                        hasEnded: s.hasEnded,
-                        currentPosition: s.currentPosition,
-                        totalDuration: s.totalDuration,
-                        bufferedPercent: s.bufferedPercent,
-                        isDragging: s.isDragging,
-                        dragPosition: Duration(
-                          milliseconds: s.dragPositionMs.round(),
-                        ),
-                        onPlayPause: _playback.togglePlayPause,
-                        onSeekStart: _playback.onSeekStart,
-                        onSeekUpdate: _playback.onSeekUpdate,
-                        onSeekEnd: _playback.onSeekEnd,
-                        onPointerEnter: desktop?.onControlsPointerEnter,
-                        onPointerExit: desktop?.onControlsPointerExit,
-                        onFocusChanged: desktop == null
-                            ? null
-                            : _handleDesktopControlsFocusChanged,
-                      ),
-                    ),
+                    top: top,
+                    bottom: !top,
+                    child: top
+                        ? VideoTopBar(
+                            fileName: widget.fileName,
+                            playbackSpeed: s.persistentSpeed,
+                            volume: s.volume,
+                            onBack: () => unawaited(_requestClose()),
+                            onSpeedChanged: _playback.setPersistentSpeed,
+                            onVolumeChanged: _playback.setVolume,
+                            onPointerEnter: desktop?.onControlsPointerEnter,
+                            onPointerExit: desktop?.onControlsPointerExit,
+                            onFocusChanged: desktop == null
+                                ? null
+                                : _handleDesktopControlsFocusChanged,
+                            onInteractionStarted:
+                                _handleControlsInteractionStarted,
+                            onInteractionEnded: _handleControlsInteractionEnded,
+                          )
+                        : Padding(
+                            padding: EdgeInsets.only(
+                              left: gestureInsets.left,
+                              right: gestureInsets.right,
+                            ),
+                            child: VideoBottomBar(
+                              isPlaying: s.isPlaying,
+                              hasEnded: s.hasEnded,
+                              currentPosition: s.currentPosition,
+                              totalDuration: s.totalDuration,
+                              bufferedPercent: s.bufferedPercent,
+                              isDragging: s.isDragging,
+                              dragPosition: Duration(
+                                milliseconds: s.dragPositionMs.round(),
+                              ),
+                              onPlayPause: _playback.togglePlayPause,
+                              onSeekStart: _playback.onSeekStart,
+                              onSeekUpdate: _playback.onSeekUpdate,
+                              onSeekEnd: _playback.onSeekEnd,
+                              onPointerEnter: desktop?.onControlsPointerEnter,
+                              onPointerExit: desktop?.onControlsPointerExit,
+                              onFocusChanged: desktop == null
+                                  ? null
+                                  : _handleDesktopControlsFocusChanged,
+                            ),
+                          ),
                   ),
                 ),
               ),

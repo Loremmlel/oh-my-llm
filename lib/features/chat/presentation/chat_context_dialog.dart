@@ -2,29 +2,14 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
+import 'package:oh_my_llm/features/chat/application/composer/chat_composer_command.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
-import 'package:oh_my_llm/features/settings/domain/preset_macros/preset_macro_renderer.dart';
 
 /// 只接收打开时的不可变结果，不监听正在流入的回复。
 class ChatContextDialog extends StatefulWidget {
-  const ChatContextDialog({
-    required this.conversationTitle,
-    required this.presetName,
-    required this.status,
-    this.messages = const [],
-    this.diagnostics = const [],
-    this.error,
-    this.note,
-    super.key,
-  });
-  final String conversationTitle;
-  final String presetName;
-  final String status;
-  final List<ChatRequestMessage> messages;
-  final List<PresetMacroDiagnostic> diagnostics;
-  final String? error;
-  final String? note;
-
+  const ChatContextDialog({required this.preview, super.key});
+  final ChatContextPreview preview;
   @override
   State<ChatContextDialog> createState() => _ChatContextDialogState();
 }
@@ -81,34 +66,33 @@ class _ChatContextDialogState extends State<ChatContextDialog> {
                   padding: const EdgeInsets.all(AppSpacing.md),
                   children: [
                     Text(
-                      widget.status,
+                      widget.preview.status,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      '${widget.conversationTitle}\n预设：${widget.presetName.isEmpty ? '无' : widget.presetName}',
+                      '${widget.preview.conversationTitle}\n预设：${widget.preview.presetName.isEmpty ? '无' : widget.preview.presetName}',
                     ),
                     Text(
-                      '${widget.messages.length} 条消息 · ${widget.messages.fold<int>(0, (sum, m) => sum + m.content.characters.length)} 个文本字符（非 Token）',
+                      '${widget.preview.messages.length} 条消息 · ${widget.preview.messages.fold<int>(0, (sum, m) => sum + m.content.characters.length)} 个文本字符（非 Token）',
                     ),
-                    if (widget.note != null) Text(widget.note!),
-                    if (widget.error != null)
+                    if (widget.preview.note != null) Text(widget.preview.note!),
+                    if (widget.preview.error != null)
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           vertical: AppSpacing.md,
                         ),
-                        child: Text(
-                          widget.error!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
+                        child: AppInlineNotice.error(
+                          message: widget.preview.error!,
                         ),
                       ),
-                    if (widget.diagnostics.isNotEmpty)
+                    if (widget.preview.diagnostics.isNotEmpty)
                       ExpansionTile(
-                        title: Text('预设诊断（${widget.diagnostics.length}）'),
+                        title: Text(
+                          '预设诊断（${widget.preview.diagnostics.length}）',
+                        ),
                         children: [
-                          for (final diagnostic in widget.diagnostics)
+                          for (final diagnostic in widget.preview.diagnostics)
                             ListTile(
                               title: Text(
                                 diagnostic.title.isEmpty
@@ -121,9 +105,13 @@ class _ChatContextDialogState extends State<ChatContextDialog> {
                             ),
                         ],
                       ),
-                    if (widget.messages.isNotEmpty)
+                    if (widget.preview.messages.isNotEmpty)
                       const SizedBox(height: AppSpacing.sm),
-                    for (var i = 0; i < widget.messages.length; i++) ...[
+                    for (
+                      var i = 0;
+                      i < widget.preview.messages.length;
+                      i++
+                    ) ...[
                       const Divider(height: 1),
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
@@ -135,26 +123,26 @@ class _ChatContextDialogState extends State<ChatContextDialog> {
                           children: [
                             Expanded(
                               child: Text(
-                                '${i + 1}. ${widget.messages[i].role.apiValue} · ${widget.messages[i].sourceLabel}',
+                                '${i + 1}. ${widget.preview.messages[i].role.apiValue} · ${widget.preview.messages[i].sourceLabel}',
                                 style: Theme.of(context).textTheme.titleSmall,
                               ),
                             ),
                             Text(
-                              '${widget.messages[i].content.characters.length} 字符'
-                              '${widget.messages[i].images.isEmpty ? '' : ' · ${widget.messages[i].images.length} 图'}',
+                              '${widget.preview.messages[i].content.characters.length} 字符'
+                              '${widget.preview.messages[i].images.isEmpty ? '' : ' · ${widget.preview.messages[i].images.length} 图'}',
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                             IconButton(
                               tooltip: '复制第 ${i + 1} 条',
                               onPressed: () =>
-                                  _copy(_text(widget.messages[i], i)),
+                                  _copy(_text(widget.preview.messages[i], i)),
                               icon: const Icon(Icons.copy_outlined),
                             ),
                           ],
                         ),
                         children: [
-                          Text(widget.messages[i].content),
-                          for (final image in widget.messages[i].images)
+                          Text(widget.preview.messages[i].content),
+                          for (final image in widget.preview.messages[i].images)
                             Text('[图片：${image.name} · ${image.mimeType}]'),
                         ],
                       ),
@@ -171,12 +159,16 @@ class _ChatContextDialogState extends State<ChatContextDialog> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: widget.messages.isEmpty
+                    onPressed: widget.preview.messages.isEmpty
                         ? null
                         : () => _copy(
                             [
-                              for (var i = 0; i < widget.messages.length; i++)
-                                _text(widget.messages[i], i),
+                              for (
+                                var i = 0;
+                                i < widget.preview.messages.length;
+                                i++
+                              )
+                                _text(widget.preview.messages[i], i),
                             ].join('\n\n'),
                           ),
                     icon: const Icon(Icons.copy_all_outlined),

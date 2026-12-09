@@ -1,17 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
-import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/features/chat/application/composer/template_prompt_compilation_provider.dart';
 import 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_composer_state.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/composer/composer_helpers.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/auto_retry_toggle.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/composer_settings_sheet.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/composer_send_button.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/composer_settings_button.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/thinking_toggle.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/trailing_directive_toggle.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/composer/fields/composer_message_field.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/composer/fields/composer_template_variable_fields.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/composer/layout/composer_desktop_settings_row.dart';
@@ -59,23 +55,17 @@ class ChatComposerCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final selectedTemplate = state.selectedTemplatePrompt;
     // 选中的模板经唯一编译缓存边界编译一次，值变化只重新求值。
-    final compilation = selectedTemplate == null
+    final compilation =
+        selectedTemplate == null || state.readModel.isComposerCollapsed
         ? null
         : ref.watch(templatePromptCompilationProvider(selectedTemplate));
-    // 用 AnimatedCrossFade 同步驱动高度过渡与内容淡入淡出，避免
-    // AnimatedSize+AnimatedSwitcher 组合时 fade 期间旧 child 仍占满高度、
-    // 高度动画延迟到 fade 结束才触发的「dead zone」中间态。
-    return AnimatedCrossFade(
+    return AnimatedSize(
       duration: AppAnimations.panelTransition,
-      firstChild: _buildCollapsed(context, theme),
-      secondChild: _buildExpanded(context, theme, compilation),
-      crossFadeState: state.readModel.isComposerCollapsed
-          ? CrossFadeState.showFirst
-          : CrossFadeState.showSecond,
-      firstCurve: Curves.easeOut,
-      secondCurve: Curves.easeIn,
-      sizeCurve: AppAnimations.emphasizedCurve,
+      curve: AppAnimations.emphasizedCurve,
       alignment: Alignment.topCenter,
+      child: state.readModel.isComposerCollapsed
+          ? _buildCollapsed(context, theme)
+          : _ExpandedComposer(state, bindings, compilation),
     );
   }
 
@@ -108,13 +98,62 @@ class ChatComposerCard extends ConsumerWidget {
       ),
     );
   }
+}
 
-  /// 展开态：完整的模板/输入框/操作行。
-  Widget _buildExpanded(
-    BuildContext context,
-    ThemeData theme,
-    TemplatePromptCompilation? compilation,
-  ) {
+class _ExpandedComposer extends StatefulWidget {
+  const _ExpandedComposer(this.state, this.bindings, this.compilation);
+  final ChatWorkspaceComposerState state;
+  final ChatWorkspaceComposerBindings bindings;
+  final TemplatePromptCompilation? compilation;
+  @override
+  State<_ExpandedComposer> createState() => _ExpandedComposerState();
+}
+
+class _ExpandedComposerState extends State<_ExpandedComposer> {
+  late final ValueNotifier<_ComposerTemplateValidation> _validation;
+  Listenable? _inputs;
+  ChatWorkspaceComposerState get state => widget.state;
+  ChatWorkspaceComposerBindings get bindings => widget.bindings;
+  @override
+  void initState() {
+    super.initState();
+    _validation = ValueNotifier(_resolveTemplateValidation(widget.compilation));
+    _listenToTemplate();
+  }
+
+  void _listenToTemplate() {
+    if (widget.compilation == null) {
+      _inputs = null;
+      return;
+    }
+    _inputs = Listenable.merge([
+      bindings.messageController,
+      ...bindings.templateVariableControllers.values,
+    ])..addListener(_validate);
+  }
+
+  void _validate() {
+    _validation.value = _resolveTemplateValidation(widget.compilation);
+  }
+
+  @override
+  void didUpdateWidget(_ExpandedComposer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _inputs?.removeListener(_validate);
+    _listenToTemplate();
+    _validate();
+  }
+
+  @override
+  void dispose() {
+    _inputs?.removeListener(_validate);
+    _validation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     // 是否有可用模型决定「去设置新增」还是「请先选择服务商」的提示。
     // 可选模型列表非空即等价于已配置任何模型（模型总被归入某服务商）。
     final selectedTemplate = state.selectedTemplatePrompt;
@@ -142,258 +181,222 @@ class ChatComposerCard extends ConsumerWidget {
                   AppSpacing.xs,
                   AppSpacing.xs,
                 ),
-                // 变量/正文控制器变化不经过 Riverpod，用 ListenableBuilder 合并监听：
-                // 任一变化都重新求值可见分支与值错误，并联动发送可用性。
-                child: ListenableBuilder(
-                  listenable: Listenable.merge([
-                    bindings.messageController,
-                    ...bindings.templateVariableControllers.values,
-                  ]),
-                  builder: (context, _) {
-                    final validation = _resolveTemplateValidation(compilation);
-                    final effectiveOnSend =
-                        validation.sendAllowed &&
-                            !state.isImportingImages &&
-                            !state.imageInputBlocked
-                        ? bindings.onSendPressed
-                        : null;
-
-                    return Column(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: IconButton(
+                        tooltip: '收起输入区',
+                        style: IconButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(
+                            AppInteractionSizes.minimumHitTarget,
+                            AppInteractionSizes.compactVisualControl,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: bindings.onToggleComposerCollapsed,
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: IconButton(
-                            tooltip: '收起输入区',
-                            style: IconButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: const Size(
-                                AppInteractionSizes.minimumHitTarget,
-                                AppInteractionSizes.compactVisualControl,
-                              ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: bindings.onToggleComposerCollapsed,
-                            icon: const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (state.isEditingMessage)
-                                    AppEntranceTransition(
-                                      offset: const Offset(0, 4),
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 8,
-                                        ),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            border: Border(
-                                              left: BorderSide(
-                                                color:
-                                                    theme.colorScheme.primary,
-                                                width: 2,
-                                              ),
-                                            ),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Icon(
-                                                Icons.edit_rounded,
-                                                size: 18,
-                                                color: theme
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  '正在编辑消息…',
-                                                  style: theme
-                                                      .textTheme
-                                                      .bodyMedium
-                                                      ?.copyWith(
-                                                        color: theme
-                                                            .colorScheme
-                                                            .onSurfaceVariant,
-                                                      ),
-                                                ),
-                                              ),
-                                              Tooltip(
-                                                message: '取消编辑',
-                                                child: InkWell(
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                        AppRadii.dialog,
-                                                      ),
-                                                  onTap: bindings.onCancelEdit,
-                                                  child: Padding(
-                                                    padding:
-                                                        const EdgeInsets.all(4),
-                                                    child: Icon(
-                                                      Icons.close_rounded,
-                                                      size: 18,
-                                                      color: theme
-                                                          .colorScheme
-                                                          .onSurfaceVariant,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (state.isEditingMessage)
+                                AppEntranceTransition(
+                                  offset: const Offset(0, 4),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        border: Border(
+                                          left: BorderSide(
+                                            color: theme.colorScheme.primary,
+                                            width: 2,
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  if (selectedTemplate != null) ...[
-                                    // program 为 null 也并入诊断分支：不依赖「编译失败必有
-                                    // 诊断」的编译器不变量，编译器违约时同样不触碰 program
-                                    // 字段，消除空安全 NPE 风险。
-                                    if (validation.compileErrorText != null ||
-                                        validation.program == null)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 4,
-                                        ),
-                                        child: Text(
-                                          '模板语法无效，请到设置中修正：${validation.compileErrorText}',
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: theme.colorScheme.error,
-                                              ),
-                                        ),
-                                      )
-                                    else if (validation
-                                        .program!
-                                        .inputVariables
-                                        .isEmpty)
-                                      Text(
-                                        '当前模板没有额外变量。',
-                                        style: theme.textTheme.bodySmall,
-                                      )
-                                    else
-                                      ComposerTemplateVariableFields(
-                                        program: validation.program!,
-                                        activeInputVariableNames:
-                                            validation.activeInputVariableNames,
-                                        templateVariableControllers: bindings
-                                            .templateVariableControllers,
-                                        valueErrorsByVariable:
-                                            validation.valueErrorsByVariable,
-                                      ),
-                                    if (!selectedTemplate
-                                        .containsBodyVariable) ...[
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '正文会在发送时插入模板提示词上方。',
-                                        style: theme.textTheme.bodySmall,
-                                      ),
-                                    ],
-                                  ],
-                                  if (state.images.isNotEmpty ||
-                                      state.isImportingImages)
-                                    AppEntranceTransition(
-                                      offset: const Offset(0, 4),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
+                                      child: Row(
                                         children: [
-                                          if (state.images.isNotEmpty) ...[
-                                            ChatImageStrip(
-                                              images: state.images,
-                                              onRemove: bindings.onRemoveImage,
+                                          Icon(
+                                            Icons.edit_rounded,
+                                            size: 18,
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              '正在编辑消息…',
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                    color: theme
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
                                             ),
-                                            const SizedBox(height: 8),
-                                          ],
-                                          Row(
-                                            children: [
-                                              if (state.isImportingImages)
-                                                Expanded(
-                                                  child: Semantics(
-                                                    liveRegion: true,
-                                                    child: const Text(
-                                                      '正在处理图片…',
-                                                    ),
+                                          ),
+                                          Tooltip(
+                                            message: '取消编辑',
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    AppRadii.dialog,
                                                   ),
-                                                )
-                                              else if (state.images.isNotEmpty)
-                                                Expanded(
-                                                  child: Text(
-                                                    '${state.images.length}/8 张图片 · 点击预览',
-                                                    style: theme
-                                                        .textTheme
-                                                        .bodySmall,
-                                                  ),
+                                              onTap: bindings.onCancelEdit,
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  4,
                                                 ),
-                                            ],
+                                                child: Icon(
+                                                  Icons.close_rounded,
+                                                  size: 18,
+                                                  color: theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ),
                                           ),
                                         ],
                                       ),
                                     ),
-                                  if (state.imageError != null)
-                                    AppEntranceTransition(
-                                      offset: const Offset(0, 4),
-                                      child: Row(
+                                  ),
+                                ),
+                              if (selectedTemplate != null) ...[
+                                ValueListenableBuilder(
+                                  valueListenable: _validation,
+                                  builder: (context, validation, _) {
+                                    // program 为 null 也并入诊断分支：不依赖「编译失败必有
+                                    // 诊断」的编译器不变量，编译器违约时同样不触碰 program
+                                    // 字段，消除空安全 NPE 风险。
+                                    if (validation.compileErrorText != null ||
+                                        validation.program == null) {
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 4,
+                                        ),
+                                        child: AppInlineNotice.error(
+                                          message:
+                                              '模板语法无效，请到设置中修正：${validation.compileErrorText}',
+                                        ),
+                                      );
+                                    }
+                                    if (validation
+                                        .program!
+                                        .inputVariables
+                                        .isEmpty) {
+                                      return Text(
+                                        '当前模板没有额外变量。',
+                                        style: theme.textTheme.bodySmall,
+                                      );
+                                    }
+                                    return ComposerTemplateVariableFields(
+                                      program: validation.program!,
+                                      activeInputVariableNames:
+                                          validation.activeInputVariableNames,
+                                      templateVariableControllers:
+                                          bindings.templateVariableControllers,
+                                      valueErrorsByVariable:
+                                          validation.valueErrorsByVariable,
+                                    );
+                                  },
+                                ),
+                                if (!selectedTemplate.containsBodyVariable) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '正文会在发送时插入模板提示词上方。',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ],
+                              if (state.images.isNotEmpty ||
+                                  state.isImportingImages)
+                                AppEntranceTransition(
+                                  offset: const Offset(0, 4),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (state.images.isNotEmpty) ...[
+                                        ChatImageStrip(
+                                          images: state.images,
+                                          onRemove: bindings.onRemoveImage,
+                                        ),
+                                        const SizedBox(height: 8),
+                                      ],
+                                      Row(
                                         children: [
-                                          const Icon(Icons.error_outline),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Semantics(
-                                              liveRegion: true,
+                                          if (state.isImportingImages)
+                                            Expanded(
+                                              child: Semantics(
+                                                liveRegion: true,
+                                                child: const Text('正在处理图片…'),
+                                              ),
+                                            )
+                                          else if (state.images.isNotEmpty)
+                                            Expanded(
                                               child: Text(
-                                                state.imageError!,
-                                                style: TextStyle(
-                                                  color:
-                                                      theme.colorScheme.error,
-                                                ),
+                                                '${state.images.length}/8 张图片 · 点击预览',
+                                                style:
+                                                    theme.textTheme.bodySmall,
                                               ),
                                             ),
-                                          ),
-                                          if (!state.imageInputBlocked)
-                                            IconButton(
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              if (state.imageError != null)
+                                AppEntranceTransition(
+                                  offset: const Offset(0, 4),
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: AppInlineNotice.error(
+                                      message: state.imageError!,
+                                      trailing: state.imageInputBlocked
+                                          ? null
+                                          : IconButton(
                                               tooltip: '关闭图片提示',
                                               onPressed:
                                                   bindings.onDismissImageError,
                                               icon: const Icon(Icons.close),
                                             ),
-                                        ],
-                                      ),
                                     ),
-                                  ComposerMessageField(
-                                    messageController:
-                                        bindings.messageController,
-                                    messageFocusNode: bindings.messageFocusNode,
-                                    selectedTemplatePrompt: selectedTemplate,
-                                    onSendPressed: effectiveOnSend,
                                   ),
-                                ],
+                                ),
+                              ComposerMessageField(
+                                messageController: bindings.messageController,
+                                messageFocusNode: bindings.messageFocusNode,
+                                selectedTemplatePrompt: selectedTemplate,
+                                onSendPressed: () async {
+                                  if (_canSend) {
+                                    await bindings.onSendPressed?.call();
+                                  }
+                                },
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        _buildToolbar(
-                          context,
-                          theme,
-                          isCompactComposer,
-                          effectiveOnSend,
+                            ],
+                          ),
                         ),
                       ],
-                    );
-                  },
+                    ),
+                    const SizedBox(height: 8),
+                    _buildToolbar(context, theme, isCompactComposer),
+                  ],
                 ),
               ),
             ),
@@ -411,12 +414,12 @@ class ChatComposerCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildToolbar(
-    BuildContext context,
-    ThemeData theme,
-    bool compact,
-    Future<void> Function()? onSend,
-  ) {
+  bool get _canSend =>
+      !state.isImportingImages &&
+      !state.imageInputBlocked &&
+      _validation.value.sendAllowed;
+
+  Widget _buildToolbar(BuildContext context, ThemeData theme, bool compact) {
     final template = ComposerTemplateHeader(
       selectedTemplatePrompt: state.selectedTemplatePrompt,
       templatePrompts: state.readModel.templatePrompts,
@@ -427,14 +430,18 @@ class ChatComposerCard extends ConsumerWidget {
       onPressed: state.isImportingImages ? null : bindings.onAddImages,
       icon: const Icon(Icons.add),
     );
-    final send = ComposerSendButton(
+    Widget sendButton() => ComposerSendButton(
       theme: theme,
       isBusy: state.readModel.isBusy,
       isStreaming: state.readModel.isStreaming,
       isAutoRetryWaiting: state.readModel.isAutoRetryWaiting,
       hasModels: state.readModel.modelConfigs.isNotEmpty,
-      onSendPressed: onSend,
+      onSendPressed: _canSend ? bindings.onSendPressed : null,
       onStopStreaming: bindings.onStopStreaming,
+    );
+    final send = ValueListenableBuilder(
+      valueListenable: _validation,
+      builder: (_, _, _) => sendButton(),
     );
     final selectors = ComposerProviderModelRow(
       templateField: compact ? null : template,
@@ -457,8 +464,13 @@ class ChatComposerCard extends ConsumerWidget {
                   Expanded(child: template),
                   ComposerSettingsButton(
                     state: state.readModel,
-                    onOpenSettings: () =>
-                        _showCompactSecondarySettingsSheet(context, theme),
+                    onOpenSettings: () => showModalBottomSheet<void>(
+                      context: context,
+                      showDragHandle: true,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      builder: (_) => ComposerSettingsSheet(bindings: bindings),
+                    ),
                   ),
                   const SizedBox(width: AppSpacing.xxs),
                   send,
@@ -533,180 +545,6 @@ class ChatComposerCard extends ConsumerWidget {
       activeInputVariableNames: evaluation.activeInputVariableNames.toSet(),
       valueErrorsByVariable: {
         for (final error in evaluation.valueErrors) error.variableName: error,
-      },
-    );
-  }
-
-  Future<void> _showCompactSecondarySettingsSheet(
-    BuildContext context,
-    ThemeData theme,
-  ) {
-    var localReasoningEnabled =
-        state.readModel.supportsReasoning && state.readModel.reasoningEnabled;
-    var localEffort = state.readModel.reasoningEffort;
-    var localAutoRetryEnabled = state.readModel.autoRetryEnabled;
-    var localTrailingDirectiveEnabled =
-        state.readModel.hasTrailingDirectiveContent &&
-        state.readModel.trailingDirectiveEnabled;
-
-    return showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (bottomSheetContext) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('更多设置', style: theme.textTheme.titleMedium),
-                      ConversationTokenUsage(
-                        summary: state.readModel.usageSummary,
-                      ),
-                      const SizedBox(height: 12),
-                      // 深度思考、自动重试与末尾指令自适应换行，避免小屏或大字号挤压
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        children: [
-                          ThinkingToggle(
-                            enabled: state.readModel.supportsReasoning,
-                            value: localReasoningEnabled,
-                            onChanged: state.readModel.supportsReasoning
-                                ? (value) {
-                                    setModalState(() {
-                                      localReasoningEnabled = value;
-                                    });
-                                    bindings.onReasoningEnabledChanged?.call(
-                                      value,
-                                    );
-                                  }
-                                : null,
-                          ),
-                          AutoRetryToggle(
-                            enabled: true,
-                            value: localAutoRetryEnabled,
-                            onChanged: (value) {
-                              setModalState(() {
-                                localAutoRetryEnabled = value;
-                              });
-                              bindings.onAutoRetryEnabledChanged?.call(value);
-                            },
-                          ),
-                          TrailingDirectiveToggle(
-                            enabled:
-                                state.readModel.hasTrailingDirectiveContent,
-                            value: localTrailingDirectiveEnabled,
-                            onChanged:
-                                state.readModel.hasTrailingDirectiveContent
-                                ? (value) {
-                                    setModalState(() {
-                                      localTrailingDirectiveEnabled = value;
-                                    });
-                                    bindings.onTrailingDirectiveEnabledChanged
-                                        ?.call(value);
-                                  }
-                                : null,
-                          ),
-                        ],
-                      ),
-                      AnimatedSize(
-                        duration: AppAnimations.quickTransition,
-                        curve: AppAnimations.standardCurve,
-                        alignment: Alignment.topCenter,
-                        child:
-                            state.readModel.supportsReasoning &&
-                                localReasoningEnabled
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    '思考强度',
-                                    style: theme.textTheme.labelLarge,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: SegmentedButton<ReasoningEffort>(
-                                      showSelectedIcon: false,
-                                      selected: {localEffort},
-                                      onSelectionChanged: (values) {
-                                        setModalState(
-                                          () => localEffort = values.first,
-                                        );
-                                        bindings.onReasoningEffortChanged?.call(
-                                          values.first,
-                                        );
-                                      },
-                                      segments: [
-                                        for (final effort
-                                            in ReasoningEffort.values)
-                                          ButtonSegment<ReasoningEffort>(
-                                            value: effort,
-                                            label: Text(effortLabel(effort)),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: Tooltip(
-                          message: '固定顺序提示词',
-                          child: ListTile(
-                            // 流式中仍可打开：仅对话框内「发送当前步骤」按 !isBusy 锁定。
-                            onTap: () async {
-                              Navigator.of(bottomSheetContext).pop();
-                              await bindings.onOpenFixedPromptSequenceRunner();
-                            },
-                            leading: const Icon(Icons.playlist_play_rounded),
-                            title: const Text('固定顺序提示词'),
-                            trailing: const Icon(Icons.chevron_right, size: 18),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ListTile(
-                          key: const ValueKey('chat-message-filter-button'),
-                          // 上下文过滤只影响下次发送，流式中无需锁定。
-                          onTap: () async {
-                            Navigator.of(bottomSheetContext).pop();
-                            await bindings.onOpenMessageFilter();
-                          },
-                          leading: const Icon(Icons.filter_alt_outlined),
-                          trailing: const Icon(Icons.chevron_right, size: 18),
-                          title: Text(
-                            messageFilterLabel(
-                              state.readModel.excludedMessageCount,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
       },
     );
   }

@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_field_group.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
+import 'package:oh_my_llm/core/widgets/settings_section_card.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
 
 /// 自动重试分组内 Switch 项的统一形状：hover 高亮带圆角。
 /// contentPadding 保持 EdgeInsets.zero，让 title 与上方

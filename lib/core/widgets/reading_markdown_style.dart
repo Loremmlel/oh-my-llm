@@ -102,3 +102,18 @@ class ReadingMarkdownMaterial extends StatelessWidget {
     return MaterialUiCompatibilityBridge(child: material);
   }
 }
+
+class ReadingMarkdownView extends StatelessWidget {
+  const ReadingMarkdownView({required this.content, this.fontSize, super.key});
+  final String content;
+  final double? fontSize;
+  @override
+  Widget build(BuildContext context) => ReadingMarkdownMaterial(
+    child: SmoothMarkdown(
+      data: content,
+      selectable: true,
+      contextMenuBuilder: readingMarkdownContextMenuBuilder,
+      styleSheet: readingMarkdownStyle(Theme.of(context), fontSize: fontSize),
+    ),
+  );
+}

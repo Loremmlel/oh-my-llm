@@ -2,14 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/app_utils.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
+import 'package:oh_my_llm/core/widgets/settings_section_card.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/output_processing_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/output_processing_settings.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
 
 /// 输出处理标签页：管理作用于模型回复正文的正则过滤/替换规则。
 class OutputProcessingTab extends ConsumerWidget {
@@ -37,7 +37,8 @@ class OutputProcessingTab extends ConsumerWidget {
             label: const Text('新增规则'),
           ),
           child: rules.isEmpty
-              ? const SettingsEmptyState(
+              ? const AppEmptyState(
+                  minHeight: 200,
                   icon: Icons.rule_folder_rounded,
                   title: '还没有正则规则',
                   description: '点击「新增规则」开始添加。',
@@ -93,7 +94,7 @@ class OutputProcessingTab extends ConsumerWidget {
     }
     await controller.save(OutputProcessingSettings(rules: _reindex(next)));
     if (context.mounted) {
-      showSettingsSnackbar(context, editIndex != null ? '规则已更新' : '规则已添加');
+      context.showBubble(editIndex != null ? '规则已更新' : '规则已添加');
     }
   }
 
@@ -141,7 +142,7 @@ class OutputProcessingTab extends ConsumerWidget {
       final next = [...rules]..removeAt(index);
       await controller.save(OutputProcessingSettings(rules: _reindex(next)));
       if (context.mounted) {
-        showSettingsSnackbar(context, '规则已删除');
+        context.showBubble('规则已删除');
       }
     }
   }
@@ -178,109 +179,106 @@ class _RuleTile extends StatelessWidget {
         ? '（删除匹配）'
         : '替换为：${rule.replacement}';
 
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final details = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final details = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  rule.title.isEmpty ? '未命名规则' : rule.title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  rule.pattern,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontFamilyFallback: const ['monospace'],
+                    color: theme.colorScheme.onSurface.withAlpha(179),
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  replacementLabel,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withAlpha(140),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            );
+            final actions = Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Tooltip(
+                  message: rule.enabled ? '已启用' : '已停用',
+                  child: Checkbox(
+                    value: rule.enabled,
+                    onChanged: (value) => onToggle(value!),
+                  ),
+                ),
+                IconButton(
+                  onPressed: onMoveUp,
+                  icon: const Icon(Icons.arrow_upward_rounded),
+                  tooltip: '上移',
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: onMoveDown,
+                  icon: const Icon(Icons.arrow_downward_rounded),
+                  tooltip: '下移',
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: '编辑',
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: onDelete,
+                  icon: Icon(
+                    Icons.delete_outline,
+                    color: theme.colorScheme.error,
+                  ),
+                  tooltip: '删除',
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            );
+            if (AppBreakpoints.useCompactFormActions(constraints.maxWidth)) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    rule.title.isEmpty ? '未命名规则' : rule.title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    rule.pattern,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamilyFallback: const ['monospace'],
-                      color: theme.colorScheme.onSurface.withAlpha(179),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    replacementLabel,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withAlpha(140),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  details,
+                  const SizedBox(height: AppSpacing.xs),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: actions,
                   ),
                 ],
               );
-              final actions = Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Tooltip(
-                    message: rule.enabled ? '已启用' : '已停用',
-                    child: Checkbox(
-                      value: rule.enabled,
-                      onChanged: (value) => onToggle(value!),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: onMoveUp,
-                    icon: const Icon(Icons.arrow_upward_rounded),
-                    tooltip: '上移',
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  IconButton(
-                    onPressed: onMoveDown,
-                    icon: const Icon(Icons.arrow_downward_rounded),
-                    tooltip: '下移',
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  IconButton(
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined),
-                    tooltip: '编辑',
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  IconButton(
-                    onPressed: onDelete,
-                    icon: Icon(
-                      Icons.delete_outline,
-                      color: theme.colorScheme.error,
-                    ),
-                    tooltip: '删除',
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              );
-              if (AppBreakpoints.useCompactFormActions(constraints.maxWidth)) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    details,
-                    const SizedBox(height: AppSpacing.xs),
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: actions,
-                    ),
-                  ],
-                );
-              }
-              return Row(
-                children: [
-                  Expanded(child: details),
-                  const SizedBox(width: AppSpacing.sm),
-                  actions,
-                ],
-              );
-            },
-          ),
+            }
+            return Row(
+              children: [
+                Expanded(child: details),
+                const SizedBox(width: AppSpacing.sm),
+                actions,
+              ],
+            );
+          },
         ),
       ),
     );

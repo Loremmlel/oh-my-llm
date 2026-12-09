@@ -7,7 +7,8 @@ class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     required this.icon,
     required this.title,
-    required this.description,
+    this.description,
+    this.minHeight = 0,
     this.iconSize = 42,
     this.action,
     super.key,
@@ -15,8 +16,9 @@ class AppEmptyState extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String description;
+  final String? description;
   final double iconSize;
+  final double minHeight;
   final Widget? action;
 
   @override
@@ -27,7 +29,10 @@ class AppEmptyState extends StatelessWidget {
     // loose 宽度约束（Expanded、crossAxisAlignment.start 的 Column 子项）
     // 下 Column 只取内容宽度而整体靠左，导致水平不居中。
     return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: double.infinity),
+      constraints: BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: minHeight,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Column(
@@ -39,12 +44,14 @@ class AppEmptyState extends StatelessWidget {
             Icon(icon, size: iconSize, color: theme.colorScheme.primary),
             const SizedBox(height: 12),
             Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              description,
-              style: theme.textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
+            if (description case final text?) ...[
+              const SizedBox(height: 8),
+              Text(
+                text,
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+            ],
             if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),

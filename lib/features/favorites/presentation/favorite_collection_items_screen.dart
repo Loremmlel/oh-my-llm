@@ -10,6 +10,7 @@ import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
+import 'package:oh_my_llm/core/widgets/paged_selection_controller.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_paginated_list_shell.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
 import 'package:oh_my_llm/features/favorites/application/collections_controller.dart';
@@ -53,11 +54,7 @@ class FavoriteCollectionItemsScreen extends ConsumerStatefulWidget {
 class _FavoriteCollectionItemsScreenState
     extends ConsumerState<FavoriteCollectionItemsScreen> {
   /// 当前页选择集合；窗口变化前清空，不允许跨页残留。
-  final Set<String> _selectedIds = <String>{};
-  bool _selectionRequested = false;
-
-  /// Shift 区间选择锚点；只在当前页内有效。
-  String? _selectionAnchorId;
+  final _selection = PagedSelectionController();
 
   /// 查询失败时仅用于继续显示上一个成功窗口，不参与查询或 URL 推导。
   FavoritePageWindow? _lastSuccessfulWindow;
@@ -73,9 +70,7 @@ class _FavoriteCollectionItemsScreenState
     if (widget.routeCollectionId != oldWidget.routeCollectionId ||
         widget.routePage != oldWidget.routePage ||
         widget.routePageSize != oldWidget.routePageSize) {
-      _selectedIds.clear();
-      _selectionRequested = false;
-      _selectionAnchorId = null;
+      _selection.clear();
       _scheduledRouteLocation = null;
     }
   }
@@ -166,22 +161,13 @@ class _FavoriteCollectionItemsScreenState
 
   // ── 选择 ─────────────────────────────────────────────────────────────────
 
-  bool get _selectionMode => _selectionRequested || _selectedIds.isNotEmpty;
-
   void _prepareForWindowChange() {
-    if (!_selectionMode && _selectionAnchorId == null) return;
-    setState(() {
-      _selectionRequested = false;
-      _selectedIds.clear();
-      _selectionAnchorId = null;
-    });
+    if (!_selection.active && _selection.anchor == null) return;
+    setState(_selection.clear);
   }
 
   void _handleRowTap(Favorite favorite) {
-    final keyboard = HardwareKeyboard.instance;
-    if (_selectionMode ||
-        keyboard.isControlPressed ||
-        keyboard.isShiftPressed) {
+    if (_selection.handlesTap) {
       _toggleWithAnchor(favorite.id);
       return;
     }
@@ -194,84 +180,47 @@ class _FavoriteCollectionItemsScreenState
   }
 
   void _toggleWithAnchor(String favoriteId) {
-    final keyboard = HardwareKeyboard.instance;
     setState(() {
-      if (keyboard.isShiftPressed &&
-          _selectionAnchorId != null &&
-          !_selectedIds.contains(favoriteId)) {
-        _selectRangeTo(favoriteId);
+      if (HardwareKeyboard.instance.isShiftPressed &&
+          _selection.anchor != null &&
+          !_selection.ids.contains(favoriteId)) {
+        _selection.selectRange(favoriteId, _pageIds);
         return;
       }
-      if (_selectedIds.contains(favoriteId)) {
-        _selectedIds.remove(favoriteId);
-      } else {
-        _selectedIds.add(favoriteId);
-      }
-      _selectionAnchorId = favoriteId;
+      _selection.toggle(favoriteId);
     });
   }
 
   /// Shift 区间选择：从锚点到目标在当前页顺序上取闭区间全部选中。
-  void _selectRangeTo(String targetId) {
-    final ids = (_lastSuccessfulWindow?.page.items ?? const <Favorite>[])
-        .map((favorite) => favorite.id)
-        .toList(growable: false);
-    final anchorIndex = ids.indexOf(_selectionAnchorId!);
-    final targetIndex = ids.indexOf(targetId);
-    if (anchorIndex < 0 || targetIndex < 0) {
-      _selectedIds.add(targetId);
-      return;
-    }
-    final start = anchorIndex <= targetIndex ? anchorIndex : targetIndex;
-    final end = anchorIndex <= targetIndex ? targetIndex : anchorIndex;
-    for (var i = start; i <= end; i++) {
-      _selectedIds.add(ids[i]);
-    }
-  }
+  List<String> get _pageIds =>
+      (_lastSuccessfulWindow?.page.items ?? const <Favorite>[])
+          .map((favorite) => favorite.id)
+          .toList(growable: false);
 
-  void _selectCurrentPage() {
-    final ids = (_lastSuccessfulWindow?.page.items ?? const <Favorite>[])
-        .map((favorite) => favorite.id)
-        .toSet();
-    if (ids.isEmpty) return;
-    setState(() {
-      _selectedIds.addAll(ids);
-      _selectionAnchorId = null;
-    });
-  }
+  void _selectCurrentPage() => setState(() => _selection.selectPage(_pageIds));
 
   void _clearSelection() {
-    setState(() {
-      _selectionRequested = false;
-      _selectedIds.clear();
-      _selectionAnchorId = null;
-    });
+    setState(_selection.clear);
   }
 
   // ── 键盘 ─────────────────────────────────────────────────────────────────
 
   void _handleKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return;
-    final keyboard = HardwareKeyboard.instance;
-
-    if (keyboard.isControlPressed &&
-        event.logicalKey == LogicalKeyboardKey.keyA) {
-      _selectCurrentPage();
+    if (_selection.handleKey(
+      event,
+      selectAll: _selectCurrentPage,
+      clearSelection: _clearSelection,
+      delete: () => unawaited(_confirmDeleteSelected()),
+    )) {
       return;
-    }
-    if (_selectionMode && event.logicalKey == LogicalKeyboardKey.escape) {
-      _clearSelection();
-      return;
-    }
-    if (_selectionMode && event.logicalKey == LogicalKeyboardKey.delete) {
-      unawaited(_confirmDeleteSelected());
     }
   }
 
   // ── 移动 / 删除 ───────────────────────────────────────────────────────────
 
   Future<void> _moveSelected() async {
-    final targets = _selectedIds.toSet();
+    final targets = _selection.ids.toSet();
     if (targets.isEmpty) return;
     final targetCollectionId = await showDialog<String>(
       context: context,
@@ -284,7 +233,7 @@ class _FavoriteCollectionItemsScreenState
   }
 
   Future<void> _confirmDeleteSelected() async {
-    final count = _selectedIds.length;
+    final count = _selection.ids.length;
     if (count == 0) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -296,14 +245,14 @@ class _FavoriteCollectionItemsScreenState
     );
     if (confirmed != true || !mounted) return;
 
-    _library.deleteMany(_selectedIds.toSet());
+    _library.deleteMany(_selection.ids.toSet());
     _clearSelection();
   }
 
   Future<void> _confirmDeleteSingle(Favorite favorite) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AppConfirmDialog(
+      builder: (context) => const AppConfirmDialog(
         title: '删除收藏',
         message: '将删除 1 个收藏，此操作不可撤销。',
         confirmLabel: '删除',
@@ -390,7 +339,7 @@ class _FavoriteCollectionItemsScreenState
       child: AppShellScaffold(
         currentDestination: AppDestination.favorites,
         title: collectionName,
-        hasLocalBackTarget: _selectionMode,
+        hasLocalBackTarget: _selection.active,
         onLocalBack: _clearSelection,
         actions: [
           // 系统未分类不可删除；普通收藏夹提供带去向选择的删除入口。
@@ -408,16 +357,16 @@ class _FavoriteCollectionItemsScreenState
         body: AppPaginatedListShell(
           header: AppSurfaceReveal(
             surfaceColor: Theme.of(context).scaffoldBackgroundColor,
-            revealKey: _selectionMode,
+            revealKey: _selection.active,
             slideOffsetY: -4,
-            child: _selectionMode
+            child: _selection.active
                 ? Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 8,
                     ),
                     child: FavoriteSelectionToolbar(
-                      selectedCount: _selectedIds.length,
+                      selectedCount: _selection.ids.length,
                       currentPageIds: {
                         for (final favorite in items) favorite.id,
                       },
@@ -446,7 +395,7 @@ class _FavoriteCollectionItemsScreenState
                       },
                       onSelect: items.isEmpty
                           ? null
-                          : () => setState(() => _selectionRequested = true),
+                          : () => setState(() => _selection.requested = true),
                     ),
                   ),
           ),
@@ -490,17 +439,16 @@ class _FavoriteCollectionItemsScreenState
               );
             }
 
-            return ListView.separated(
+            return ListView.builder(
               controller: scrollController,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               itemCount: items.length,
-              separatorBuilder: (context, index) => const SizedBox.shrink(),
               itemBuilder: (context, index) {
                 final favorite = items[index];
                 return FavoriteListItem(
                   favorite: favorite,
-                  selectionMode: _selectionMode,
-                  selected: _selectedIds.contains(favorite.id),
+                  selectionMode: _selection.active,
+                  selected: _selection.ids.contains(favorite.id),
                   onTap: () => _handleRowTap(favorite),
                   onSelectToggle: () => _toggleWithAnchor(favorite.id),
                   onMoveRequested: () => _moveSingle(favorite),

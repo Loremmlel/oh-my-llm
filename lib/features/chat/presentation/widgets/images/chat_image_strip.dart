@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_image_store.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
@@ -61,7 +62,10 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
                 child: InkWell(
                   onHover: (value) => setState(() => _hovered = value),
                   onFocusChange: (value) => setState(() => _focused = value),
-                  onTap: () => context.push('/chat/images/${widget.image.id}'),
+                  onTap: () => context.pushNamed(
+                    AppRouteName.chatImage,
+                    pathParameters: {'imageId': widget.image.id},
+                  ),
                   child: ColoredBox(
                     color: _hovered || _focused
                         ? colors.scrim.withValues(alpha: 0.45)

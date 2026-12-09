@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
+import 'package:oh_my_llm/core/widgets/settings_section_card.dart';
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_import_batch.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_types.dart';
 import 'package:oh_my_llm/features/sync/presentation/widgets/sync_import_confirm_dialog.dart';
@@ -223,10 +224,7 @@ class _SyncOperationTabState extends ConsumerState<SyncOperationTab>
             color: theme.colorScheme.error.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(AppRadii.sm),
           ),
-          child: Text(
-            state.errorMessage ?? '发生未知错误',
-            style: TextStyle(color: theme.colorScheme.error),
-          ),
+          child: AppInlineNotice.error(message: state.errorMessage ?? '发生未知错误'),
         ),
         const SizedBox(height: 12),
         _buildResyncButton(context, ref),

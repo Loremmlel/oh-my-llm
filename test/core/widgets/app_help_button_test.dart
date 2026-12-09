@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
+import 'package:oh_my_llm/core/widgets/settings_section_card.dart';
 
 void main() {
   testWidgets('帮助按键盘打开和关闭后恢复焦点且不修改草稿', (tester) async {
@@ -57,7 +57,7 @@ void main() {
         theme: ThemeData.dark(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(2)),
+              .copyWith(textScaler: const TextScaler.linear(2)),
           child: child!,
         ),
         home: Scaffold(

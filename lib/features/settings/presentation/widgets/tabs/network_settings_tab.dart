@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
+import 'package:oh_my_llm/core/widgets/settings_section_card.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/custom_headers_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/custom_headers_config.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/tabs/header_form_dialog.dart';
 
 /// 网络设置标签页，包含自定义请求头规则等网络层配置。
@@ -35,7 +35,8 @@ class NetworkSettingsTab extends ConsumerWidget {
             label: const Text('新增请求头'),
           ),
           child: config.headers.isEmpty
-              ? const SettingsEmptyState(
+              ? const AppEmptyState(
+                  minHeight: 200,
                   icon: Icons.dns_outlined,
                   title: '还没有自定义请求头',
                   description: '点击「新增请求头」开始添加。',
@@ -87,7 +88,7 @@ class NetworkSettingsTab extends ConsumerWidget {
     if (confirmed == true) {
       await controller.removeHeader(index);
       if (context.mounted) {
-        showSettingsSnackbar(context, '请求头已删除');
+        context.showBubble('请求头已删除');
       }
     }
   }
@@ -110,55 +111,49 @@ class _HeaderEntryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.key,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.key,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      entry.value,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withAlpha(179),
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    entry.value,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withAlpha(179),
                     ),
-                  ],
-                ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-              IconButton(
-                onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined),
-                tooltip: '编辑',
-              ),
-              IconButton(
-                onPressed: onDelete,
-                icon: Icon(
-                  Icons.delete_outline,
-                  color: theme.colorScheme.error,
-                ),
-                tooltip: '删除',
-              ),
-            ],
-          ),
+            ),
+            IconButton(
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: '编辑',
+            ),
+            IconButton(
+              onPressed: onDelete,
+              icon: Icon(Icons.delete_outline, color: theme.colorScheme.error),
+              tooltip: '删除',
+            ),
+          ],
         ),
       ),
     );

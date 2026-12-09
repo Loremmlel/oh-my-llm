@@ -7,8 +7,9 @@ import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
-import 'package:oh_my_llm/core/widgets/app_text_tab.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
 import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
@@ -22,6 +23,7 @@ import 'package:oh_my_llm/features/agent/presentation/agent_navigation_drawer.da
 import 'package:oh_my_llm/features/agent/presentation/agent_story_panel.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_summary_dialog.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_transcript.dart';
+import 'package:oh_my_llm/features/agent/presentation/app_text_tab.dart';
 
 enum _WorkspaceView { transcript, documents, story }
 
@@ -35,35 +37,28 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
   _WorkspaceView _view = _WorkspaceView.transcript;
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(agentWorkspaceProvider);
+    final state = ref.watch(
+      agentWorkspaceProvider.select(
+        (s) => (
+          workspace: s.workspace == null
+              ? null
+              : (
+                  id: s.workspace!.id,
+                  title: s.workspace!.title,
+                  modelId: s.workspace!.modelId,
+                ),
+          busy: s.busy,
+          documentCount: s.documents.length,
+          error: s.error,
+        ),
+      ),
+    );
     final controller = ref.read(agentWorkspaceProvider.notifier);
     final workspace = state.workspace;
     final model = ref
         .watch(agentModelsProvider)
         .where((m) => m.id == workspace?.modelId)
         .firstOrNull;
-    final removedRounds = state.storyRounds
-        .where(
-          (r) =>
-              r.status == AgentStoryRoundStatus.withdrawn ||
-              r.status == AgentStoryRoundStatus.discarded,
-        )
-        .map((r) => r.id)
-        .toSet();
-    final roots =
-        state.runs
-            .where(
-              (r) =>
-                  r.parentId == null &&
-                  r.role != AgentRole.summarizer &&
-                  !removedRounds.contains(r.id),
-            )
-            .toList()
-          ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
-    final latest = roots.lastOrNull;
-    final activeChildren = state.runs
-        .where((r) => r.parentId != null && r.status == AgentRunStatus.running)
-        .toList();
     final pageActions = [
       if (workspace != null) ...[
         TextButton.icon(
@@ -190,26 +185,11 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                           viewportWidth: viewport.maxWidth,
                           modelLabel: model?.label ?? '请在“模型与规则”中选择模型',
                           busy: state.busy,
-                          documentCount: state.documents.length,
+                          documentCount: state.documentCount,
                           controller: controller,
                         ),
                       ),
-                    if (activeChildren.isNotEmpty)
-                      AppEntranceTransition(
-                        offset: const Offset(0, -4),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.xs,
-                          ),
-                          child: Row(
-                            children: [
-                              for (final child in activeChildren)
-                                AgentChildLink(record: child),
-                            ],
-                          ),
-                        ),
-                      ),
+                    const _ActiveChildRuns(),
                     const Divider(height: 1),
                     if (state.error.isNotEmpty)
                       AppEntranceTransition(
@@ -218,12 +198,7 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                           padding: const EdgeInsets.all(AppSpacing.xs),
                           child: Semantics(
                             liveRegion: true,
-                            child: Text(
-                              state.error,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                            ),
+                            child: AppInlineNotice.error(message: state.error),
                           ),
                         ),
                       ),
@@ -235,9 +210,7 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
             ),
             if (workspace == null)
               const Expanded(
-                child: Center(
-                  child: Text('新建作品后开始写作', textAlign: TextAlign.center),
-                ),
+                child: AppEmptyState(icon: Icons.edit_note, title: '新建作品后开始写作'),
               )
             else ...[
               Expanded(
@@ -253,30 +226,7 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                           ),
                           child: AgentDocumentsPanel(),
                         )
-                      : AgentTranscript(
-                          key: ValueKey(workspace.id),
-                          records: roots,
-                          allRuns: state.runs,
-                          retryReplyId: latest?.id,
-                          onRetry: state.busy || latest == null
-                              ? null
-                              : () async {
-                                  final confirmed = await showDialog<bool>(
-                                    context: context,
-                                    builder: (_) => const AppConfirmDialog(
-                                      title: '重试最新回复？',
-                                      message: '将撤回这次回复写入的正文和剧情状态，按原指令重新生成。原回复及子任务会被覆盖，不保留版本。当前未发送的输入会保留。',
-                                      confirmLabel: '重试并覆盖',
-                                    ),
-                                  );
-                                  if (confirmed == true && mounted) {
-                                    unawaited(
-                                      controller.send(retryReplyId: latest.id),
-                                    );
-                                  }
-                                },
-                          storyRounds: state.storyRounds,
-                        ),
+                      : _WorkspaceTranscript(key: ValueKey(workspace.id)),
                 ),
               ),
               if (_view == _WorkspaceView.transcript)
@@ -319,7 +269,12 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
         ),
       ),
       Text('$documentCount 份文档', style: theme.textTheme.bodySmall),
-      ConversationTokenUsage(summary: controller.usageSummary),
+      Consumer(
+        builder: (_, ref, _) {
+          ref.watch(agentWorkspaceProvider.select((s) => s.runs));
+          return ConversationTokenUsage(summary: controller.usageSummary);
+        },
+      ),
     ];
     if (AppBreakpoints.useCompactShell(viewportWidth)) {
       return SingleChildScrollView(
@@ -382,16 +337,25 @@ class _ComposerState extends ConsumerState<_Composer> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(agentWorkspaceProvider);
+    final state = ref.watch(
+      agentWorkspaceProvider.select(
+        (s) => (
+          modelId: s.workspace?.modelId,
+          busy: s.busy,
+          latestRound: s.latestRound,
+          hasDraft: s.workspace?.draft.trim().isNotEmpty ?? false,
+        ),
+      ),
+    );
     final controller = ref.read(agentWorkspaceProvider.notifier);
     final configured = ref
         .watch(agentModelsProvider)
-        .any((m) => m.id == state.workspace?.modelId);
+        .any((m) => m.id == state.modelId);
     final canSend =
         !state.busy &&
         state.latestRound?.status != AgentStoryRoundStatus.pending &&
         configured &&
-        state.workspace!.draft.trim().isNotEmpty;
+        state.hasDraft;
     ref.listen(agentWorkspaceProvider.select((s) => s.workspace?.draft), (
       _,
       text,
@@ -496,6 +460,83 @@ class _ComposerState extends ConsumerState<_Composer> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkspaceTranscript extends ConsumerWidget {
+  const _WorkspaceTranscript({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(
+      agentWorkspaceProvider.select(
+        (s) => (runs: s.runs, busy: s.busy, storyRounds: s.storyRounds),
+      ),
+    );
+    final controller = ref.read(agentWorkspaceProvider.notifier);
+    final removedRounds = state.storyRounds
+        .where(
+          (r) =>
+              r.status == AgentStoryRoundStatus.withdrawn ||
+              r.status == AgentStoryRoundStatus.discarded,
+        )
+        .map((r) => r.id)
+        .toSet();
+    final roots =
+        state.runs
+            .where(
+              (r) =>
+                  r.parentId == null &&
+                  r.role != AgentRole.summarizer &&
+                  !removedRounds.contains(r.id),
+            )
+            .toList()
+          ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    final latest = roots.lastOrNull;
+    return AgentTranscript(
+      records: roots,
+      allRuns: state.runs,
+      retryReplyId: latest?.id,
+      onRetry: state.busy || latest == null
+          ? null
+          : () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (_) => const AppConfirmDialog(
+                  title: '重试最新回复？',
+                  message: '将撤回这次回复写入的正文和剧情状态，按原指令重新生成。原回复及子任务会被覆盖，不保留版本。当前未发送的输入会保留。',
+                  confirmLabel: '重试并覆盖',
+                ),
+              );
+              if (confirmed == true && context.mounted) {
+                unawaited(controller.send(retryReplyId: latest.id));
+              }
+            },
+      storyRounds: state.storyRounds,
+    );
+  }
+}
+
+class _ActiveChildRuns extends ConsumerWidget {
+  const _ActiveChildRuns();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeChildren = ref
+        .watch(agentWorkspaceProvider.select((s) => s.runs))
+        .where((r) => r.parentId != null && r.status == AgentRunStatus.running)
+        .toList();
+    if (activeChildren.isEmpty) return const SizedBox.shrink();
+    return AppEntranceTransition(
+      offset: const Offset(0, -4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        child: Row(
+          children: [
+            for (final child in activeChildren) AgentChildLink(record: child),
+          ],
         ),
       ),
     );

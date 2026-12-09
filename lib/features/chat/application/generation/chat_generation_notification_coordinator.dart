@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:oh_my_llm/core/utils/chat_word_counter.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_notification.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_state.dart';
-import 'package:oh_my_llm/features/chat/domain/chat_word_counter.dart';
 
 /// 流式通知更新节流间隔：同阶段同 attempt 的更新最多每秒一次。
 const chatGenerationNotificationUpdateInterval = Duration(seconds: 1);

@@ -15,17 +15,12 @@ import 'package:oh_my_llm/features/settings/application/preferences/font_size_se
 ///
 /// 这样可以让启动层保持轻薄，把导航和主题配置集中到各自的 provider
 /// 和主题类里，后续维护时更容易定位。
-class OhMyLlmApp extends ConsumerStatefulWidget {
+class OhMyLlmApp extends ConsumerWidget {
   const OhMyLlmApp({super.key});
 
-  @override
-  ConsumerState<OhMyLlmApp> createState() => _OhMyLlmAppState();
-}
-
-class _OhMyLlmAppState extends ConsumerState<OhMyLlmApp> {
   /// 构建顶层 MaterialApp，并交由路由配置管理页面切换。
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // 在应用根层 watch，确保 customHeadersSyncProvider 在冷启动后立即可用，
     // 不依赖用户是否访问过设置页。
     ref.watch(customHeadersSyncProvider);

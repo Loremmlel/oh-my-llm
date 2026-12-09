@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
-import 'package:oh_my_llm/core/widgets/adaptive_master_detail_layout.dart';
+import 'package:oh_my_llm/core/utils/chat_word_counter.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
-import 'package:oh_my_llm/features/chat/domain/chat_word_counter.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/adaptive_master_detail_layout.dart';
 
 /// 管理当前分支哪些消息会继续参与发送上下文。
 class MessageRequestFilterDialog extends ConsumerStatefulWidget {
@@ -24,14 +25,13 @@ class _MessageRequestFilterDialogState
   late final ScrollController _masterScrollController;
   late final ScrollController _compactScrollController;
   late final ScrollController _detailPreviewScrollController;
-  String? _lastPreviewMessageId;
 
   @override
   void initState() {
     super.initState();
     _masterScrollController = ScrollController();
     _compactScrollController = ScrollController();
-    _detailPreviewScrollController = ScrollController();
+    _detailPreviewScrollController = ScrollController(keepScrollOffset: false);
     // 打开时滚动到列表底部，让用户看到最新消息。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollToBottom(_masterScrollController);
@@ -55,7 +55,13 @@ class _MessageRequestFilterDialogState
 
   @override
   Widget build(BuildContext context) {
-    final conversation = ref.watch(activeChatConversationProvider);
+    ref.watch(
+      activeChatConversationProvider.select(
+        (c) =>
+            (c.messageNodes, c.selectedChildByParentId, c.excludedMessageIds),
+      ),
+    );
+    final conversation = ref.read(activeChatConversationProvider);
     final visibleMessages = conversation.messages;
     final excludedMessageIds = conversation.excludedMessageIds.toSet();
     final stats = _MessageFilterStats.compute(
@@ -69,7 +75,6 @@ class _MessageRequestFilterDialogState
     final focusedMessage = visibleMessages.where((message) {
       return message.id == focusedMessageId;
     }).firstOrNull;
-    _syncDetailPreviewScroll(focusedMessage?.id);
 
     final screenHeight = MediaQuery.sizeOf(context).height;
     final listHeight = (screenHeight * 0.56).clamp(160.0, 520.0);
@@ -140,19 +145,6 @@ class _MessageRequestFilterDialogState
     );
   }
 
-  void _syncDetailPreviewScroll(String? messageId) {
-    if (_lastPreviewMessageId == messageId) {
-      return;
-    }
-    _lastPreviewMessageId = messageId;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_detailPreviewScrollController.hasClients) {
-        return;
-      }
-      _detailPreviewScrollController.jumpTo(0);
-    });
-  }
-
   String? _resolveFocusedMessageId({
     required List<ChatMessage> messages,
     required Set<String> excludedMessageIds,
@@ -176,7 +168,10 @@ class _MessageRequestFilterDialogState
     required ScrollController scrollController,
   }) {
     if (messages.isEmpty) {
-      return const Center(child: Text('当前分支还没有消息。'));
+      return const AppEmptyState(
+        icon: Icons.chat_bubble_outline,
+        title: '当前分支还没有消息。',
+      );
     }
 
     return Material(
@@ -285,7 +280,12 @@ class _MessageRequestFilterDialogState
             ),
             const SizedBox(height: 12),
             if (messages.isEmpty)
-              const Expanded(child: Center(child: Text('当前分支还没有消息。')))
+              const Expanded(
+                child: AppEmptyState(
+                  icon: Icons.chat_bubble_outline,
+                  title: '当前分支还没有消息。',
+                ),
+              )
             else
               Expanded(
                 child: ListView.separated(
@@ -326,75 +326,73 @@ class _MessageRequestFilterDialogState
   }) {
     final theme = Theme.of(context);
 
-    return SizedBox(
-      child: message == null
-          ? Center(
-              child: Text(
-                '选择一条消息后，这里会显示完整预览。',
-                style: theme.textTheme.bodyMedium,
-              ),
-            )
-          : Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _messageTitle(message),
-                          style: theme.textTheme.headlineSmall,
+    return message == null
+        ? Center(
+            child: Text(
+              '选择一条消息后，这里会显示完整预览。',
+              style: theme.textTheme.bodyMedium,
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _messageTitle(message),
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                    ),
+                    if (excluded)
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.errorContainer.withValues(
+                            alpha: 0.72,
+                          ),
+                          borderRadius: BorderRadius.circular(AppRadii.tag),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            '不发送',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onErrorContainer,
+                            ),
+                          ),
                         ),
                       ),
-                      if (excluded)
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.errorContainer.withValues(
-                              alpha: 0.72,
-                            ),
-                            borderRadius: BorderRadius.circular(AppRadii.tag),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            child: Text(
-                              '不发送',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onErrorContainer,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: SizedBox.expand(
-                      key: const ValueKey('message-filter-preview-container'),
-                      child: Scrollbar(
-                        key: const ValueKey('message-filter-preview-scrollbar'),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: SizedBox.expand(
+                    key: const ValueKey('message-filter-preview-container'),
+                    child: Scrollbar(
+                      key: const ValueKey('message-filter-preview-scrollbar'),
+                      controller: _detailPreviewScrollController,
+                      interactive: true,
+                      thumbVisibility: true,
+                      child: SingleChildScrollView(
                         controller: _detailPreviewScrollController,
-                        interactive: true,
-                        thumbVisibility: true,
-                        child: SingleChildScrollView(
-                          controller: _detailPreviewScrollController,
-                          primary: false,
-                          key: ValueKey('message-filter-preview-${message.id}'),
-                          padding: const EdgeInsets.only(right: 12),
-                          child: SelectableText(
-                            message.content.isEmpty ? '空内容。' : message.content,
-                          ),
+                        primary: false,
+                        key: ValueKey('message-filter-preview-${message.id}'),
+                        padding: const EdgeInsets.only(right: 12),
+                        child: SelectableText(
+                          message.content.isEmpty ? '空内容。' : message.content,
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-    );
+          );
   }
 
   Future<void> _setMessagesExcluded({

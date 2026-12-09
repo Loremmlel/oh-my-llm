@@ -1,5 +1,7 @@
-export 'package:oh_my_llm/core/widgets/dialogs/rename_conversation_dialog.dart';
-
+export 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
+export 'package:oh_my_llm/core/widgets/dialogs/app_text_input_dialog.dart';
+export 'package:oh_my_llm/core/widgets/reasoning_panel.dart';
+export 'package:oh_my_llm/core/widgets/streaming_markdown_view.dart';
 export 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_view_state.dart';
 export 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/thinking_toggle.dart';
 export 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/add_to_favorites_dialog.dart';
@@ -7,11 +9,8 @@ export 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/conversatio
 export 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/delete_message_dialog.dart';
 export 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/fixed_prompt_sequence_runner_dialog.dart';
 export 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/message_request_filter_dialog.dart';
-export 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/stop_streaming_confirm_dialog.dart';
 export 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/cached_chat_message_bubble.dart';
 export 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble.dart';
-export 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/reasoning_panel.dart';
-export 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/streaming_markdown_view.dart';
 export 'package:oh_my_llm/features/chat/presentation/widgets/messages/empty_conversation_view.dart';
 export 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_anchor_rail.dart';
 export 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_version_info.dart';

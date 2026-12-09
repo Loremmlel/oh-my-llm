@@ -117,6 +117,23 @@ class AgentWorkspaceState {
        documents = List.unmodifiable(documents),
        storyState = storyState ?? AgentStoryState(),
        storyRounds = List.unmodifiable(storyRounds);
+  AgentWorkspaceState._update(
+    AgentWorkspaceState previous, {
+    required this.workspace,
+    List<AgentRunRecord>? runs,
+    AgentStoryState? storyState,
+    List<AgentStoryRound>? storyRounds,
+    AgentStoryRound? latestRound,
+    this.busy = false,
+    this.error = '',
+  }) : workspaces = previous.workspaces,
+       documents = previous.documents,
+       runs = runs == null ? previous.runs : List.unmodifiable(runs),
+       storyState = storyState ?? previous.storyState,
+       storyRounds = storyRounds == null
+           ? previous.storyRounds
+           : List.unmodifiable(storyRounds),
+       latestRound = storyRounds == null ? previous.latestRound : latestRound;
   final List<({String id, String title})> workspaces;
   final AgentWorkspace? workspace;
   final List<AgentRunRecord> runs;
@@ -324,14 +341,9 @@ class AgentWorkspaceController extends Notifier<AgentWorkspaceState> {
     if (workspace == null || state.busy) return;
     final next = workspace.copyWith(draft: text);
     _pendingDraft = next;
-    state = AgentWorkspaceState(
-      workspaces: state.workspaces,
+    state = AgentWorkspaceState._update(
+      state,
       workspace: next,
-      runs: state.runs,
-      documents: state.documents,
-      storyState: state.storyState,
-      storyRounds: state.storyRounds,
-      latestRound: state.latestRound,
       error: state.error,
     );
     _draftTimer?.cancel();
@@ -453,28 +465,19 @@ class AgentWorkspaceController extends Notifier<AgentWorkspaceState> {
         },
         onUpdate: (record) {
           if (_disposed) return;
-          state = AgentWorkspaceState(
-            workspaces: state.workspaces,
+          state = AgentWorkspaceState._update(
+            state,
             workspace: _runtime!.workspace,
             runs: [record, ...state.runs.where((run) => run.id != record.id)]
               ..sort((a, b) => b.startedAt.compareTo(a.startedAt)),
-            documents: state.documents,
-            storyState: state.storyState,
-            storyRounds: state.storyRounds,
-            latestRound: state.latestRound,
             busy: true,
           );
         },
       );
       _runtime = runtime;
-      state = AgentWorkspaceState(
-        workspaces: state.workspaces,
+      state = AgentWorkspaceState._update(
+        state,
         workspace: workspace,
-        runs: state.runs,
-        documents: state.documents,
-        storyState: state.storyState,
-        storyRounds: state.storyRounds,
-        latestRound: state.latestRound,
         busy: true,
       );
       if (summaryBatch != null) {
@@ -499,11 +502,9 @@ class AgentWorkspaceController extends Notifier<AgentWorkspaceState> {
         } else {
           _unsavedRuns.addAll(runtime.unsavedRecords);
           _unsavedWorkspace = runtime.workspace;
-          state = AgentWorkspaceState(
-            workspaces: state.workspaces,
+          state = AgentWorkspaceState._update(
+            state,
             workspace: runtime.workspace,
-            runs: state.runs,
-            documents: state.documents,
             storyState: _store.readStoryState(workspace.id),
             storyRounds: _store.listStoryRounds(
               workspace.id,
@@ -614,14 +615,9 @@ class AgentWorkspaceController extends Notifier<AgentWorkspaceState> {
   }
 
   void _showError(Object error) {
-    state = AgentWorkspaceState(
-      workspaces: state.workspaces,
+    state = AgentWorkspaceState._update(
+      state,
       workspace: state.workspace,
-      runs: state.runs,
-      documents: state.documents,
-      storyState: state.storyState,
-      storyRounds: state.storyRounds,
-      latestRound: state.latestRound,
       busy: _runtime != null && !(_runtime!.isCancelled),
       error: error is AgentWorkspaceException
           ? error.message

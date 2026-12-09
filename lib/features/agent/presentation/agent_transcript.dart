@@ -1,12 +1,13 @@
 import 'dart:convert';
 
-import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart'
-    as smooth_md;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/app_scroll_to_latest_button.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
 import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
@@ -43,34 +44,13 @@ String _usageLabel(AgentRunUsage total, {required bool completed}) {
   return '${total.modelCalls} 次调用 · 输入 ${input ?? '—'} · 输出 ${usage?.outputTokens ?? '—'} · 缓存读取 ${cached ?? '—'} · 缓存写入 ${usage?.cacheWriteInputTokens ?? '—'}${total.incomplete || !completed ? '（部分用量未报告）' : ''}';
 }
 
-String agentTreeUsageLabel(AgentRunRecord root, List<AgentRunRecord> records) {
-  var total = root.usage;
-  final descendants = <String>{root.id};
-  var previous = -1;
-  while (previous != descendants.length) {
-    previous = descendants.length;
-    descendants.addAll(
-      records.where((r) => descendants.contains(r.parentId)).map((r) => r.id),
-    );
-  }
-  for (final child in records.where(
-    (r) => r.id != root.id && descendants.contains(r.id),
-  )) {
-    total = total.add(
-      child.usage,
-      completed: child.status == AgentRunStatus.completed,
-    );
-  }
-  return _usageLabel(total, completed: root.status == AgentRunStatus.completed);
-}
-
 class AgentChildLink extends StatelessWidget {
   const AgentChildLink({super.key, required this.record});
   final AgentRunRecord record;
   @override
   Widget build(BuildContext context) => TextButton.icon(
     onPressed: () => context.pushNamed(
-      'agentRun',
+      AppRouteName.agentRun,
       pathParameters: {'workspaceId': record.workspaceId, 'runId': record.id},
     ),
     icon: Icon(
@@ -104,6 +84,36 @@ class AgentTranscript extends StatefulWidget {
 }
 
 class _AgentTranscriptState extends State<AgentTranscript> {
+  Map<String, List<AgentRunRecord>> _children = {};
+  Map<String, AgentStoryRound> _rounds = {};
+  @override
+  void initState() {
+    super.initState();
+    _indexRuns();
+    _indexRounds();
+  }
+
+  @override
+  void didUpdateWidget(AgentTranscript oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.allRuns != widget.allRuns) _indexRuns();
+    if (oldWidget.storyRounds != widget.storyRounds) _indexRounds();
+  }
+
+  void _indexRuns() {
+    _children = {};
+    for (final run in widget.allRuns) {
+      if (run.parentId case final parent?) (_children[parent] ??= []).add(run);
+    }
+    for (final children in _children.values) {
+      children.sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    }
+  }
+
+  void _indexRounds() {
+    _rounds = {for (final round in widget.storyRounds) round.id: round};
+  }
+
   final _scroll = ScrollController();
   bool _showLatestButton = false;
   @override
@@ -115,12 +125,7 @@ class _AgentTranscriptState extends State<AgentTranscript> {
   @override
   Widget build(BuildContext context) {
     if (widget.records.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(AppSpacing.lg),
-          child: Text('描述下一步任务，开始写作。', textAlign: TextAlign.center),
-        ),
-      );
+      return const AppEmptyState(icon: Icons.edit_note, title: '描述下一步任务，开始写作。');
     }
     return Stack(
       children: [
@@ -159,21 +164,12 @@ class _AgentTranscriptState extends State<AgentTranscript> {
                       record: record,
                       showRetry: record.id == widget.retryReplyId,
                       onRetry: widget.onRetry,
-                      round: widget.storyRounds
-                          .where(
-                            (r) =>
-                                (record.role == AgentRole.writer ||
-                                    record.role == AgentRole.coordinator) &&
-                                r.id == record.roundRunId,
-                          )
-                          .firstOrNull,
-                      children:
-                          widget.allRuns
-                              .where((r) => r.parentId == record.id)
-                              .toList()
-                            ..sort(
-                              (a, b) => a.startedAt.compareTo(b.startedAt),
-                            ),
+                      round:
+                          record.role == AgentRole.writer ||
+                              record.role == AgentRole.coordinator
+                          ? _rounds[record.roundRunId]
+                          : null,
+                      children: _children[record.id] ?? const [],
                     ),
                   ),
                 );
@@ -216,6 +212,11 @@ class _RunTranscript extends StatefulWidget {
 
 class _RunTranscriptState extends State<_RunTranscript> {
   late bool _expanded = !_hasResult;
+  late String _usage = _summarizeUsage();
+  String _summarizeUsage() => _usageLabel(
+    aggregateRunUsage(record, children),
+    completed: record.status == AgentRunStatus.completed,
+  );
   AgentRunRecord get record => widget.record;
   List<AgentRunRecord> get children => widget.children;
   bool get _hasResult =>
@@ -223,6 +224,9 @@ class _RunTranscriptState extends State<_RunTranscript> {
   @override
   void didUpdateWidget(_RunTranscript oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.record != record || oldWidget.children != children) {
+      _usage = _summarizeUsage();
+    }
     if ((oldWidget.round == null && widget.round != null) ||
         (oldWidget.record.status == AgentRunStatus.running &&
             record.status != AgentRunStatus.running)) {
@@ -272,7 +276,7 @@ class _RunTranscriptState extends State<_RunTranscript> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  _AgentMarkdown(
+                  ReadingMarkdownView(
                     content: widget.round?.document.content ?? record.content,
                   ),
                   if (record.steps
@@ -348,10 +352,7 @@ class _RunTranscriptState extends State<_RunTranscript> {
                       step: record.steps[i],
                       record: record,
                     ),
-                  Text(
-                    agentTreeUsageLabel(record, [record, ...children]),
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  Text(_usage, style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
@@ -366,10 +367,7 @@ class _RunTranscriptState extends State<_RunTranscript> {
           if (record.error.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: SelectableText(
-                record.error,
-                style: TextStyle(color: theme.colorScheme.error),
-              ),
+              child: AppInlineNotice.error(message: record.error),
             ),
           const SizedBox(height: AppSpacing.xs),
           Semantics(
@@ -387,23 +385,53 @@ class _RunTranscriptState extends State<_RunTranscript> {
   }
 }
 
-class _StepView extends StatelessWidget {
+class _StepView extends StatefulWidget {
   const _StepView({super.key, required this.step, required this.record});
   final AgentStep step;
   final AgentRunRecord record;
   @override
+  State<_StepView> createState() => _StepViewState();
+}
+
+class _StepViewState extends State<_StepView> {
+  Object? _toolLabel;
+  String _details = '';
+  @override
+  void initState() {
+    super.initState();
+    _updateTool();
+  }
+
+  @override
+  void didUpdateWidget(_StepView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.step.kind != widget.step.kind ||
+        oldWidget.step.content != widget.step.content) {
+      _updateTool();
+    }
+  }
+
+  void _updateTool() {
+    if (widget.step.kind != AgentStepKind.tool) return;
+    Map<String, dynamic>? payload;
+    try {
+      payload = jsonDecode(widget.step.content) as Map<String, dynamic>;
+    } catch (_) {
+      /* 旧记录保持可读。 */
+    }
+    final arguments = payload?['arguments'];
+    _toolLabel = arguments is Map
+        ? arguments['name'] ?? arguments['role'] ?? arguments['task_id']
+        : null;
+    _details = _formatTool(payload, widget.step.content);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final step = widget.step;
+    final record = widget.record;
     if (step.kind == AgentStepKind.tool) {
-      Map<String, dynamic>? payload;
-      try {
-        payload = jsonDecode(step.content) as Map<String, dynamic>;
-      } catch (_) {
-        /* 旧记录保持可读。 */
-      }
-      final arguments = payload?['arguments'];
-      final name = arguments is Map
-          ? arguments['name'] ?? arguments['role'] ?? arguments['task_id']
-          : null;
+      final name = _toolLabel;
       return ExpansionTile(
         tilePadding: EdgeInsets.zero,
         minTileHeight: 48,
@@ -436,7 +464,7 @@ class _StepView extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: SelectableText(_formatTool(payload, step.content)),
+            child: SelectableText(_details),
           ),
         ],
       );
@@ -463,7 +491,7 @@ class _StepView extends StatelessWidget {
           if (step.content.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: _AgentMarkdown(content: step.content),
+              child: ReadingMarkdownView(content: step.content),
             ),
           if (step.usage != null) LlmReplyUsage(usage: step.usage!),
         ],
@@ -485,20 +513,6 @@ class _StepView extends StatelessWidget {
       children: [details],
     );
   }
-}
-
-class _AgentMarkdown extends StatelessWidget {
-  const _AgentMarkdown({required this.content});
-  final String content;
-  @override
-  Widget build(BuildContext context) => ReadingMarkdownMaterial(
-    child: smooth_md.SmoothMarkdown(
-      data: content,
-      selectable: true,
-      contextMenuBuilder: readingMarkdownContextMenuBuilder,
-      styleSheet: readingMarkdownStyle(Theme.of(context)),
-    ),
-  );
 }
 
 String _formatTool(Map<String, dynamic>? payload, String fallback) {

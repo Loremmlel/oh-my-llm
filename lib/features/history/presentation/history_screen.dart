@@ -7,8 +7,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
+import 'package:oh_my_llm/core/widgets/app_grouped_list.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
-import 'package:oh_my_llm/core/widgets/dialogs/rename_conversation_dialog.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/app_text_input_dialog.dart';
+import 'package:oh_my_llm/core/widgets/paged_selection_controller.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_paginated_list_shell.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
 import 'package:oh_my_llm/features/chat/application/history/history_pagination_controller.dart';
@@ -16,7 +18,6 @@ import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_contr
 import 'package:oh_my_llm/features/chat/domain/chat_conversation_groups.dart';
 import 'package:oh_my_llm/features/chat/domain/history_pagination_state.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/sidebar/grouped_conversation_list.dart';
 import 'package:oh_my_llm/features/history/presentation/widgets/empty_history_view.dart';
 import 'package:oh_my_llm/features/history/presentation/widgets/history_conversation_tile.dart';
 import 'package:oh_my_llm/features/history/presentation/widgets/history_toolbar.dart';
@@ -93,14 +94,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Timer? _searchDebounceTimer;
 
   /// 当前页选择集合；翻页、容量变化、搜索生效前清空。
-  final Set<String> _selectedConversationIds = <String>{};
-  bool _selectionRequested = false;
-
-  /// Shift 区间选择的锚点；只在当前页内有效。
-  String? _selectionAnchorId;
-
-  bool get _selectionMode =>
-      _selectionRequested || _selectedConversationIds.isNotEmpty;
+  final _selection = PagedSelectionController();
 
   @override
   void initState() {
@@ -220,13 +214,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         currentDestination: AppDestination.history,
         title: '历史对话',
         // 选择态是页面本地返回目标：系统返回优先清选择，而不是直接退回对话页。
-        hasLocalBackTarget: _selectionMode,
+        hasLocalBackTarget: _selection.active,
         onLocalBack: _clearSelection,
         body: AppPaginatedListShell(
           header: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: HistoryToolbar(
-              mode: _selectionMode
+              mode: _selection.active
                   ? HistoryToolbarMode.selection
                   : HistoryToolbarMode.search,
               searchController: _searchController,
@@ -242,14 +236,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 }
               },
               onEnterSelection: () =>
-                  setState(() => _selectionRequested = true),
-              selectedCount: _selectedConversationIds.length,
+                  setState(() => _selection.requested = true),
+              selectedCount: _selection.ids.length,
               hasConversations: paginationState.hasAnyConversations,
               onSearchChanged: _handleSearchChanged,
               onSearchCleared: _handleSearchCleared,
               onSelectCurrentPage: _selectCurrentPage,
               onClearSelection: _clearSelection,
-              onDeletePressed: _selectedConversationIds.isEmpty
+              onDeletePressed: _selection.ids.isEmpty
                   ? null
                   : _confirmDeleteSelected,
               onExitSelection: _clearSelection,
@@ -317,27 +311,25 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       paginationState.conversations,
     );
 
-    return GroupedConversationList(
-      groups: groups,
+    return AppGroupedList(
+      groups: groups.map(
+        (g) => (title: g.bucket.label, items: g.conversations),
+      ),
       scrollController: scrollController,
       // 与收藏夹内容页一致：整页列表自带滚动区边距，不再依赖外层容器。
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       itemBuilder: (context, conversation) {
-        return Padding(
-          padding: EdgeInsets.zero,
-          child: HistoryConversationTile(
-            conversation: conversation,
-            selected: _selectedConversationIds.contains(conversation.id),
-            selectionMode: _selectionMode,
-            contextMenuKey: GlobalObjectKey('history-tile-${conversation.id}'),
-            onTap: () => _handleRowTap(conversation),
-            onLongPress: () => _toggleSelectionWithAnchor(conversation.id),
-            onSelectRequested: () =>
-                _toggleSelectionWithAnchor(conversation.id),
-            onRenameRequested: () =>
-                _showRenameDialog(conversation: conversation),
-            onDeleteRequested: () => _confirmDeleteSingle(conversation.id),
-          ),
+        return HistoryConversationTile(
+          conversation: conversation,
+          selected: _selection.ids.contains(conversation.id),
+          selectionMode: _selection.active,
+          contextMenuKey: GlobalObjectKey('history-tile-${conversation.id}'),
+          onTap: () => _handleRowTap(conversation),
+          onLongPress: () => _toggleSelectionWithAnchor(conversation.id),
+          onSelectRequested: () => _toggleSelectionWithAnchor(conversation.id),
+          onRenameRequested: () =>
+              _showRenameDialog(conversation: conversation),
+          onDeleteRequested: () => _confirmDeleteSingle(conversation.id),
         );
       },
     );
@@ -346,12 +338,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   // ── 选择 ─────────────────────────────────────────────────────────────────
 
   void _handleRowTap(ChatConversationSummary conversation) {
-    final keyboard = HardwareKeyboard.instance;
-    if (_selectionMode ||
-        keyboard.isControlPressed ||
-        keyboard.isShiftPressed) {
-      if (keyboard.isShiftPressed && _selectionAnchorId != null) {
-        _selectRangeTo(conversation.id);
+    if (_selection.handlesTap) {
+      if (HardwareKeyboard.instance.isShiftPressed &&
+          _selection.anchor != null) {
+        setState(() => _selection.selectRange(conversation.id, _pageIds));
         return;
       }
       _toggleSelectionWithAnchor(conversation.id);
@@ -373,94 +363,46 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   /// 切换单项选择并更新区间锚点。
   void _toggleSelectionWithAnchor(String conversationId) {
     setState(() {
-      if (_selectedConversationIds.contains(conversationId)) {
-        _selectedConversationIds.remove(conversationId);
-      } else {
-        _selectedConversationIds.add(conversationId);
-      }
-      _selectionAnchorId = conversationId;
+      _selection.toggle(conversationId);
     });
   }
 
   /// Shift 区间选择：从锚点到目标在当前页顺序上取闭区间全部选中。
-  void _selectRangeTo(String targetId) {
-    final ids = ref
-        .read(historyPaginationProvider)
-        .conversations
-        .map((c) => c.id)
-        .toList(growable: false);
-    final anchorIndex = ids.indexOf(_selectionAnchorId!);
-    final targetIndex = ids.indexOf(targetId);
-    setState(() {
-      if (anchorIndex < 0 || targetIndex < 0) {
-        _selectedConversationIds.add(targetId);
-      } else {
-        final start = anchorIndex <= targetIndex ? anchorIndex : targetIndex;
-        final end = anchorIndex <= targetIndex ? targetIndex : anchorIndex;
-        for (var i = start; i <= end; i++) {
-          _selectedConversationIds.add(ids[i]);
-        }
-      }
-    });
-  }
+  List<String> get _pageIds => ref
+      .read(historyPaginationProvider)
+      .conversations
+      .map((c) => c.id)
+      .toList(growable: false);
 
   /// Ctrl+A 等价：选择当前页全部会话。
-  void _selectCurrentPage() {
-    final ids = ref
-        .read(historyPaginationProvider)
-        .conversations
-        .map((c) => c.id)
-        .toSet();
-    if (ids.isEmpty) return;
-    setState(() {
-      _selectedConversationIds.addAll(ids);
-      _selectionAnchorId = null;
-    });
-  }
+  void _selectCurrentPage() => setState(() => _selection.selectPage(_pageIds));
 
   void _clearSelection() {
-    setState(() {
-      _selectionRequested = false;
-      _selectedConversationIds.clear();
-      _selectionAnchorId = null;
-    });
+    setState(_selection.clear);
   }
 
   /// 翻页 / 容量变化 / 搜索生效前的窗口变更准备：清空选择与锚点。
   void _prepareForWindowChange() {
-    if (!_selectionMode && _selectionAnchorId == null) return;
-    setState(() {
-      _selectionRequested = false;
-      _selectedConversationIds.clear();
-      _selectionAnchorId = null;
-    });
+    if (!_selection.active && _selection.anchor == null) return;
+    setState(_selection.clear);
   }
 
   // ── 键盘 ─────────────────────────────────────────────────────────────────
 
   void _handleKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return;
-    final keyboard = HardwareKeyboard.instance;
-
-    if (keyboard.isControlPressed &&
-        event.logicalKey == LogicalKeyboardKey.keyA) {
-      _selectCurrentPage();
-      return;
-    }
-    if (_selectionMode && event.logicalKey == LogicalKeyboardKey.escape) {
-      _clearSelection();
-      return;
-    }
-    if (_selectionMode && event.logicalKey == LogicalKeyboardKey.delete) {
-      unawaited(_confirmDeleteSelected());
+    if (_selection.handleKey(
+      event,
+      selectAll: _selectCurrentPage,
+      clearSelection: _clearSelection,
+      delete: () => unawaited(_confirmDeleteSelected()),
+    )) {
       return;
     }
     if (event.logicalKey == LogicalKeyboardKey.contextMenu) {
       final anchor =
-          _selectionAnchorId ??
-          (_selectedConversationIds.isEmpty
-              ? null
-              : _selectedConversationIds.first);
+          _selection.anchor ??
+          (_selection.ids.isEmpty ? null : _selection.ids.first);
       if (anchor != null) {
         _openContextMenuFor(anchor);
       }
@@ -547,8 +489,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }) async {
     final nextTitle = await showDialog<String>(
       context: context,
-      builder: (dialogContext) =>
-          RenameConversationDialog(initialTitle: conversation.resolvedTitle),
+      builder: (dialogContext) => AppTextInputDialog(
+        title: '重命名会话',
+        decoration: const InputDecoration(labelText: '会话标题'),
+        validator: AppTextInputDialog.requireTitle,
+        initialValue: conversation.resolvedTitle,
+      ),
     );
 
     if (!mounted || nextTitle == null || nextTitle.trim().isEmpty) return;
@@ -573,7 +519,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Future<void> _confirmDeleteSingle(String conversationId) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AppConfirmDialog(
+      builder: (context) => const AppConfirmDialog(
         title: '删除选中的对话',
         message: '将删除 1 个会话，此操作不可撤销。',
         confirmLabel: '确认删除',
@@ -586,7 +532,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
   /// 批量删除入口（工具栏 / Delete 键）。
   Future<void> _confirmDeleteSelected() async {
-    final count = _selectedConversationIds.length;
+    final count = _selection.ids.length;
     if (count == 0) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -598,7 +544,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     );
 
     if (confirmed != true || !mounted) return;
-    await _deleteConversations(_selectedConversationIds.toSet());
+    await _deleteConversations(_selection.ids.toSet());
   }
 
   Future<void> _deleteConversations(Set<String> deletedIds) async {

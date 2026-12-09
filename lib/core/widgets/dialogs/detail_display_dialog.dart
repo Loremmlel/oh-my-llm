@@ -37,7 +37,7 @@ class DetailDisplayDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
+    final screenHeight = MediaQuery.sizeOf(context).height;
     final effectiveMaxHeight = maxContentHeight ?? (screenHeight * 0.65);
 
     return AppDialogActions(

@@ -143,19 +143,11 @@ class _StreamingMarkdownViewState extends State<StreamingMarkdownView> {
 
   /// 构建带主题样式的 Markdown。
   Widget _buildMarkdownWidget(BuildContext context, String content) {
-    final theme = Theme.of(context);
     final normalizedContent = normalizeLatexLikeTextForDisplay(content);
     final data = normalizedContent.isEmpty && widget.isStreaming
         ? '_正在等待模型返回内容..._'
         : normalizedContent;
-    return ReadingMarkdownMaterial(
-      child: smooth_md.SmoothMarkdown(
-        data: data,
-        selectable: true,
-        contextMenuBuilder: readingMarkdownContextMenuBuilder,
-        styleSheet: readingMarkdownStyle(theme),
-      ),
-    );
+    return ReadingMarkdownView(content: data);
   }
 
   // ── 构建 ─────────────────────────────────────────────────────────────────

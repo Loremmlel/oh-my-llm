@@ -199,6 +199,11 @@ class ImportBoundaryChecker {
       return violation('LLM_IMPLEMENTATION_BOUNDARY', 'LLM 契约保持中立，协议实现仅由组合层装配');
     }
 
+    if (sourceLayer == 'presentation' &&
+        targetLayer == 'presentation' &&
+        sourceFeature != targetFeature) {
+      return violation('CROSS_FEATURE_PRESENTATION', '跨 feature 的共享界面应提取为共享组件');
+    }
     if (sourceLayer == 'presentation' && targetLayer == 'data') {
       return violation('PRESENTATION_TO_DATA', 'presentation 不得导入 data');
     }

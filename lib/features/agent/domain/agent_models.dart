@@ -282,3 +282,17 @@ class AgentWorkspaceException implements Exception {
   @override
   String toString() => message;
 }
+
+AgentRunUsage aggregateRunUsage(
+  AgentRunRecord root,
+  Iterable<AgentRunRecord> children,
+) {
+  var total = root.usage;
+  for (final child in children) {
+    total = total.add(
+      child.usage,
+      completed: child.status == AgentRunStatus.completed,
+    );
+  }
+  return total;
+}

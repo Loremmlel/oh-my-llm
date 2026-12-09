@@ -58,3 +58,28 @@ class AppDialogActions extends StatelessWidget {
     child: child,
   );
 }
+
+/// 表单的键盘取消和系统返回经过同一个退出保护。
+class AppFormGuard extends StatelessWidget {
+  const AppFormGuard({
+    required this.canPop,
+    required this.child,
+    this.onRequestLeave,
+    this.onSubmit,
+    super.key,
+  });
+  final bool canPop;
+  final VoidCallback? onRequestLeave, onSubmit;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => AppDialogActions(
+    onSubmit: onSubmit,
+    child: PopScope<void>(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onRequestLeave?.call();
+      },
+      child: child,
+    ),
+  );
+}

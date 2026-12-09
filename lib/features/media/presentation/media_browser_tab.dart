@@ -20,18 +20,13 @@ import 'package:oh_my_llm/features/media/presentation/widgets/media_grid_view.da
 /// TabBarView 离屏保留本组件不代表媒体页面会话仍有效；会话边界由
 /// app composition 在切离媒体 Tab 时统一 reset。
 /// [onExitMediaBrowser] 供错误/失效会话的显式「返回连接」按钮调用。
-class MediaBrowserTab extends ConsumerStatefulWidget {
+class MediaBrowserTab extends ConsumerWidget {
   final VoidCallback onExitMediaBrowser;
 
   const MediaBrowserTab({super.key, required this.onExitMediaBrowser});
 
   @override
-  ConsumerState<MediaBrowserTab> createState() => _MediaBrowserTabState();
-}
-
-class _MediaBrowserTabState extends ConsumerState<MediaBrowserTab> {
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(mediaLibrarySessionProvider);
     final state = ref.watch(mediaBrowserControllerProvider);
     // 监听目录切换 -> 清空随机播放列表
@@ -54,7 +49,7 @@ class _MediaBrowserTabState extends ConsumerState<MediaBrowserTab> {
         description: '请返回同步页重新打开媒体浏览器。',
         action: FilledButton(
           // 返回按钮切回「连接」Tab，用户在此重新配置根目录或连接服务端
-          onPressed: widget.onExitMediaBrowser,
+          onPressed: onExitMediaBrowser,
           child: const Text('返回连接'),
         ),
       ),

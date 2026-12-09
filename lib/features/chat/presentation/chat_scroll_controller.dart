@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -134,7 +135,7 @@ class ChatScrollController {
     await itemScrollController.scrollTo(
       index: targetIndex,
       alignment: _computeScrollAlignment(),
-      duration: const Duration(milliseconds: 240),
+      duration: AppAnimations.pageTransition,
       curve: Curves.easeOut,
     );
     _scheduleVisibleItemsSync();
@@ -160,7 +161,7 @@ class ChatScrollController {
 
     await itemScrollController.scrollTo(
       index: targetIndex,
-      duration: const Duration(milliseconds: 240),
+      duration: AppAnimations.pageTransition,
       curve: Curves.easeOutCubic,
       alignment: 0.12,
     );

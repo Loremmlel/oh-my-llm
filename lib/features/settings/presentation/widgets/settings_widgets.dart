@@ -1,3 +1,4 @@
+export 'package:oh_my_llm/core/widgets/settings_section_card.dart';
 export 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/fixed_prompt_sequence_editor.dart';
 export 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/memory_prompt_editor.dart';
 export 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/preset_prompt_editor.dart';
@@ -12,4 +13,3 @@ export 'package:oh_my_llm/features/settings/presentation/widgets/providers/lists
 export 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_entity_row.dart';
 export 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_scaffold.dart';
 export 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
-export 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';

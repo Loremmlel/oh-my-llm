@@ -52,16 +52,6 @@ enum AppDestination {
   final String label;
   final IconData icon;
   final IconData selectedIcon;
-
-  /// 从路由路径解析所属顶层入口，供常驻壳层高亮当前导航项。
-  static AppDestination fromPath(String path) {
-    for (final destination in AppDestination.values) {
-      if (path == destination.path || path.startsWith('${destination.path}/')) {
-        return destination;
-      }
-    }
-    return AppDestination.chat;
-  }
 }
 
 /// 非顶层路由的稳定名称与参数键，供 route builder、导航发起方与测试共享。
@@ -69,6 +59,13 @@ enum AppDestination {
 /// 详情/媒体页面是顶层页面的子页面，不进入 [AppDestination.values]，
 /// 否则会错误出现在 NavigationRail/NavigationBar。
 abstract final class AppRouteName {
+  static const presetEditor = 'presetEditor';
+  static const worldBookEditor = 'worldBookEditor';
+  static const memoryPromptEditor = 'memoryPromptEditor';
+  static const templatePromptEditor = 'templatePromptEditor';
+  static const fixedSequenceEditor = 'fixedSequenceEditor';
+  static const chatImage = 'chatImage';
+  static const agentRun = 'agentRun';
   static const chatAssistantMessageEditor = 'chatAssistantMessageEditor';
   static const favoriteCollectionItems = 'favoriteCollectionItems';
   static const favoriteItemDetail = 'favoriteItemDetail';

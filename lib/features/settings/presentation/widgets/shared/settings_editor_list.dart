@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
-
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_state_mixin.dart';
 
 /// 世界书、预设与固定顺序编辑共用条目工具栏、列表间距和滚动区域。
@@ -110,44 +110,35 @@ class SettingsEditorListTile extends StatelessWidget {
         : rawTitle.trim();
     return Semantics(
       selected: selected,
-      child: AnimatedContainer(
-        duration: AppAnimations.quickTransition,
-        curve: AppAnimations.standardCurve,
-        decoration: BoxDecoration(
-          color: selected
-              ? theme.uiColors.selection
-              : theme.uiColors.selection.withValues(alpha: 0),
-          border: BorderDirectional(
-            start: BorderSide(
-              color: selected
-                  ? colors.primary
-                  : colors.primary.withValues(alpha: 0),
-              width: 3,
-            ),
+      child: AppSelectableSurface(
+        selected: selected,
+        border: BorderDirectional(
+          start: BorderSide(
+            color: selected
+                ? colors.primary
+                : colors.primary.withValues(alpha: 0),
+            width: 3,
           ),
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      resolvedTitle,
-                      style: theme.textTheme.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    resolvedTitle,
+                    style: theme.textTheme.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  if (status != null) ...[
-                    const SizedBox(width: AppSpacing.xs),
-                    Text(status!, style: theme.textTheme.bodySmall),
-                  ],
+                ),
+                if (status != null) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(status!, style: theme.textTheme.bodySmall),
                 ],
-              ),
+              ],
             ),
           ),
         ),
@@ -346,7 +337,9 @@ mixin SettingsItemListEditorMixin<T extends StatefulWidget, E>
 
     Widget buildDetail({required bool isWide, required bool expandContent}) {
       final current = selectedItem;
-      if (current == null) return Center(child: Text(emptyText));
+      if (current == null) {
+        return AppEmptyState(icon: Icons.edit_note, title: emptyText);
+      }
       final body = detailBuilder(
         context,
         current,
@@ -371,146 +364,136 @@ mixin SettingsItemListEditorMixin<T extends StatefulWidget, E>
       );
     }
 
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: itemTitleController,
-      builder: (context, _, _) {
-        if (isCompact) {
-          final detail = buildDetail(
-            isWide: false,
-            expandContent: expandDetail,
-          );
-          final selectedKey = selectedItem == null
+    if (isCompact) {
+      final detail = buildDetail(isWide: false, expandContent: expandDetail);
+      final selectedKey = selectedItem == null
+          ? null
+          : itemIdOf(selectedItem as E);
+      final stackCompactActions =
+          constraints.maxWidth < 360 ||
+          MediaQuery.textScalerOf(context).scale(1) > 1.3;
+      final selector = ValueListenableBuilder<TextEditingValue>(
+        valueListenable: itemTitleController,
+        builder: (context, _, _) => AppDropdownField<int>(
+          key: ValueKey('compact-item-selector-$selectedKey'),
+          fillWidth: true,
+          initialValue: selectedIndex >= 0 && selectedIndex < items.length
+              ? selectedIndex
+              : null,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: selectLabel),
+          items: [
+            for (var i = 0; i < items.length; i++)
+              DropdownMenuItem(
+                value: i,
+                child: Text(
+                  '${i + 1}. ${_resolvedTitleAt(i)}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: isSaving
               ? null
-              : itemIdOf(selectedItem as E);
-          final stackCompactActions =
-              constraints.maxWidth < 360 ||
-              MediaQuery.textScalerOf(context).scale(1) > 1.3;
-          final selector = AppDropdownField<int>(
-            key: ValueKey('compact-item-selector-$selectedKey'),
-            fillWidth: true,
-            initialValue: selectedIndex >= 0 && selectedIndex < items.length
-                ? selectedIndex
-                : null,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: selectLabel),
-            items: [
-              for (var i = 0; i < items.length; i++)
-                DropdownMenuItem(
-                  value: i,
-                  child: Text(
-                    '${i + 1}. ${_resolvedTitleAt(i)}',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: isSaving
-                ? null
-                : (value) {
-                    if (value != null) {
-                      setState(() => selectItem(value));
-                    }
-                  },
-          );
-          final actions = <Widget>[
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: isSaving ? null : onAdd,
-              tooltip: addLabel,
-              icon: const Icon(Icons.add),
-            ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: onMoveUp,
-              tooltip: '上移',
-              icon: const Icon(Icons.arrow_upward_rounded),
-            ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: onMoveDown,
-              tooltip: '下移',
-              icon: const Icon(Icons.arrow_downward_rounded),
-            ),
-            if (onDelete != null)
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: onDelete,
-                tooltip: deleteLabel,
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
-          ];
-          return Column(
-            mainAxisSize: expandDetail ? MainAxisSize.max : MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              if (stackCompactActions) ...[
-                selector,
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: actions,
-                ),
-              ] else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(child: selector),
-                    const SizedBox(width: 4),
-                    ...actions,
-                  ],
-                ),
-              const SizedBox(height: AppSpacing.sm),
-              Flexible(
-                fit: expandDetail ? FlexFit.tight : FlexFit.loose,
-                child: detail,
-              ),
-            ],
-          );
-        }
-
-        return SizedBox(
-          height: constraints.maxHeight,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: 280,
-                child: SettingsEditorList(
-                  itemLabel: itemLabel,
-                  addLabel: addLabel,
-                  itemCount: items.length,
-                  itemBuilder: (_, index) => SettingsEditorListTile(
-                    title: itemTitleOf(items[index]),
-                    titleController: index == selectedIndex
-                        ? itemTitleController
-                        : null,
-                    emptyTitle: emptyItemTitle,
-                    status: itemStatusOf(items[index]),
-                    selected: index == selectedIndex,
-                    onTap: isSaving
-                        ? null
-                        : () => setState(() => selectItem(index)),
-                  ),
-                  onAdd: isSaving ? null : onAdd,
-                  onMoveUp: onMoveUp,
-                  onMoveDown: onMoveDown,
-                ),
-              ),
-              const VerticalDivider(width: 33),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    header,
-                    Expanded(
-                      child: buildDetail(isWide: true, expandContent: true),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              : (value) {
+                  if (value != null) {
+                    setState(() => selectItem(value));
+                  }
+                },
+        ),
+      );
+      final actions = <Widget>[
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          onPressed: isSaving ? null : onAdd,
+          tooltip: addLabel,
+          icon: const Icon(Icons.add),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          onPressed: onMoveUp,
+          tooltip: '上移',
+          icon: const Icon(Icons.arrow_upward_rounded),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          onPressed: onMoveDown,
+          tooltip: '下移',
+          icon: const Icon(Icons.arrow_downward_rounded),
+        ),
+        if (onDelete != null)
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: onDelete,
+            tooltip: deleteLabel,
+            icon: const Icon(Icons.delete_outline_rounded),
           ),
-        );
-      },
+      ];
+      return Column(
+        mainAxisSize: expandDetail ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          if (stackCompactActions) ...[
+            selector,
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: selector),
+                const SizedBox(width: 4),
+                ...actions,
+              ],
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Flexible(
+            fit: expandDetail ? FlexFit.tight : FlexFit.loose,
+            child: detail,
+          ),
+        ],
+      );
+    }
+
+    return SizedBox(
+      height: constraints.maxHeight,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 280,
+            child: SettingsEditorList(
+              itemLabel: itemLabel,
+              addLabel: addLabel,
+              itemCount: items.length,
+              itemBuilder: (_, index) => SettingsEditorListTile(
+                title: itemTitleOf(items[index]),
+                titleController: index == selectedIndex
+                    ? itemTitleController
+                    : null,
+                emptyTitle: emptyItemTitle,
+                status: itemStatusOf(items[index]),
+                selected: index == selectedIndex,
+                onTap: isSaving
+                    ? null
+                    : () => setState(() => selectItem(index)),
+              ),
+              onAdd: isSaving ? null : onAdd,
+              onMoveUp: onMoveUp,
+              onMoveDown: onMoveDown,
+            ),
+          ),
+          const VerticalDivider(width: 33),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                Expanded(child: buildDetail(isWide: true, expandContent: true)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

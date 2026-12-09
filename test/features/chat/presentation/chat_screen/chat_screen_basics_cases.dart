@@ -4,12 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_inline_error_card.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/chat_messages_panel.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/memory_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
@@ -97,7 +97,7 @@ void registerChatScreenBasicsTests() {
     expect(find.textContaining('缺少值参数'), findsWidgets);
     expect(
       find.descendant(
-        of: find.byType(ChatInlineErrorCard),
+        of: find.byType(AppInlineNotice),
         matching: find.textContaining('缺少值参数'),
       ),
       findsOneWidget,
@@ -293,10 +293,8 @@ void registerChatScreenBasicsTests() {
     await tester.pumpAndSettle();
 
     expect(find.text('输入区已隐藏'), findsOneWidget);
-    expect(find.byTooltip('发送').hitTestable(), findsNothing);
-    await tester.tap(find.byTooltip('发送'), warnIfMissed: false);
-    // 折叠态下点击不产生任何请求，单帧处理该 tap 即可。
-    await tester.pump();
+    expect(find.byTooltip('发送'), findsNothing);
+    expect(chatMessageComposerFinder, findsNothing);
     expect(fakeClient.requestHistory, isEmpty);
 
     await tester.tap(find.byTooltip('展开输入区'));

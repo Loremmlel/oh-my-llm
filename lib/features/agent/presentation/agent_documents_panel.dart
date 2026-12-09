@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
-import 'package:oh_my_llm/core/widgets/app_text_tab.dart';
 import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_document_editor.dart';
+import 'package:oh_my_llm/features/agent/presentation/app_text_tab.dart';
 
 class AgentDocumentsPanel extends ConsumerStatefulWidget {
   const AgentDocumentsPanel({super.key});
@@ -19,7 +20,11 @@ class _AgentDocumentsPanelState extends ConsumerState<AgentDocumentsPanel> {
   AgentDocumentKind? _kind;
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(agentWorkspaceProvider);
+    final state = ref.watch(
+      agentWorkspaceProvider.select(
+        (s) => (documents: s.documents, busy: s.busy),
+      ),
+    );
     final documents = state.documents
         .where((d) => _kind == null || d.kind == _kind)
         .toList();
@@ -94,8 +99,10 @@ class _AgentDocumentsPanelState extends ConsumerState<AgentDocumentsPanel> {
             revealKey: _kind ?? 'all',
             slideOffsetY: 4,
             child: documents.isEmpty
-                ? const Center(
-                    child: Text('此分类还没有资料。新建文档时可以选择世界书、人物卡、剧本或普通文档。'),
+                ? const AppEmptyState(
+                    icon: Icons.description_outlined,
+                    title: '此分类还没有资料。',
+                    description: '新建文档时可以选择世界书、人物卡、剧本或普通文档。',
                   )
                 : ListView.builder(
                     key: ValueKey(_kind),

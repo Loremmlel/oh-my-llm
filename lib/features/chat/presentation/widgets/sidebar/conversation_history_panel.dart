@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
-
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/app_grouped_list.dart';
+import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
 import 'package:oh_my_llm/features/chat/domain/chat_conversation_groups.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/sidebar/grouped_conversation_list.dart';
 
 /// 聊天页侧边历史面板，用于快速切换会话。
 class ConversationHistoryPanel extends StatelessWidget {
@@ -50,52 +50,46 @@ class ConversationHistoryPanel extends StatelessWidget {
           const SizedBox(height: AppSpacing.xxs),
           Expanded(
             child: groups.isEmpty
-                ? const Center(child: Text('还没有已保存的会话记录。'))
-                : GroupedConversationList(
-                    groups: groups,
+                ? const AppEmptyState(
+                    icon: Icons.history_rounded,
+                    title: '还没有已保存的会话记录。',
+                  )
+                : AppGroupedList(
+                    groups: groups.map(
+                      (g) => (title: g.bucket.label, items: g.conversations),
+                    ),
                     itemBuilder: (context, conversation) {
-                      final theme = Theme.of(context);
                       final isSelected =
                           conversation.id == activeConversationId;
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 1),
                         // 背景与墨水在行内绘制，才会随条目一起受到列表视口裁剪。
-                        child: AnimatedContainer(
-                          duration: AppAnimations.quickTransition,
-                          curve: AppAnimations.standardCurve,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? theme.uiColors.selection
-                                : theme.uiColors.selection.withValues(alpha: 0),
-                            borderRadius: BorderRadius.circular(AppRadii.sm),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: ListTile(
-                              dense: true,
-                              visualDensity: const VisualDensity(vertical: -1),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sm,
-                              ),
-                              selected: isSelected,
-                              selectedTileColor: Colors.transparent,
-                              title: Tooltip(
-                                message: conversation.resolvedTitle,
-                                child: Text(
-                                  conversation.resolvedTitle,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontWeight: isSelected
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              onTap: () =>
-                                  onConversationSelected(conversation.id),
+                        child: AppSelectableSurface(
+                          selected: isSelected,
+                          borderRadius: BorderRadius.circular(AppRadii.sm),
+                          child: ListTile(
+                            dense: true,
+                            visualDensity: const VisualDensity(vertical: -1),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
                             ),
+                            selected: isSelected,
+                            selectedTileColor: Colors.transparent,
+                            title: Tooltip(
+                              message: conversation.resolvedTitle,
+                              child: Text(
+                                conversation.resolvedTitle,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            onTap: () =>
+                                onConversationSelected(conversation.id),
                           ),
                         ),
                       );

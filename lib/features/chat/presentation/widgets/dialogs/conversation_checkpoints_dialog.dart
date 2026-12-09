@@ -2,19 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/app_utils.dart';
-import 'package:oh_my_llm/core/widgets/adaptive_master_detail_layout.dart';
+import 'package:oh_my_llm/core/utils/chat_word_counter.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_field_group.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
+import 'package:oh_my_llm/core/widgets/streaming_markdown_view.dart';
 import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
-import 'package:oh_my_llm/features/chat/domain/chat_word_counter.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/adaptive_master_detail_layout.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/checkpoint_selection_header.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/checkpoint_selection_tile.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/streaming_markdown_view.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/memory_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
@@ -57,19 +58,30 @@ class _ConversationCheckpointsDialogState
   }
 
   Widget _buildAlertDialog(BuildContext context) {
-    final conversation = ref.watch(activeChatConversationProvider);
+    ref.watch(
+      activeChatConversationProvider.select(
+        (c) => (
+          c.checkpoints,
+          c.selectedCheckpointId,
+          c.messageNodes,
+          c.selectedChildByParentId,
+          c.reasoningEnabled,
+          c.reasoningEffort,
+        ),
+      ),
+    );
+    final conversation = ref.read(activeChatConversationProvider);
     final memoryPrompts = ref.watch(memoryPromptsProvider);
     final isBusy = ref.watch(isChatBusyProvider);
-    // 必须在选中项计算之前兜底默认值：否则首次构建时 selectedMemoryPrompt
-    // 恒为 null，创建按钮被禁用且没有后续重建来恢复。
-    _selectedMemoryPromptId ??= memoryPrompts.firstOrNull?.id;
+    final memoryPromptId =
+        _selectedMemoryPromptId ?? memoryPrompts.firstOrNull?.id;
     final compatibleCheckpoints = conversation.checkpoints
         .where(
           (checkpoint) => _isCheckpointCompatible(conversation, checkpoint),
         )
         .toList(growable: false);
     final selectedMemoryPrompt = memoryPrompts.where((prompt) {
-      return prompt.id == _selectedMemoryPromptId;
+      return prompt.id == memoryPromptId;
     }).firstOrNull;
     final selectedSourceCheckpointId =
         compatibleCheckpoints.any(
@@ -315,7 +327,10 @@ class _ConversationCheckpointsDialogState
               if (conversation.checkpoints.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 8),
-                  child: Center(child: Text('当前对话还没有检查点。')),
+                  child: AppEmptyState(
+                    icon: Icons.chat_bubble_outline,
+                    title: '当前对话还没有检查点。',
+                  ),
                 )
               else
                 for (final checkpoint in conversation.checkpoints.reversed)
@@ -358,7 +373,12 @@ class _ConversationCheckpointsDialogState
             ),
             const SizedBox(height: 12),
             if (conversation.checkpoints.isEmpty)
-              const Expanded(child: Center(child: Text('当前对话还没有检查点。')))
+              const Expanded(
+                child: AppEmptyState(
+                  icon: Icons.chat_bubble_outline,
+                  title: '当前对话还没有检查点。',
+                ),
+              )
             else
               Expanded(
                 child: ListView.separated(
@@ -409,46 +429,44 @@ class _ConversationCheckpointsDialogState
   }) {
     final theme = Theme.of(context);
 
-    return SizedBox(
-      child: checkpoint == null
-          ? Center(
-              child: Text(
-                '选择一个检查点后，这里会显示完整预览与元信息。',
-                style: theme.textTheme.bodyMedium,
-              ),
-            )
-          : Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(checkpoint.title, style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 8),
-                  Text(
-                    _formatCheckpointMeta(
-                      checkpoint,
-                      resolveCheckpointChain(
-                        checkpoints: conversation.checkpoints,
-                        selectedCheckpointId: checkpoint.id,
-                      ),
-                    ),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      key: ValueKey('checkpoint-preview-${checkpoint.title}'),
-                      padding: const EdgeInsets.only(right: 12),
-                      child: StreamingMarkdownView(
-                        content: checkpoint.content.trim(),
-                        isStreaming: false,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+    return checkpoint == null
+        ? Center(
+            child: Text(
+              '选择一个检查点后，这里会显示完整预览与元信息。',
+              style: theme.textTheme.bodyMedium,
             ),
-    );
+          )
+        : Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(checkpoint.title, style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 8),
+                Text(
+                  _formatCheckpointMeta(
+                    checkpoint,
+                    resolveCheckpointChain(
+                      checkpoints: conversation.checkpoints,
+                      selectedCheckpointId: checkpoint.id,
+                    ),
+                  ),
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: ValueKey('checkpoint-preview-${checkpoint.id}'),
+                    padding: const EdgeInsets.only(right: 12),
+                    child: StreamingMarkdownView(
+                      content: checkpoint.content.trim(),
+                      isStreaming: false,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
   }
 
   Widget _buildCheckpointTile(
@@ -494,7 +512,7 @@ class _ConversationCheckpointsDialogState
             ),
             if (previewContent.isNotEmpty)
               ExpansionTile(
-                key: ValueKey('checkpoint-preview-${checkpoint.title}'),
+                key: ValueKey('checkpoint-preview-${checkpoint.id}'),
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: const EdgeInsets.only(bottom: 8),
                 dense: true,

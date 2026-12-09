@@ -29,6 +29,11 @@ void main() {
         '../../b/data/store',
         'CROSS_FEATURE_DATA',
       ),
+      (
+        'features/a/presentation/ui',
+        '../../b/presentation/ui',
+        'CROSS_FEATURE_PRESENTATION',
+      ),
       for (final layer in ['application', 'data', 'presentation'])
         ('features/a/domain/model', '../$layer/x', 'REVERSE_LAYER_DEPENDENCY'),
       for (final layer in ['application', 'data'])

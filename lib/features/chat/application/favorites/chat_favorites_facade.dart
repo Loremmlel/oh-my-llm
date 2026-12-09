@@ -137,3 +137,39 @@ String resolveFavoriteUserContent(
   );
   return userMessage.content;
 }
+
+extension ChatFavoriteActions on ChatFavoritesFacade {
+  ({
+    ChatFavoriteEntry? removed,
+    ChatFavoriteDraft draft,
+    List<ChatFavoriteCollectionOption> collections,
+  })
+  toggleOrPrepare(ChatConversation conversation, ChatMessage assistantMessage) {
+    final snapshot = snapshotFor({assistantMessage.content});
+    final existing = snapshot.findByAssistantContent(assistantMessage.content);
+    if (existing != null) {
+      remove(existing.id);
+      return (
+        removed: existing,
+        draft: existing.draft,
+        collections: snapshot.collections,
+      );
+    }
+    final draft = ChatFavoriteDraft(
+      userMessageContent: resolveFavoriteUserContent(
+        conversation,
+        assistantMessage,
+      ),
+      assistantContent: assistantMessage.content,
+      assistantReasoningContent: assistantMessage.reasoningContent,
+      assistantModelDisplayName:
+          assistantMessage.resolvedAssistantModelDisplayName,
+      collectionId: snapshot.defaultCollectionId,
+      sourceAssistantMessageId: assistantMessage.id,
+      sourceConversationId: conversation.id,
+      sourceConversationTitle: conversation.resolvedTitle,
+    );
+
+    return (removed: null, draft: draft, collections: snapshot.collections);
+  }
+}
