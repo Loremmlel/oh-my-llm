@@ -63,7 +63,7 @@ void main() {
     final store = SqliteAgentStore(database);
     expect(
       database.connection.select('PRAGMA user_version').single['user_version'],
-      greaterThanOrEqualTo(20),
+      AppDatabase.currentSchemaVersion,
     );
     expect(store.loadWorkspace('novel'), isNull);
     expect(store.listDocuments('novel'), isEmpty);

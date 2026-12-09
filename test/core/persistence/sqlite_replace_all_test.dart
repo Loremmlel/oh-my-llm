@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/sqlite_replace_all.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 /// 创建测试用的内存数据库，含一张临时数据表。
 AppDatabase _createTestDb() {
@@ -16,6 +17,27 @@ AppDatabase _createTestDb() {
 
 void main() {
   group('AppDatabase', () {
+    test('主键冲突触发自动回滚时保留原始约束异常', () {
+      final db = _createTestDb();
+      addTearDown(db.close);
+      expect(
+        () => db.runInTransaction((connection) {
+          connection.execute("INSERT INTO test_items VALUES ('a', 'first')");
+          connection.execute(
+            "INSERT OR ROLLBACK INTO test_items VALUES ('a', 'second')",
+          );
+        }),
+        throwsA(
+          isA<sqlite.SqliteException>().having(
+            (error) => error.extendedResultCode,
+            'extendedResultCode',
+            sqlite.SqlExtendedError.SQLITE_CONSTRAINT_PRIMARYKEY,
+          ),
+        ),
+      );
+      expect(db.connection.select('SELECT id FROM test_items'), isEmpty);
+    });
+
     test('启用外键约束', () {
       final db = AppDatabase.inMemory();
       addTearDown(db.close);

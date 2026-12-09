@@ -326,11 +326,13 @@ void main() {
         expect(
           () => AppDatabase.forPath(path),
           throwsA(
-            isA<AppDatabaseSchemaVersionException>().having(
-              (exception) => exception.version,
-              'version',
-              version,
-            ),
+            isA<AppDatabaseSchemaVersionException>()
+                .having((exception) => exception.version, 'version', version)
+                .having(
+                  (exception) => exception.toString(),
+                  'message',
+                  contains('< ${AppDatabase.minSupportedSchemaVersion}'),
+                ),
           ),
         );
       }

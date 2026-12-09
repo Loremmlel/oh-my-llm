@@ -59,7 +59,7 @@ void main() {
         try {
           expect(
             db.connection.select('PRAGMA user_version').single['user_version'],
-            greaterThanOrEqualTo(22),
+            AppDatabase.currentSchemaVersion,
           );
           expect(
             db.connection.select(

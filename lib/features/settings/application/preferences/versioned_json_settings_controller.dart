@@ -21,6 +21,7 @@ class VersionedJsonSettingsController<T extends Object> extends Notifier<T> {
     final owner = ref;
     final store = owner.read(_storeProvider);
     final write = _writes.then((_) async {
+      if (!owner.mounted) return;
       final next = change(_persisted);
       if (next == null) return;
       await store.save(next);

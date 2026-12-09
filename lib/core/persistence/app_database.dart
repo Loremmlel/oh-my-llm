@@ -67,8 +67,8 @@ class AppDatabase {
 
   void _configure() {
     _connection.execute('PRAGMA foreign_keys = ON;');
-    if (!isInMemory) _connection.execute('PRAGMA journal_mode = WAL;');
     _connection.execute('PRAGMA busy_timeout = 5000;');
+    if (!isInMemory) _connection.execute('PRAGMA journal_mode = WAL;');
   }
 
   /// 回调同步完成后提交，抛错时回滚。读快照可指定 DEFERRED 模式。
@@ -85,7 +85,7 @@ class AppDatabase {
       _connection.execute('COMMIT;');
       return result;
     } catch (_) {
-      _connection.execute('ROLLBACK;');
+      if (!_connection.autocommit) _connection.execute('ROLLBACK;');
       rethrow;
     }
   }

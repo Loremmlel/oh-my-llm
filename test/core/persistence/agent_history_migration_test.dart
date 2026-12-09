@@ -175,7 +175,7 @@ void main() {
               database.connection
                   .select('PRAGMA user_version')
                   .single['user_version'],
-              greaterThanOrEqualTo(21),
+              AppDatabase.currentSchemaVersion,
             );
             expect(store.loadWorkspace('novel'), isNull);
             expect(store.loadRun('novel', 'root'), isNull);

@@ -82,6 +82,25 @@ void main() {
     );
   });
 
+  test('偏好控制器失效后取消尚未开始的排队写入', () async {
+    final store = _ControllableSettingsKeyValueStore();
+    final container = ProviderContainer(
+      overrides: [settingsKeyValueStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(chatDefaultsProvider.notifier);
+    final active = controller.rememberModelId('model-1');
+    final queued = controller.rememberPresetPromptId('旧预设');
+    await Future<void>.value();
+    expect(store.pendingWriteCount, 1);
+
+    container.invalidate(chatDefaultsProvider);
+    container.read(chatDefaultsProvider);
+    await store.completeNext(true);
+    expect(store.pendingWriteCount, 0);
+    await Future.wait([active, queued]);
+  });
+
   test('自定义请求头支持按索引增删改并持久化有序结果', () async {
     final (:container, :preferences) = await _boot({});
     addTearDown(container.dispose);
