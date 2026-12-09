@@ -35,9 +35,9 @@ void main() {
     expect(preset.singleSystemPrompt, isFalse);
     expect(
       migrated.connection.select('PRAGMA user_version').single['user_version'],
-      greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+      AppDatabase.currentSchemaVersion,
     );
-    await presetPromptRepository.saveAll(migrated, [
+    presetPromptRepository.saveAll(migrated, [
       preset.copyWith(singleSystemPrompt: true),
     ]);
     migrated.close();

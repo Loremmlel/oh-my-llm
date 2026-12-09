@@ -9,9 +9,7 @@ import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_s
 final fixedPromptSequenceRepository =
     SqliteEntityRepository<FixedPromptSequence>(
       tableName: 'fixed_prompt_sequences',
-      selectColumns: 'id, name, steps_json, updated_at',
-      insertColumns: 'id, name, steps_json, updated_at',
-      insertPlaceholders: '?, ?, ?, ?',
+      columns: ['id', 'name', 'steps_json', 'updated_at'],
       rowToEntity: (row) {
         final rawSteps = jsonDecode(row['steps_json'] as String) as List;
         return FixedPromptSequence(

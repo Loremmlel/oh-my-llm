@@ -5,15 +5,14 @@ import 'package:oh_my_llm/core/persistence/has_id_and_updated_at.dart';
 import 'package:oh_my_llm/core/persistence/sqlite_entity_repository.dart';
 
 /// "全量加载 + 全量写入"模式的设置实体控制器基类。
-///
-/// 子类只需提供 [repository]，即可获得完整的列表加载、增删改和排序能力。
-abstract class SettingsEntityController<T extends HasIdAndUpdatedAt>
+class SettingsEntityController<T extends HasIdAndUpdatedAt>
     extends Notifier<List<T>> {
-  SqliteEntityRepository<T> get repository;
+  SettingsEntityController(this.repositoryProvider);
+  final Provider<SqliteEntityRepository<T>> repositoryProvider;
 
   @override
   List<T> build() {
-    return repository.loadAll(ref.read(appDatabaseProvider));
+    return ref.watch(repositoryProvider).loadAll(ref.read(appDatabaseProvider));
   }
 
   Future<void> upsert(T item) {
@@ -50,7 +49,9 @@ abstract class SettingsEntityController<T extends HasIdAndUpdatedAt>
   Future<void> _commit(List<T> items) async {
     items.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     final nextState = List<T>.unmodifiable(items);
-    await repository.saveAll(ref.read(appDatabaseProvider), nextState);
+    ref
+        .read(repositoryProvider)
+        .saveAll(ref.read(appDatabaseProvider), nextState);
     state = nextState;
   }
 }

@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
+import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 // ── UPSERT SQL 常量 ────────────────────────────────────────────
 
@@ -170,13 +170,12 @@ List<Object?> checkpointToRowParams(ChatCheckpoint cp, String conversationId) =>
 /// 对每个会话先 UPSERT conversations 行，再 DELETE 旧消息/分支选择/检查点，
 /// 最后 INSERT 当前消息树。整个操作在 `BEGIN IMMEDIATE` 事务中完成。
 void executeSaveConversations(
-  sqlite.Database db,
+  AppDatabase database,
   List<ChatConversation> conversations,
 ) {
   if (conversations.isEmpty) return;
 
-  db.execute('BEGIN IMMEDIATE;');
-  try {
+  database.runInTransaction((db) {
     final convStmt = db.prepare(kConversationUpsertSql);
     final msgStmt = db.prepare(kMessageUpsertSql);
     final selStmt = db.prepare(kSelectionUpsertSql);
@@ -211,11 +210,7 @@ void executeSaveConversations(
       selStmt.close();
       cpStmt.close();
     }
-    db.execute('COMMIT;');
-  } catch (_) {
-    db.execute('ROLLBACK;');
-    rethrow;
-  }
+  });
 }
 
 // ── Isolate 传输配对 ──────────────────────────────────────────
@@ -226,11 +221,11 @@ List<Map<String, dynamic>> conversationsToPayload(
 ) => conversations.map((c) => c.toJson()).toList(growable: false);
 
 /// 从 JSON payload 反序列化并执行保存（供后台 worker Isolate 调用）。
-void executeSaveFromPayload(sqlite.Database db, List<dynamic> payload) {
+void executeSaveFromPayload(AppDatabase database, List<dynamic> payload) {
   final conversations = payload
       .map(
         (j) => ChatConversation.fromJson(Map<String, dynamic>.from(j as Map)),
       )
       .toList(growable: false);
-  executeSaveConversations(db, conversations);
+  executeSaveConversations(database, conversations);
 }

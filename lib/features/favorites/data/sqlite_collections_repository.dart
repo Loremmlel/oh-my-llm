@@ -80,10 +80,8 @@ class SqliteCollectionsRepository implements CollectionsRepository {
     if (collectionId == AppReservedEntities.uncategorizedFavoriteCollectionId) {
       throw ArgumentError('系统"未分类"收藏夹不可删除', 'collectionId');
     }
-    final connection = _database.connection;
-    connection.execute('BEGIN;');
-    try {
-      final affected = switch (disposition) {
+    return _database.runInTransaction((connection) {
+      return switch (disposition) {
         MoveItemsOnCollectionDelete(
           :final targetCollectionId,
           :final assignedAt,
@@ -99,12 +97,7 @@ class SqliteCollectionsRepository implements CollectionsRepository {
           collectionId,
         ),
       };
-      connection.execute('COMMIT;');
-      return affected;
-    } catch (_) {
-      connection.execute('ROLLBACK;');
-      rethrow;
-    }
+    });
   }
 
   /// 移动处置：先转移收藏再删夹；目标必须存在且不得等于被删夹本身。

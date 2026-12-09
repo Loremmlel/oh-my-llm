@@ -61,7 +61,6 @@ class SqliteJsonHistory {
     return [for (final row in rows) jsonDecode(row['item_json'] as String)];
   }
 
-  /// 此变换也用于旧库迁移；正常读写只接受迁移后的链尾格式。
   Map<String, dynamic> compact(
     String workspaceId,
     Map<String, dynamic> record,

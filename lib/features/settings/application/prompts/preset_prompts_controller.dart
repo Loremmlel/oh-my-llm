@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oh_my_llm/core/persistence/sqlite_entity_repository.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/settings_entity_controller.dart';
-import 'package:oh_my_llm/features/settings/data/prompts/preset_prompt_repository.dart';
+import 'package:oh_my_llm/features/settings/data/prompts/sqlite_preset_prompt_repository.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 
 final presetPromptsProvider =
@@ -10,9 +9,7 @@ final presetPromptsProvider =
     );
 
 class PresetPromptsController extends SettingsEntityController<PresetPrompt> {
-  @override
-  SqliteEntityRepository<PresetPrompt> get repository =>
-      ref.read(presetPromptRepositoryProvider);
+  PresetPromptsController() : super(presetPromptRepositoryProvider);
 
   /// 切换指定预设中某条消息的启用/禁用状态，并持久化到 SQLite。
   Future<void> toggleMessageEnabled(String presetId, String messageId) {

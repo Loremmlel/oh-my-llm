@@ -111,7 +111,7 @@ void main() {
       updatedAt: DateTime(2026, 3, 15),
     );
 
-    await presetPromptRepository.saveAll(database, [original]);
+    presetPromptRepository.saveAll(database, [original]);
     expect(presetPromptRepository.loadAll(database).single, original);
     expect(PresetPrompt.fromJson(original.toJson()), original);
     final legacyJson = Map<String, dynamic>.from(original.toJson())
@@ -133,13 +133,13 @@ void main() {
       updatedAt: DateTime(2026, 5, 20),
     );
 
-    await fixedPromptSequenceRepository.saveAll(database, [original]);
+    fixedPromptSequenceRepository.saveAll(database, [original]);
     expect(fixedPromptSequenceRepository.loadAll(database).single, original);
   });
 
   test('TemplatePrompt round-trip', () async {
     final original = templatePrompt('full', updatedAt: DateTime(2026, 3, 15));
-    await templatePromptRepository.saveAll(database, [original]);
+    templatePromptRepository.saveAll(database, [original]);
     final loaded = templatePromptRepository.loadAll(database).single;
     expect(loaded, original);
     // select 元数据随 variables_json 往返：默认值按字符串原样保存，不依赖索引。
@@ -154,7 +154,7 @@ void main() {
       'memory-full',
       updatedAt: DateTime(2026, 3, 15),
     );
-    await memoryPromptRepository.saveAll(database, [original]);
+    memoryPromptRepository.saveAll(database, [original]);
     expect(memoryPromptRepository.loadAll(database).single, original);
   });
 }

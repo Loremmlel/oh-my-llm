@@ -8,35 +8,31 @@ import 'package:oh_my_llm/core/persistence/sqlite_replace_all.dart';
 class SqliteEntityRepository<T> {
   const SqliteEntityRepository({
     required this.tableName,
-    required this.selectColumns,
-    required this.insertColumns,
-    required this.insertPlaceholders,
+    required this.columns,
     required this.rowToEntity,
     required this.entityToValues,
     this.orderBy = 'updated_at DESC',
   });
 
   final String tableName;
-  final String selectColumns;
-  final String insertColumns;
-  final String insertPlaceholders;
+  final List<String> columns;
   final T Function(Map<String, dynamic> row) rowToEntity;
   final List<Object?> Function(T entity) entityToValues;
   final String orderBy;
 
   List<T> loadAll(AppDatabase database) {
     final rows = database.connection.select(
-      'SELECT $selectColumns FROM $tableName ORDER BY $orderBy;',
+      'SELECT ${columns.join(', ')} FROM $tableName ORDER BY $orderBy;',
     );
     return rows.map(rowToEntity).toList(growable: false);
   }
 
-  Future<void> saveAll(AppDatabase database, List<T> items) async {
+  void saveAll(AppDatabase database, List<T> items) {
     replaceAllRowsInTable(
-      connection: database.connection,
+      database: database,
       deleteSql: 'DELETE FROM $tableName;',
       insertSql:
-          'INSERT INTO $tableName ($insertColumns) VALUES ($insertPlaceholders);',
+          'INSERT INTO $tableName (${columns.join(', ')}) VALUES (${List.filled(columns.length, '?').join(', ')});',
       items: items,
       buildValues: entityToValues,
     );

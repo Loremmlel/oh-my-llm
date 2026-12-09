@@ -37,7 +37,6 @@ lib/
 ## Riverpod 与目录组织
 
 - Provider 命名 `xxxProvider`，控制器为 `XxxController extends Notifier<XxxState>`，类名不带 Provider。派生数据用 Provider 与 `ref.watch(xxxProvider.select((s) => s.field))`，限制重建范围。
-- `SettingsEntityController<T>` 是模板方法基类，子类提供 repository，泛型约束可用 `HasIdAndUpdatedAt`。
 - Settings application 与 domain models 按 `preferences/`、`providers/`、`prompts/`、`transfer/` 等领域分组，不把所有 controller / model 堆在一层。
 - Chat generation 与 workspace ownership 见 [Chat 规则](features/chat/AGENTS.md)；不要把高频流式状态扩大到整个工作区。
 

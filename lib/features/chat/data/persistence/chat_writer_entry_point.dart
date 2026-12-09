@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/background_worker_command.dart';
-import 'package:oh_my_llm/core/persistence/sqlite_replace_all.dart';
 import 'package:oh_my_llm/features/chat/data/persistence/chat_sql_codec.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 /// 后台 Isolate 入口：打开独立 sqlite3 连接，处理 chat 写入请求。
 ///
@@ -17,7 +16,7 @@ void chatWriterEntryPoint(SendPort mainSendPort) {
   final commandPort = ReceivePort();
   mainSendPort.send(commandPort.sendPort);
 
-  sqlite.Database? db;
+  AppDatabase? db;
   final pendingWrites = <WriteCommand>[];
 
   late final StreamSubscription<Object?> subscription;
@@ -27,9 +26,8 @@ void chatWriterEntryPoint(SendPort mainSendPort) {
         db?.close();
       } catch (_) {}
       try {
-        db = sqlite.sqlite3.open(message);
+        db = AppDatabase.forPath(message);
         final currentDb = db!;
-        configureSqlitePragmas(currentDb, isInMemory: message == ':memory:');
         for (final pending in pendingWrites) {
           _executeWrite(currentDb, pending, mainSendPort);
         }
@@ -65,7 +63,7 @@ void chatWriterEntryPoint(SendPort mainSendPort) {
 }
 
 void _executeWrite(
-  sqlite.Database db,
+  AppDatabase db,
   WriteCommand command,
   SendPort mainSendPort,
 ) {

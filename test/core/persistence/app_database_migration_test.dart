@@ -23,7 +23,7 @@ void main() {
                   .select('PRAGMA user_version;')
                   .single['user_version']
               as int;
-      expect(version, greaterThanOrEqualTo(AppDatabase.currentSchemaVersion));
+      expect(version, AppDatabase.currentSchemaVersion);
       final tables = _tableNames(database);
       expect(
         tables,
@@ -278,7 +278,7 @@ void main() {
       expect(
         created.connection.select('PRAGMA user_version;').single['user_version']
             as int,
-        greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+        AppDatabase.currentSchemaVersion,
       );
       created.close();
 
@@ -291,12 +291,31 @@ void main() {
                 .select('PRAGMA user_version;')
                 .single['user_version']
             as int,
-        greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+        AppDatabase.currentSchemaVersion,
       );
       final row = reopened.connection
           .select("SELECT content FROM messages WHERE id = 'm1';")
           .single;
       expect(row['content'], equals('你好'));
+    });
+
+    test('全新建库中途失败会回滚已创建的表和版本号', () {
+      final path = '${tempDir.path}/schema-conflict.db';
+      sqlite.sqlite3.open(path)
+        ..execute('CREATE TABLE agent_history_items (id TEXT)')
+        ..close();
+      expect(
+        () => AppDatabase.forPath(path),
+        throwsA(isA<sqlite.SqliteException>()),
+      );
+
+      final db = sqlite.sqlite3.open(path);
+      addTearDown(db.close);
+      expect(
+        db.select('SELECT name FROM sqlite_schema').single['name'],
+        'agent_history_items',
+      );
+      expect(db.select('PRAGMA user_version').single['user_version'], 0);
     });
 
     test('低于当前基线的旧版数据库在打开时显式拒绝', () {
@@ -363,7 +382,7 @@ void main() {
     );
     expect(
       migrated.connection.select('PRAGMA user_version;').single['user_version'],
-      greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+      AppDatabase.currentSchemaVersion,
     );
   });
 
@@ -411,7 +430,7 @@ void main() {
         database.connection
             .select('PRAGMA user_version;')
             .single['user_version'],
-        greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+        AppDatabase.currentSchemaVersion,
       );
     });
   });
@@ -431,44 +450,18 @@ void main() {
       }
     });
 
-    /// 构造一份真实的 v13 文件数据库。
-    ///
-    /// 建立收藏迁移所需表，并保留一条消息验证顺序迁移。
     String createV13Database(String name) {
       final path = '${tempDir.path}${Platform.pathSeparator}$name';
       final db = sqlite.sqlite3.open(path);
-      db.execute('PRAGMA foreign_keys = ON;');
-      db.execute('''
-        CREATE TABLE collections (
-          id TEXT PRIMARY KEY,
-          name TEXT NOT NULL,
-          created_at TEXT NOT NULL
-        );
-      ''');
-      db.execute('''
-        CREATE TABLE favorites (
-          id TEXT PRIMARY KEY,
-          collection_id TEXT,
-          user_message_content TEXT NOT NULL,
-          assistant_content TEXT NOT NULL,
-          assistant_reasoning_content TEXT NOT NULL DEFAULT '',
-          source_conversation_id TEXT,
-          source_conversation_title TEXT,
-          source_assistant_message_id TEXT,
-          created_at TEXT NOT NULL,
-          assistant_model_display_name TEXT NOT NULL DEFAULT '匿名模型',
-          title TEXT,
-          FOREIGN KEY (collection_id) REFERENCES collections(id) ON DELETE SET NULL
-        );
-      ''');
       db.execute(
-        'CREATE INDEX idx_favorites_created_at ON favorites(created_at DESC);',
+        File('test/helpers/fixtures/schema_v13.sql').readAsStringSync(),
       );
-      db.execute('CREATE TABLE messages (id TEXT PRIMARY KEY);');
-      db.execute("INSERT INTO messages (id) VALUES ('legacy-message');");
-      db.execute('PRAGMA user_version = 13;');
-      _createLegacyPresets(db);
-      _createLegacyConversations(db);
+      db.execute('''
+        INSERT INTO conversations (id, created_at, updated_at, reasoning_effort)
+        VALUES ('legacy', '2026', '2026', 'medium');
+        INSERT INTO messages (id, conversation_id, node_index, role, content, created_at)
+        VALUES ('legacy-message', 'legacy', 0, 'user', '保留旧消息', '2026');
+      ''');
       db.close();
       return path;
     }
@@ -530,7 +523,7 @@ void main() {
       db.close();
     }
 
-    test('v13 按顺序迁移到当前版本并保留旧消息', () {
+    test('完整 v13 逐级升级后保留旧消息，且与全新库的表、列、外键和索引一致', () {
       final path = createV13Database('migrate-sequential.db');
 
       final database = AppDatabase.forPath(path);
@@ -544,15 +537,14 @@ void main() {
       expect(row['id'], 'legacy-message');
       expect(row['token_usage_json'], isNull);
       expect(row['images_json'], '[]');
-      expect(
-        _tableNames(database),
-        containsAll(['agent_workspaces', 'agent_runs', 'agent_documents']),
-      );
+      final fresh = AppDatabase.inMemory();
+      addTearDown(fresh.close);
+      expect(_schema(database), _schema(fresh));
       expect(
         database.connection
             .select('PRAGMA user_version;')
             .single['user_version'],
-        greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+        AppDatabase.currentSchemaVersion,
       );
     });
 
@@ -709,7 +701,7 @@ void main() {
       expect(
         first.connection.select('PRAGMA user_version;').single['user_version']
             as int,
-        greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+        AppDatabase.currentSchemaVersion,
       );
       final firstFavorites = first.connection.select(
         'SELECT id, collection_id FROM favorites ORDER BY id;',
@@ -800,7 +792,7 @@ void main() {
                 .select('PRAGMA user_version;')
                 .single['user_version']
             as int,
-        greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+        AppDatabase.currentSchemaVersion,
       );
       final titled = database.connection
           .select(
@@ -921,6 +913,33 @@ void main() {
       );
     });
   });
+}
+
+Map<String, Object?> _schema(AppDatabase database) {
+  final db = database.connection;
+  return {
+    for (final table in _tableNames(database))
+      table: {
+        'columns': db.select('PRAGMA table_xinfo("$table")').toList(),
+        'foreignKeys': db.select('PRAGMA foreign_key_list("$table")').toList(),
+        'indexes': {
+          for (final index in db.select('PRAGMA index_list("$table")'))
+            index['name']: [
+              index['unique'],
+              index['origin'],
+              index['partial'],
+              ...db.select('PRAGMA index_xinfo("${index['name']}")'),
+            ],
+        },
+      },
+    // 表达式索引的表达式文本不会出现在 index_xinfo 中。
+    'indexSql': {
+      for (final row in db.select(
+        "SELECT name, sql FROM sqlite_schema WHERE type = 'index' AND sql IS NOT NULL",
+      ))
+        row['name']: (row['sql'] as String).replaceAll(RegExp(r'\s+'), ' '),
+    },
+  };
 }
 
 List<String> _tableNames(AppDatabase database) {

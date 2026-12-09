@@ -69,8 +69,7 @@ HistoryPageResult executeHistoryPageWindow({
   required SqliteChatConversationRepository repository,
   required HistoryPageRequest request,
 }) {
-  database.connection.execute('BEGIN DEFERRED;');
-  try {
+  return database.runInTransaction((_) {
     final totalItems = repository.countHistorySummaries(
       keyword: request.keyword,
     );
@@ -84,14 +83,10 @@ HistoryPageResult executeHistoryPageWindow({
       limit: request.pageSize,
       offset: (committedPage - 1) * request.pageSize,
     );
-    database.connection.execute('COMMIT;');
     return HistoryPageResult(
       items: items,
       totalItems: totalItems,
       committedPage: committedPage,
     );
-  } catch (_) {
-    database.connection.execute('ROLLBACK;');
-    rethrow;
-  }
+  }, mode: 'DEFERRED');
 }

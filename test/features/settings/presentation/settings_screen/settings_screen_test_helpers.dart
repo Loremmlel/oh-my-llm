@@ -179,10 +179,10 @@ Future<AppDatabase> setUpSettingsScreen(
           sequences: fixedPromptSequences,
         );
   if (memoryPrompts.isNotEmpty) {
-    await memoryPromptRepository.saveAll(database, memoryPrompts);
+    memoryPromptRepository.saveAll(database, memoryPrompts);
   }
   if (templatePrompts.isNotEmpty) {
-    await templatePromptRepository.saveAll(database, templatePrompts);
+    templatePromptRepository.saveAll(database, templatePrompts);
   }
   await pumpSettingsScreen(
     tester,

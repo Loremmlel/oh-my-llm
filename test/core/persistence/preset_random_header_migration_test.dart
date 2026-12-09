@@ -34,7 +34,7 @@ void main() {
       expect(preset.syntax.name, 'sillyTavernSubsetV1');
       expect(preset.customReasoningTag, 'thinking_diy');
       expect(preset.randomHeader, isFalse);
-      await presetPromptRepository.saveAll(migrated, [
+      presetPromptRepository.saveAll(migrated, [
         preset.copyWith(randomHeader: true),
       ]);
     } finally {

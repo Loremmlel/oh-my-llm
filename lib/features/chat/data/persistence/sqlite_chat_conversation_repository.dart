@@ -306,11 +306,9 @@ class SqliteChatConversationRepository implements ChatConversationRepository {
     if (ids.isEmpty) {
       return;
     }
-    final db = _database.connection;
     final placeholders = ids.map((_) => '?').join(',');
     final params = List<dynamic>.from(ids);
-    db.execute('BEGIN IMMEDIATE;');
-    try {
+    _database.runInTransaction((db) {
       db.execute(
         'DELETE FROM conversation_checkpoints WHERE conversation_id IN ($placeholders)',
         params,
@@ -327,11 +325,7 @@ class SqliteChatConversationRepository implements ChatConversationRepository {
         'DELETE FROM conversations WHERE id IN ($placeholders)',
         params,
       );
-      db.execute('COMMIT;');
-    } catch (_) {
-      db.execute('ROLLBACK;');
-      rethrow;
-    }
+    });
   }
 
   /// 构建历史摘要查询的 WHERE 子句与参数（供 load / count 共享）。
@@ -453,7 +447,7 @@ class SqliteChatConversationRepository implements ChatConversationRepository {
   Future<void> saveConversations(List<ChatConversation> conversations) async {
     if (conversations.isEmpty) return;
 
-    executeSaveConversations(_database.connection, conversations);
+    executeSaveConversations(_database, conversations);
   }
 
   @override

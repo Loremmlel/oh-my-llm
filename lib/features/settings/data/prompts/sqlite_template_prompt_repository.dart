@@ -8,9 +8,7 @@ import 'package:oh_my_llm/features/settings/domain/models/prompts/template_promp
 
 final templatePromptRepository = SqliteEntityRepository<TemplatePrompt>(
   tableName: 'template_prompts',
-  selectColumns: 'id, title, content, variables_json, updated_at',
-  insertColumns: 'id, title, content, variables_json, updated_at',
-  insertPlaceholders: '?, ?, ?, ?, ?',
+  columns: ['id', 'title', 'content', 'variables_json', 'updated_at'],
   rowToEntity: (row) {
     final rawVariables = jsonDecode(row['variables_json'] as String) as List;
     return TemplatePrompt(

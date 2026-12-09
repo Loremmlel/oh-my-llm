@@ -1,7 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:oh_my_llm/features/settings/data/chat_defaults_repository.dart';
+import 'package:oh_my_llm/core/persistence/settings_key_value_store.dart';
+import 'package:oh_my_llm/core/persistence/versioned_json_store.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/versioned_json_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/chat_defaults.dart';
+
+const String chatDefaultsStorageKey = 'settings.chat_defaults';
+
+final chatDefaultsStoreProvider = Provider<VersionedJsonStore<ChatDefaults>>(
+  (ref) => VersionedJsonStore(
+    storage: ref.watch(settingsKeyValueStoreProvider),
+    key: chatDefaultsStorageKey,
+    subject: 'chat defaults',
+    fallback: () => const ChatDefaults(),
+    fromJson: ChatDefaults.fromJson,
+    toJson: (defaults) => defaults.toJson(),
+  ),
+);
 
 final chatDefaultsProvider =
     NotifierProvider<ChatDefaultsController, ChatDefaults>(
@@ -9,51 +24,36 @@ final chatDefaultsProvider =
     );
 
 /// 聊天页最近一次选择记忆控制器。
-class ChatDefaultsController extends Notifier<ChatDefaults> {
-  ChatDefaultsRepository get _repository =>
-      ref.read(chatDefaultsRepositoryProvider);
+class ChatDefaultsController
+    extends VersionedJsonSettingsController<ChatDefaults> {
+  ChatDefaultsController() : super(chatDefaultsStoreProvider);
 
-  @override
-  /// 读取持久化的最近一次聊天选择并作为初始状态。
-  ChatDefaults build() {
-    return _repository.load();
-  }
-
-  /// 记住最近一次使用的模型；传入空值时会清除记忆。
-  Future<void> rememberModelId(String? modelId) async {
-    state = state.copyWith(
+  Future<void> rememberModelId(String? modelId) => updatePersisted(
+    (current) => current.copyWith(
       defaultModelId: modelId,
       clearDefaultModelId: modelId == null,
-    );
-    await _repository.save(state);
-  }
+    ),
+  );
 
-  /// 记住最近一次使用的前置 Prompt；传入空值时会清除记忆。
-  Future<void> rememberPresetPromptId(String? presetPromptId) async {
-    state = state.copyWith(
-      defaultPresetPromptId: presetPromptId,
-      clearDefaultPresetPromptId: presetPromptId == null,
-    );
-    await _repository.save(state);
-  }
+  Future<void> rememberPresetPromptId(String? presetPromptId) =>
+      updatePersisted(
+        (current) => current.copyWith(
+          defaultPresetPromptId: presetPromptId,
+          clearDefaultPresetPromptId: presetPromptId == null,
+        ),
+      );
 
-  /// 当指定模型恰好是最近一次使用模型时，清除对应记忆。
-  Future<void> clearRememberedModelIdIfMatches(String modelId) async {
-    if (state.defaultModelId != modelId) {
-      return;
-    }
+  Future<void> clearRememberedModelIdIfMatches(String modelId) =>
+      updatePersisted(
+        (current) => current.defaultModelId == modelId
+            ? current.copyWith(clearDefaultModelId: true)
+            : null,
+      );
 
-    await rememberModelId(null);
-  }
-
-  /// 当指定模板恰好是最近一次使用的前置 Prompt 时，清除对应记忆。
-  Future<void> clearRememberedPresetPromptIdIfMatches(
-    String presetPromptId,
-  ) async {
-    if (state.defaultPresetPromptId != presetPromptId) {
-      return;
-    }
-
-    await rememberPresetPromptId(null);
-  }
+  Future<void> clearRememberedPresetPromptIdIfMatches(String presetPromptId) =>
+      updatePersisted(
+        (current) => current.defaultPresetPromptId == presetPromptId
+            ? current.copyWith(clearDefaultPresetPromptId: true)
+            : null,
+      );
 }

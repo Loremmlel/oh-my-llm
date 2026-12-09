@@ -1,12 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/sqlite_replace_all.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 /// 创建测试用的内存数据库，含一张临时数据表。
-sqlite.Database _createTestDb() {
-  final db = sqlite.sqlite3.openInMemory();
-  db.execute('PRAGMA foreign_keys = ON;');
-  db.execute('''
+AppDatabase _createTestDb() {
+  final db = AppDatabase.inMemory();
+  db.connection.execute('''
     CREATE TABLE test_items (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL
@@ -16,13 +15,12 @@ sqlite.Database _createTestDb() {
 }
 
 void main() {
-  group('configureSqlitePragmas', () {
+  group('AppDatabase', () {
     test('启用外键约束', () {
-      final db = sqlite.sqlite3.openInMemory();
+      final db = AppDatabase.inMemory();
       addTearDown(db.close);
-      configureSqlitePragmas(db, isInMemory: true);
 
-      final result = db.select('PRAGMA foreign_keys;').single;
+      final result = db.connection.select('PRAGMA foreign_keys;').single;
       expect(result['foreign_keys'], equals(1));
     });
   });
@@ -33,12 +31,16 @@ void main() {
       addTearDown(db.close);
 
       // 先插入两条基线数据
-      db.execute("INSERT INTO test_items (id, name) VALUES ('a', 'old-a');");
-      db.execute("INSERT INTO test_items (id, name) VALUES ('b', 'old-b');");
+      db.connection.execute(
+        "INSERT INTO test_items (id, name) VALUES ('a', 'old-a');",
+      );
+      db.connection.execute(
+        "INSERT INTO test_items (id, name) VALUES ('b', 'old-b');",
+      );
 
       // 全量替换为三条新数据
       replaceAllRowsInTable<MapEntry<String, String>>(
-        connection: db,
+        database: db,
         deleteSql: 'DELETE FROM test_items;',
         insertSql: 'INSERT INTO test_items (id, name) VALUES (?, ?);',
         items: const [
@@ -49,7 +51,9 @@ void main() {
         buildValues: (item) => [item.key, item.value],
       );
 
-      final rows = db.select('SELECT id, name FROM test_items ORDER BY id;');
+      final rows = db.connection.select(
+        'SELECT id, name FROM test_items ORDER BY id;',
+      );
       expect(rows.length, equals(3));
       expect(rows[0]['id'], equals('a'));
       expect(rows[0]['name'], equals('new-a'));
@@ -64,7 +68,7 @@ void main() {
       addTearDown(db.close);
 
       // 先插入一条基线数据
-      db.execute(
+      db.connection.execute(
         "INSERT INTO test_items (id, name) VALUES ('baseline', 'baseline-name');",
       );
 
@@ -72,7 +76,7 @@ void main() {
       final items = <String>['x1', 'x2'];
       expect(
         () => replaceAllRowsInTable<String>(
-          connection: db,
+          database: db,
           deleteSql: 'DELETE FROM test_items;',
           insertSql: 'INSERT INTO test_items (id, name) VALUES (?, ?);',
           items: items,
@@ -87,7 +91,9 @@ void main() {
       );
 
       // 回滚后，表内容应回到调用前状态：仅剩基线数据，x1 未被写入
-      final rows = db.select('SELECT id, name FROM test_items ORDER BY id;');
+      final rows = db.connection.select(
+        'SELECT id, name FROM test_items ORDER BY id;',
+      );
       expect(rows.length, equals(1));
       expect(rows[0]['id'], equals('baseline'));
       expect(rows[0]['name'], equals('baseline-name'));
@@ -97,18 +103,22 @@ void main() {
       final db = _createTestDb();
       addTearDown(db.close);
 
-      db.execute("INSERT INTO test_items (id, name) VALUES ('a', 'a-name');");
-      db.execute("INSERT INTO test_items (id, name) VALUES ('b', 'b-name');");
+      db.connection.execute(
+        "INSERT INTO test_items (id, name) VALUES ('a', 'a-name');",
+      );
+      db.connection.execute(
+        "INSERT INTO test_items (id, name) VALUES ('b', 'b-name');",
+      );
 
       replaceAllRowsInTable<String>(
-        connection: db,
+        database: db,
         deleteSql: 'DELETE FROM test_items;',
         insertSql: 'INSERT INTO test_items (id, name) VALUES (?, ?);',
         items: const [],
         buildValues: (item) => [item, item],
       );
 
-      final count = db
+      final count = db.connection
           .select('SELECT COUNT(*) AS cnt FROM test_items;')
           .single['cnt'];
       expect(count, equals(0));
