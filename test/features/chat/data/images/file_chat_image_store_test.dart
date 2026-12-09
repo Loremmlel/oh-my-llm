@@ -1,8 +1,12 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_image_store.dart';
 import 'package:oh_my_llm/features/chat/data/images/file_chat_image_store.dart';
 
 void main() {
@@ -27,6 +31,24 @@ void main() {
     expect(img.decodeImage(stored)!.width, first.width);
     expect(stored.length, first.byteLength);
     expect(await directory.list().length, 1);
+  });
+
+  test('内存库默认可导入图片，修改读回的字节不损坏已存图片', () async {
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final scope = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(scope.dispose);
+    final images = scope.read(chatImageStoreProvider);
+    final image = await images.importImage(
+      img.encodePng(img.Image(width: 2, height: 2)),
+      name: '内存.png',
+    );
+    final data = await images.read(image.id);
+    expect(data, hasLength(image.byteLength));
+    data[0] = 0;
+    expect(img.decodePng(await images.read(image.id)), isNotNull);
   });
 
   test('格式伪装、目录穿越、丢失与损坏图片均显式失败', () async {

@@ -19,15 +19,15 @@ import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_c
 import 'package:oh_my_llm/features/settings/application/prompts/template_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
 import 'package:oh_my_llm/features/settings/application/providers/model_catalog_workflow.dart';
-import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator.dart';
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator_provider.dart';
-import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/settings_tab.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_sequence.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_preparation.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/silly_tavern_import_dialog.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_workspace.dart';

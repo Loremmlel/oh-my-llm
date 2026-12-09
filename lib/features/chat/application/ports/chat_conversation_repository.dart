@@ -1,12 +1,21 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/background_chat_repository.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/sqlite_chat_conversation_repository.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 
-/// 必须由 app composition 或测试显式绑定的会话持久化仓库。
 final chatConversationRepositoryProvider = Provider<ChatConversationRepository>(
   (ref) {
-    throw StateError('ChatConversationRepository 尚未由应用组合层绑定');
+    final database = ref.watch(appDatabaseProvider);
+    final repository = BackgroundChatConversationRepository(
+      SqliteChatConversationRepository(database),
+      database.path,
+    );
+    ref.onDispose(() => unawaited(repository.close()));
+    return repository;
   },
 );
 

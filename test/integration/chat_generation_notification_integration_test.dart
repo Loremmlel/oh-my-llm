@@ -1,20 +1,5 @@
 library;
 
-/// 生成通知协调器的跨层集成测试。
-///
-/// 把真实 Riverpod wiring（[chatGenerationNotificationCoordinatorProvider] 的
-/// eager watch + [chatSessionsProvider]）与可控 repository、fake 生成客户端和
-/// fake 平台端口接在一起，验证跨层契约：
-/// 1. 原生 stop 进入既有 durable stop：通知先显示 stopping、stop 落盘完成前不
-///    remove，取消后部分正文/推理落盘并 remove；
-/// 2. stop 落盘失败：投影 persistenceFailed、inline 错误保持既有文案、端口收到
-///    remove 且 terminal sender 收到安全载荷；
-/// 3. 平台 start/update/remove 失败 fail-open：聊天结果与对照控制组完全一致，
-///    不额外创建 assistant 消息；
-///
-/// 所有等待均基于 fake 端口调用信号与 repository ACK（gate reached），不使用
-/// 任意延时或无条件的 pumpAndSettle。
-
 import 'dart:async';
 import 'dart:collection';
 
@@ -368,13 +353,6 @@ Future<_Harness> _createHarness({FakeForegroundServicePort? port}) async {
     overrides: [
       appDatabaseProvider.overrideWithValue(database),
       sharedPreferencesProvider.overrideWithValue(preferences),
-      ...appCompositionOverrides(
-        hostPlatform: TargetPlatform.windows,
-        useInMemorySyncSecureStore: true,
-        bindChatGenerationClient: false,
-        bindChatConversationRepository: false,
-        bindChatGenerationForegroundService: false,
-      ),
       chatGenerationClientProvider.overrideWithValue(fakeClient),
       chatConversationRepositoryProvider.overrideWithValue(repo),
       chatGenerationForegroundServiceProvider.overrideWithValue(servicePort),

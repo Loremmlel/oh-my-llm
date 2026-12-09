@@ -12,7 +12,7 @@ void main() {
     final coordinator = SyncServerProtocolCoordinator(
       pairingRepository: FakePairingRepository(),
       crypto: CryptographySyncCrypto(),
-      clock: FakeSyncClock(),
+      clock: fixedSyncTime,
       settingsFacade: facade,
     );
 

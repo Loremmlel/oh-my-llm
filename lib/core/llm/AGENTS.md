@@ -5,7 +5,7 @@
 ## 调用与职责
 
 - 使用原始 `package:http`，不引入厂商 SDK 或按 host 猜厂商。Chat Completions、Responses、Anthropic Messages 各自处理原生文本、函数工具及续接编码解析，`protocol_routing_llm_client.dart` 穷举路由。
-- `app/composition/llm_bindings.dart` 统一装配，feature 经自身 application port 注入，不能直接 import 协议实现或 composition。
+- `core/providers/llm_client_provider.dart` 统一装配，feature 从 llmClientProvider 获取客户端，不能直接 import 协议实现或 composition。
 - `LlmClient.streamCompletion` 是单订阅惰性调用；`complete` 折叠同一事件流。`LlmCompleted` 是权威完整结果，不再与增量重复拼接。`LlmUsage` / `ReasoningEffort` 归共享层，Chat 原 JSON / SQLite 字段保持兼容。
 - 空回复、默认选项、Prompt、检查点、消息树、重试与持久化终态归 Chat，避免在共享层复制产品政策。
 

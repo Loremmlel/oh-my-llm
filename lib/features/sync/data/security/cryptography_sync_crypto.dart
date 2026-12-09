@@ -2,10 +2,8 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 
-import 'package:oh_my_llm/features/sync/application/ports/sync_crypto.dart';
-
 /// 以 AES-GCM / HMAC-SHA256 / HKDF-SHA256 实现 Sync 的纯数据层加密端口。
-final class CryptographySyncCrypto implements SyncCrypto {
+final class CryptographySyncCrypto {
   CryptographySyncCrypto({Random? random})
     : _random = random ?? Random.secure();
 
@@ -14,11 +12,9 @@ final class CryptographySyncCrypto implements SyncCrypto {
   final _aesGcm = AesGcm.with256bits();
   final _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
 
-  @override
   List<int> randomBytes(int length) =>
       List<int>.generate(length, (_) => _random.nextInt(256), growable: false);
 
-  @override
   Future<List<int>> hmac({
     required List<int> secret,
     required List<int> message,
@@ -27,7 +23,6 @@ final class CryptographySyncCrypto implements SyncCrypto {
     return mac.bytes;
   }
 
-  @override
   Future<bool> verifyHmac({
     required List<int> secret,
     required List<int> message,
@@ -35,7 +30,6 @@ final class CryptographySyncCrypto implements SyncCrypto {
   }) async =>
       _constantTimeEquals(await hmac(secret: secret, message: message), proof);
 
-  @override
   Future<List<int>> hkdf({
     required List<int> secret,
     required List<int> salt,
@@ -49,7 +43,6 @@ final class CryptographySyncCrypto implements SyncCrypto {
     return derived.extractBytes();
   }
 
-  @override
   Future<List<int>> encrypt({
     required List<int> key,
     required List<int> nonce,
@@ -65,7 +58,6 @@ final class CryptographySyncCrypto implements SyncCrypto {
     return [...box.cipherText, ...box.mac.bytes];
   }
 
-  @override
   Future<List<int>?> decrypt({
     required List<int> key,
     required List<int> nonce,

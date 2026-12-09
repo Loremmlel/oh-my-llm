@@ -216,10 +216,9 @@ SQLite 新增 `agent_story_states`、`agent_story_rounds`，文档修订新增 `
 | --- | --- |
 | `lib/features/agent/application/agent_runtime.dart` | 每次用户任务的 Loop、工具执行、子任务、预算、取消、流式更新与检查点 |
 | `lib/features/agent/application/agent_harness.dart` | 主／子 Agent 的内置提示词、固定工具目录和参数 schema |
-| `lib/features/agent/application/agent_workspace_controller.dart` | 作品／会话选择、配置方案、输入查看、草稿、发送／停止、资料操作和持久化失败后的补存 |
+| `lib/features/agent/application/agent_workspace_controller.dart` | 作品／会话选择、配置方案、输入查看、草稿、发送／停止、资料操作和持久化失败后的补存；从 Provider 读取共享模型、预设与存储 |
 | `lib/features/agent/application/agent_context.dart` | 配置默认值、资料快照、会话可读文档、上下文组装和已报告用量汇总 |
 | `lib/features/agent/domain/agent_configuration.dart` | 配置方案、各职责模型与提示词、资料类型 |
-| `lib/features/agent/application/ports/agent_store.dart` | 作品、会话、配置、运行和文档版本的存储接口 |
 | `lib/features/agent/domain/agent_models.dart` | 工作区、文档、步骤、运行终态及未完成工具的收尾规则 |
 | `lib/features/agent/data/sqlite_agent_store.dart` | SQLite 查询、检查点事务、文档版本冲突校验、中断恢复 |
 | `lib/features/agent/data/agent_record_codec.dart` | 会话 JSON v2、运行 JSON v1 的编解码；保存 typed native history，拒绝未知版本 |
@@ -228,7 +227,6 @@ SQLite 新增 `agent_story_states`、`agent_story_rounds`，文档修订新增 `
 | `lib/features/agent/presentation/agent_run_screen.dart` | 子 Agent 的运行中／历史详情 |
 | `lib/features/agent/presentation/agent_documents_panel.dart`、`agent_document_editor.dart` | 文档新建、编辑、历史版本查看和保存新版本 |
 | `lib/features/agent/presentation/agent_configuration_dialog.dart`、`agent_context_dialog.dart` | 配置方案编辑保存／应用，以及预览／实际输入查看 |
-| `lib/app/composition/agent_bindings.dart` | 注入共享 LLM client、已有模型与预设文本、Agent store |
 | `lib/core/persistence/app_database.dart` | schema v17，追加 v16→v17 并保留此前迁移链 |
 
 Agent 通过独立 `/agent` 入口使用，不借用 Chat 会话、消息树或生成状态机。子详情路由为 `/agent/workspaces/:workspaceId/runs/:runId`。共享的是已有三协议 LLM 客户端、HTTP 客户端、模型配置、主题和应用导航。

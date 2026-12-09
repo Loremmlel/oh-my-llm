@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
+import 'package:oh_my_llm/features/favorites/data/sqlite_collections_repository.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/collection_delete_request.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/favorite_collection_summary.dart';
 
-/// 必须由 app composition 或测试显式绑定的收藏夹仓库。
 final collectionsRepositoryProvider = Provider<CollectionsRepository>((ref) {
-  throw StateError('CollectionsRepository 尚未由应用组合层绑定');
+  return SqliteCollectionsRepository(ref.watch(appDatabaseProvider));
 });
 
 /// 收藏夹的读写仓库接口。

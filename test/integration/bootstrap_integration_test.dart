@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/bootstrap.dart';
+import 'package:oh_my_llm/core/constants/app_layout_density.dart';
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';
@@ -18,6 +19,7 @@ import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_conversation_repository.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
 import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';
+import 'package:oh_my_llm/features/media/application/media_grid_density_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _viewportSize = Size(1440, 1024);
@@ -77,6 +79,10 @@ void main() {
     expect(find.text('对话'), findsWidgets);
     expect(find.text('四月'), findsOneWidget);
     final container = boot.container;
+    expect(
+      container.read(mediaGridDensityDefaultProvider),
+      AppLayoutDensity.compact,
+    );
     expect(container.read(sharedPreferencesProvider), same(boot.preferences));
     expect(container.read(appDatabaseProvider), same(boot.database));
     expect(container.read(appNetworkLoggerProvider), same(boot.logger));

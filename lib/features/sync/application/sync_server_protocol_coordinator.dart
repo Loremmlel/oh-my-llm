@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document.dart';
 import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
-import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
-import 'package:oh_my_llm/features/sync/application/ports/sync_crypto.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
 import 'package:oh_my_llm/features/sync/application/sync_session_registry.dart';
+import 'package:oh_my_llm/features/sync/data/security/cryptography_sync_crypto.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_types.dart';
 import 'package:oh_my_llm/features/sync/domain/models/session/sync_pairing.dart';
 import 'package:oh_my_llm/features/sync/domain/models/session/sync_session.dart';
 
@@ -16,7 +16,7 @@ final class SyncServerProtocolCoordinator {
   SyncServerProtocolCoordinator({
     required this._pairingRepository,
     required this._crypto,
-    required SyncClock clock,
+    required DateTime Function() clock,
     required this._settingsFacade,
     SyncSessionRegistry? sessions,
   }) : _clock = clock,
@@ -25,8 +25,8 @@ final class SyncServerProtocolCoordinator {
   static const _pairingCodeAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
   final SyncPairingRepository _pairingRepository;
-  final SyncCrypto _crypto;
-  final SyncClock _clock;
+  final CryptographySyncCrypto _crypto;
+  final DateTime Function() _clock;
   final SettingsSyncFacade _settingsFacade;
   final SyncSessionRegistry _sessions;
   _PendingPairingCode? _pendingCode;
@@ -132,7 +132,7 @@ final class SyncServerProtocolCoordinator {
       salt: transcript.canonicalBytes,
       info: utf8.encode('oh-my-llm-sync-v3-pairing'),
     );
-    final now = _clock.now();
+    final now = _clock();
     await _pairingRepository.save(
       record: SyncPairingRecord(
         peer: SyncPeerIdentity(
@@ -187,7 +187,7 @@ final class SyncServerProtocolCoordinator {
       salt: [...base64Decode(request.clientNonce), ...serverNonce],
       info: utf8.encode('oh-my-llm-sync-v4-session'),
     );
-    final now = _clock.now();
+    final now = _clock();
     _sessions.open(
       SyncSession(
         id: sessionId,
@@ -248,7 +248,8 @@ final class SyncServerProtocolCoordinator {
       return _failure(request.requestId, SyncProtocolErrorCode.pairingRequired);
     }
     final availableGroups = {
-      for (final descriptor in _settingsFacade.availableGroups) descriptor.id,
+      for (final descriptor in _settingsFacade.availableGroups)
+        SettingsSyncGroupId(descriptor.wireKey),
     };
     if (!payload.groups.every(availableGroups.contains)) {
       return _failure(
@@ -259,9 +260,8 @@ final class SyncServerProtocolCoordinator {
     if (payload.groups.any(
           (group) => _settingsFacade.availableGroups.any(
             (descriptor) =>
-                descriptor.id == group &&
-                descriptor.sensitivity ==
-                    SettingsSyncSensitivity.credentialBearing,
+                SettingsSyncGroupId(descriptor.wireKey) == group &&
+                descriptor.containsSensitive,
           ),
         ) &&
         !payload.confirmedSensitive) {
@@ -284,7 +284,7 @@ final class SyncServerProtocolCoordinator {
       requestId: request.requestId,
       sessionId: session.id,
       sessionToken: base64Encode(session.token),
-      issuedAtMs: _clock.now().millisecondsSinceEpoch,
+      issuedAtMs: _clock().millisecondsSinceEpoch,
       nonce: base64Encode(nonce),
       ciphertext: '',
     );

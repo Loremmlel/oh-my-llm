@@ -6,18 +6,16 @@ import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/sqlite_json_history.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
 import 'package:oh_my_llm/core/utils/markdown_front_matter.dart';
-import 'package:oh_my_llm/features/agent/application/ports/agent_store.dart';
 import 'package:oh_my_llm/features/agent/data/agent_record_codec.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
 
-class SqliteAgentStore implements AgentStore {
+class SqliteAgentStore {
   SqliteAgentStore(this.database);
   final AppDatabase database;
   late final _histories = SqliteJsonHistory(database.connection);
 
-  @override
   Map<String, AgentRunUsage> readRunUsages(String workspaceId) {
     final usages = <String, AgentRunUsage>{};
     for (final row in database.connection.select(
@@ -55,7 +53,6 @@ class SqliteAgentStore implements AgentStore {
   String _writeRecord(String workspaceId, Map<String, dynamic> record) =>
       jsonEncode(_histories.compact(workspaceId, record));
 
-  @override
   AgentContextBatch? readContextBatch(String workspaceId) {
     final rows = database.connection.select(
       'SELECT record_json FROM agent_context_batches WHERE workspace_id = ?;',
@@ -69,7 +66,6 @@ class SqliteAgentStore implements AgentStore {
           );
   }
 
-  @override
   void saveContextBatch(String workspaceId, AgentContextBatch batch) {
     _transaction(() {
       if (loadWorkspace(workspaceId) == null ||
@@ -112,7 +108,6 @@ class SqliteAgentStore implements AgentStore {
     );
   }
 
-  @override
   AgentStoryState readStoryState(String workspaceId) {
     final rows = database.connection.select(
       'SELECT record_json FROM agent_story_states WHERE workspace_id = ?;',
@@ -126,7 +121,6 @@ class SqliteAgentStore implements AgentStore {
           );
   }
 
-  @override
   AgentStoryRound? readStoryRound(String workspaceId, String roundId) {
     final rows = database.connection.select(
       'SELECT record_json FROM agent_story_rounds WHERE workspace_id = ? AND id = ?;',
@@ -139,7 +133,6 @@ class SqliteAgentStore implements AgentStore {
           );
   }
 
-  @override
   AgentStoryRound? latestStoryRound(String workspaceId) {
     final rows = database.connection.select(
       "SELECT record_json FROM agent_story_rounds WHERE workspace_id = ? AND status IN ('pending', 'committed') ORDER BY sequence DESC LIMIT 1;",
@@ -152,7 +145,6 @@ class SqliteAgentStore implements AgentStore {
           );
   }
 
-  @override
   List<AgentStoryRound> listStoryRounds(
     String workspaceId, {
     bool includeHistory = true,
@@ -170,7 +162,6 @@ class SqliteAgentStore implements AgentStore {
       ),
   ];
 
-  @override
   AgentStoryRound prepareStoryRound(AgentStoryRound round) {
     late AgentStoryRound result;
     _transaction(() {
@@ -211,7 +202,6 @@ class SqliteAgentStore implements AgentStore {
     return result;
   }
 
-  @override
   AgentStoryRound commitStoryRound(
     String workspaceId,
     String roundId,
@@ -289,7 +279,6 @@ class SqliteAgentStore implements AgentStore {
     );
   }
 
-  @override
   void withdrawStoryRound(String workspaceId, String roundId) {
     _transaction(() => _withdrawStoryRound(workspaceId, roundId));
   }
@@ -375,7 +364,6 @@ class SqliteAgentStore implements AgentStore {
     }
   }
 
-  @override
   AgentRunRecord resetLatestReply(String workspaceId, String runId) {
     late AgentRunRecord replacement;
     _transaction(() {
@@ -456,14 +444,12 @@ class SqliteAgentStore implements AgentStore {
     return replacement;
   }
 
-  @override
   List<({String id, String title})> listWorkspaces() => [
     for (final row in database.connection.select(
       "SELECT id, json_extract(record_json, '\$.title') AS title FROM agent_workspaces ORDER BY updated_at DESC, id DESC;",
     ))
       (id: row['id'] as String, title: row['title'] as String),
   ];
-  @override
   AgentWorkspace? loadWorkspace(String id) {
     final rows = database.connection.select(
       'SELECT record_json, draft FROM agent_workspaces WHERE id = ?;',
@@ -477,11 +463,9 @@ class SqliteAgentStore implements AgentStore {
           });
   }
 
-  @override
   void saveWorkspace(AgentWorkspace workspace) =>
       _transaction(() => _saveWorkspace(workspace));
 
-  @override
   void saveDraft(String workspaceId, String draft) {
     database.connection.execute(
       'UPDATE agent_workspaces SET draft = ? WHERE id = ?;',
@@ -512,7 +496,6 @@ class SqliteAgentStore implements AgentStore {
     );
   }
 
-  @override
   List<AgentConfiguration> listConfigurations(String workspaceId) => [
     for (final row in database.connection.select(
       'SELECT record_json FROM agent_configurations WHERE workspace_id = ? ORDER BY name;',
@@ -523,7 +506,6 @@ class SqliteAgentStore implements AgentStore {
       ),
   ];
 
-  @override
   AgentConfiguration saveConfiguration(
     String workspaceId,
     AgentConfiguration configuration,
@@ -555,7 +537,6 @@ class SqliteAgentStore implements AgentStore {
     return saved;
   }
 
-  @override
   List<AgentRunRecord> listRuns(
     String workspaceId, {
     int limit = 50,
@@ -575,7 +556,6 @@ class SqliteAgentStore implements AgentStore {
         ),
       )
       .toList();
-  @override
   AgentRunRecord? loadRun(String workspaceId, String runId) {
     final rows = database.connection.select(
       'SELECT record_json FROM agent_runs WHERE workspace_id = ? AND id = ?;',
@@ -586,7 +566,6 @@ class SqliteAgentStore implements AgentStore {
         : decodeAgentRun(_readRecord(workspaceId, rows.single['record_json']));
   }
 
-  @override
   List<AgentRunRecord> listChildRuns(String workspaceId, String parentId) => [
     for (final row in database.connection.select(
       "SELECT record_json FROM agent_runs WHERE workspace_id = ? AND json_extract(record_json, '\$.parentId') = ? ORDER BY started_at, id;",
@@ -597,7 +576,6 @@ class SqliteAgentStore implements AgentStore {
       ),
   ];
 
-  @override
   void checkpoint(AgentRunRecord run, {AgentWorkspace? workspace}) {
     _transaction(() => _checkpoint(run, workspace: workspace));
   }
@@ -619,7 +597,6 @@ class SqliteAgentStore implements AgentStore {
     if (workspace != null) _saveWorkspace(workspace);
   }
 
-  @override
   void recoverInterruptedRuns() {
     final runs = database.connection
         .select(
@@ -659,7 +636,6 @@ class SqliteAgentStore implements AgentStore {
     }
   }
 
-  @override
   List<AgentDocument> listDocuments(String workspaceId) => database.connection
       .select(
         "SELECT *, hex(substr(CAST(content AS BLOB), 1, 3)) = 'EFBBBF' AS has_bom FROM agent_documents WHERE workspace_id = ? ORDER BY name;",
@@ -668,7 +644,6 @@ class SqliteAgentStore implements AgentStore {
       .map(_document)
       .toList();
 
-  @override
   AgentDocument? readDocument(String workspaceId, String name) {
     _validateName(name);
     final rows = database.connection.select(
@@ -678,7 +653,6 @@ class SqliteAgentStore implements AgentStore {
     return rows.isEmpty ? null : _document(rows.single);
   }
 
-  @override
   AgentDocument writeDocument(
     String workspaceId,
     String name,

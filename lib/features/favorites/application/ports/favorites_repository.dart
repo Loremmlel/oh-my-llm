@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
+import 'package:oh_my_llm/features/favorites/data/sqlite_favorites_repository.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/favorite_page.dart';
 
-/// 必须由 app composition 或测试显式绑定的收藏记录仓库。
 final favoritesRepositoryProvider = Provider<FavoritesRepository>((ref) {
-  throw StateError('FavoritesRepository 尚未由应用组合层绑定');
+  return SqliteFavoritesRepository(ref.watch(appDatabaseProvider));
 });
 
 /// 收藏记录的读写仓库接口。

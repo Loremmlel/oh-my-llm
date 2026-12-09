@@ -102,7 +102,6 @@ Future<ProviderContainer> _pumpCompositionRoot(
     child: const OhMyLlmApp(),
     preferences: preferences,
     database: db,
-    bindChatGenerationForegroundService: false,
     extraOverrides: [
       chatGenerationForegroundServiceProvider.overrideWith((ref) {
         ref.onDispose(fakePort.dispose);

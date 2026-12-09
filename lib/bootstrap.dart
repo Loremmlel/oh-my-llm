@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/app.dart';
+import 'package:oh_my_llm/app/composition/chat_generation_foreground_service_bindings.dart';
 import 'package:oh_my_llm/app/composition/cross_feature_bindings.dart';
 import 'package:oh_my_llm/app/platform/chat_generation_terminal_notification.dart';
 import 'package:oh_my_llm/app/theme/app_theme.dart';
@@ -17,6 +18,7 @@ import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
 import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/custom_headers_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
@@ -81,8 +83,13 @@ Future<void> bootstrap({
               platform: effectivePlatform,
             ),
           ),
-          // 显式把 effectivePlatform 传入 composition：生成前台服务按该平台选
-          // 择 Android adapter / no-op，不依赖全局平台状态。
+          chatGenerationForegroundServiceProvider.overrideWith((ref) {
+            final service = createChatGenerationForegroundService(
+              platform: effectivePlatform,
+            );
+            ref.onDispose(service.dispose);
+            return service;
+          }),
           ...appCompositionOverrides(hostPlatform: effectivePlatform),
         ],
         child: const OhMyLlmApp(),

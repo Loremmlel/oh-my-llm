@@ -1,35 +1,68 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oh_my_llm/core/llm/llm_client.dart';
+import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_history_conversion.dart';
+import 'package:oh_my_llm/core/llm/llm_request.dart';
 import 'package:oh_my_llm/core/llm/llm_usage_summary.dart';
+import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
+import 'package:oh_my_llm/core/providers/llm_client_provider.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
 import 'package:oh_my_llm/features/agent/application/agent_context.dart';
 import 'package:oh_my_llm/features/agent/application/agent_model.dart';
 import 'package:oh_my_llm/features/agent/application/agent_runtime.dart';
 import 'package:oh_my_llm/features/agent/application/agent_script_context.dart';
-import 'package:oh_my_llm/features/agent/application/ports/agent_store.dart';
+import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_script.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 
 export 'package:oh_my_llm/features/agent/application/agent_model.dart';
 
-final agentClientProvider = Provider<LlmClient>(
-  (ref) => throw StateError('Agent LLM 未绑定'),
-);
-final agentStoreProvider = Provider<AgentStore>(
-  (ref) => throw StateError('Agent 存储未绑定'),
+final agentStoreProvider = Provider<SqliteAgentStore>(
+  (ref) => SqliteAgentStore(ref.watch(appDatabaseProvider)),
 );
 final agentPresetsProvider = Provider<List<({String name, String content})>>(
-  (ref) => const [],
+  (ref) => [
+    for (final preset in ref.watch(presetPromptsProvider))
+      if (preset.syntax == PresetPromptSyntax.plain)
+        (
+          name: preset.name,
+          content: preset.messages
+              .where((m) => m.enabled && m.content.trim().isNotEmpty)
+              .map((m) => m.content)
+              .join('\n\n'),
+        ),
+  ],
 );
-
 final agentModelsProvider = Provider<List<AgentModel>>(
-  (ref) => throw StateError('Agent 模型未绑定'),
+  (ref) => [
+    for (final model in ref.watch(llmModelConfigsProvider))
+      AgentModel(
+        id: model.id,
+        label: '${model.providerName} / ${model.displayName}',
+        target: LlmRequestTarget(
+          protocol: model.apiProtocol,
+          endpoint: model.apiUrl,
+          apiKey: model.apiKey,
+          model: model.modelName,
+        ),
+        options: LlmGenerationOptions(
+          maxOutputTokens: agentDefaultGenerationOptions.maxOutputTokens,
+          responseHeaderTimeout:
+              agentDefaultGenerationOptions.responseHeaderTimeout,
+          streamIdleTimeout: agentDefaultGenerationOptions.streamIdleTimeout,
+          protocolOptions: model.apiProtocol == LlmApiProtocol.anthropic
+              ? const MessagesOptions(automaticCacheControl: true)
+              : null,
+        ),
+      ),
+  ],
 );
 final agentWorkspaceProvider =
     NotifierProvider<AgentWorkspaceController, AgentWorkspaceState>(
@@ -96,7 +129,7 @@ class AgentWorkspaceState {
 }
 
 class AgentWorkspaceController extends Notifier<AgentWorkspaceState> {
-  late AgentStore _store;
+  late SqliteAgentStore _store;
   AgentRuntime? _runtime;
   bool _disposed = false;
   Timer? _draftTimer;
@@ -408,7 +441,7 @@ class AgentWorkspaceController extends Notifier<AgentWorkspaceState> {
         workspace = state.workspace!;
       }
       runtime = AgentRuntime(
-        client: ref.read(agentClientProvider),
+        client: ref.read(llmClientProvider),
         store: _store,
         workspace: workspace,
         roleModels: {

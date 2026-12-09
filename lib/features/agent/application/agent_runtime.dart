@@ -12,7 +12,7 @@ import 'package:oh_my_llm/features/agent/application/agent_context.dart';
 import 'package:oh_my_llm/features/agent/application/agent_harness.dart';
 import 'package:oh_my_llm/features/agent/application/agent_model.dart';
 import 'package:oh_my_llm/features/agent/application/agent_script_context.dart';
-import 'package:oh_my_llm/features/agent/application/ports/agent_store.dart';
+import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
@@ -50,7 +50,7 @@ class AgentRuntime {
     required this.onUpdate,
   });
   final LlmClient client;
-  final AgentStore store;
+  final SqliteAgentStore store;
   AgentWorkspace workspace;
   final AgentLimits limits;
   final Map<AgentRole, AgentModel> roleModels;

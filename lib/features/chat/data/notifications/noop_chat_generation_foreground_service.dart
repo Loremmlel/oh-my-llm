@@ -5,7 +5,6 @@ import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foregr
 /// Windows / Linux / macOS / iOS / Fuchsia 统一绑定到本类：所有命令返回
 /// [ChatForegroundFailureCode.unsupportedPlatform]，权限返回 notRequired，
 /// 待打开会话恒为 null，actions 永不 emit，也不发起任何 MethodChannel 调用。
-/// 必须是 app/platform 里的真实类，feature application 不做条件 import。
 final class NoopChatGenerationForegroundService
     implements ChatGenerationForegroundServicePort {
   @override

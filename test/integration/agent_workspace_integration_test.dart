@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oh_my_llm/app/composition/agent_bindings.dart';
 import 'package:oh_my_llm/core/http/custom_headers_http_client.dart';
 import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
 import 'package:oh_my_llm/core/http/http_client_provider.dart';
@@ -89,7 +88,6 @@ void main() {
       );
       ProviderContainer createContainer() => ProviderContainer(
         overrides: [
-          ...createAgentBindings(),
           appDatabaseProvider.overrideWithValue(database),
           sharedPreferencesProvider.overrideWithValue(preferences),
           httpClientProvider.overrideWithValue(

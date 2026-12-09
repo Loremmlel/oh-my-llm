@@ -4,7 +4,7 @@ import 'architecture/import_boundary_checker.dart';
 
 /// 依赖边界 CLI：从仓库根运行 `dart run tool/check_import_boundaries.dart`。
 ///
-/// 退出码：0 = 零违规；1 = 存在违规或 stale allowance；2 = 运行目录错误。
+/// 退出码：0 = 零违规；1 = 存在违规；2 = 运行目录错误。
 Future<void> main() async {
   final libDirectory = Directory('lib');
   if (!libDirectory.existsSync()) {
@@ -12,11 +12,8 @@ Future<void> main() async {
     exitCode = 2;
     return;
   }
-  final checker = ImportBoundaryChecker(policy: architecturePolicy);
-  final violations = checker.checkDirectory(
-    libDirectory,
-    verifyAllowlistUsage: true,
-  );
+  final checker = ImportBoundaryChecker();
+  final violations = checker.checkDirectory(libDirectory);
   for (final violation in violations) {
     final location = violation.line > 0
         ? '${violation.sourcePath}:${violation.line}'

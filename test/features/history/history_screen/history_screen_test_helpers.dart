@@ -78,7 +78,6 @@ Future<HistoryScreenQueryEnv> pumpControllableHistoryScreen(
     preferences: preferences,
     database: database,
     router: router,
-    bindHistoryPageQuery: false,
     extraOverrides: [historyPageQueryProvider.overrideWithValue(query)],
   );
   await tester.pump();

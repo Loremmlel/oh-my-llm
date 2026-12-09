@@ -236,12 +236,10 @@ class _FavoriteDetailScreenState extends ConsumerState<FavoriteDetailScreen> {
   }
 
   void _goToConversation(BuildContext context, Favorite favorite) {
-    ref
-        .read(favoriteSourceConversationCommandProvider)
-        .selectSourceConversation(
-          conversationId: favorite.sourceConversationId!,
-          assistantMessageId: favorite.sourceAssistantMessageId,
-        );
+    ref.read(favoriteSourceConversationCommandProvider)(
+      conversationId: favorite.sourceConversationId!,
+      assistantMessageId: favorite.sourceAssistantMessageId,
+    );
     context.go(AppDestination.chat.path);
   }
 }

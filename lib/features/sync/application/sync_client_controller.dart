@@ -2,17 +2,17 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:oh_my_llm/core/providers/notification_bubble_provider.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_data.dart';
-
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_import_batch.dart';
+import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_client_protocol.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_client_transport.dart';
-import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
-import 'package:oh_my_llm/features/sync/application/ports/sync_crypto.dart';
 import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_protocol_coordinator.dart';
+import 'package:oh_my_llm/features/sync/application/sync_clock_provider.dart';
+import 'package:oh_my_llm/features/sync/application/sync_crypto_provider.dart';
 import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_types.dart';
@@ -37,7 +37,7 @@ class SyncClientState extends Equatable {
   SyncClientState({
     this.phase = SyncPhase.idle,
     this.server,
-    Iterable<SettingsSyncGroupDescriptor> availableGroups = const [],
+    Iterable<SettingsTransferGroupDescriptor> availableGroups = const [],
     Iterable<SettingsSyncGroupId> selectedGroups = const {},
     this.errorMessage,
     this.preparedImport,
@@ -49,10 +49,10 @@ class SyncClientState extends Equatable {
 
   final SyncPhase phase;
   final DiscoveredServer? server;
-  final List<SettingsSyncGroupDescriptor> availableGroups;
+  final List<SettingsTransferGroupDescriptor> availableGroups;
   final Set<SettingsSyncGroupId> selectedGroups;
   final String? errorMessage;
-  final SettingsSyncPreparedImport? preparedImport;
+  final SettingsImportBatch? preparedImport;
   final String? sourceDeviceName;
   final bool isPaired;
   final bool sensitiveRequestConfirmed;
@@ -61,17 +61,12 @@ class SyncClientState extends Equatable {
   List<Object?> get props => [
     phase,
     (server?.deviceName, server?.ip, server?.httpPort),
-    availableGroups
-        .map(
-          (group) =>
-              (group.id.value, group.label, group.order, group.sensitivity),
-        )
-        .toList(),
+    availableGroups,
     selectedGroups.map((group) => group.value).toList()..sort(),
     errorMessage,
     preparedImport == null
         ? null
-        : (preparedImport!.containsSensitive, preparedImport!.summaries),
+        : (preparedImport!.containsSensitive, preparedImport!.summaryItems),
     sourceDeviceName,
     isPaired,
     sensitiveRequestConfirmed,
@@ -80,7 +75,7 @@ class SyncClientState extends Equatable {
   SyncClientState copyWith({
     SyncPhase? phase,
     Object? server = _sentinel,
-    Iterable<SettingsSyncGroupDescriptor>? availableGroups,
+    Iterable<SettingsTransferGroupDescriptor>? availableGroups,
     Iterable<SettingsSyncGroupId>? selectedGroups,
     Object? errorMessage = _sentinel,
     Object? preparedImport = _sentinel,
@@ -100,7 +95,7 @@ class SyncClientState extends Equatable {
           : errorMessage as String?,
       preparedImport: identical(preparedImport, _sentinel)
           ? this.preparedImport
-          : preparedImport as SettingsSyncPreparedImport?,
+          : preparedImport as SettingsImportBatch?,
       sourceDeviceName: identical(sourceDeviceName, _sentinel)
           ? this.sourceDeviceName
           : sourceDeviceName as String?,
@@ -216,7 +211,9 @@ class SyncClientController extends Notifier<SyncClientState> {
   /// 未知 ID 可能来自过期的页面事件或测试数据，忽略它可以避免把不在
   /// 当前 catalog 中的内容送入请求，同时不清除仍然有效的用户确认。
   void toggleGroup(SettingsSyncGroupId id) {
-    if (!state.availableGroups.any((group) => group.id == id)) return;
+    if (!state.availableGroups.any((group) => group.wireKey == id.value)) {
+      return;
+    }
 
     final groups = Set<SettingsSyncGroupId>.from(state.selectedGroups);
     if (groups.contains(id)) {
@@ -229,7 +226,11 @@ class SyncClientController extends Notifier<SyncClientState> {
 
   /// 选择当前 catalog 中的全部分组，顺序由 [availableGroups] 保留。
   void selectAllGroups() {
-    _setSelectedGroups(state.availableGroups.map((group) => group.id).toSet());
+    _setSelectedGroups(
+      state.availableGroups
+          .map((group) => SettingsSyncGroupId(group.wireKey))
+          .toSet(),
+    );
   }
 
   void _setSelectedGroups(Set<SettingsSyncGroupId> groups) {
@@ -345,12 +346,12 @@ class SyncClientController extends Notifier<SyncClientState> {
   }
 
   /// 执行接收阶段的一次性 prepared import，并把安全结果投影回页面状态。
-  Future<SettingsSyncImportExecutionResult> executePreparedImport({
+  Future<SettingsImportExecutionResult> executePreparedImport({
     required bool confirmedSensitive,
   }) async {
     final prepared = state.preparedImport;
     if (prepared == null) {
-      return const SettingsSyncImportAlreadyConsumed();
+      return const SettingsImportAlreadyConsumed();
     }
     final generation = _generation;
 
@@ -360,35 +361,32 @@ class SyncClientController extends Notifier<SyncClientState> {
       );
       if (!_isCurrent(generation)) return result;
       switch (result) {
-        case SettingsSyncImportSuccess():
+        case SettingsImportSuccess():
           state = state.copyWith(
             phase: SyncPhase.imported,
             preparedImport: null,
           );
-        case SettingsSyncImportStalePreview(:final refreshedImport):
+        case SettingsImportStalePreview(:final refreshedBatch):
           state = state.copyWith(
             phase: SyncPhase.received,
-            preparedImport: refreshedImport,
+            preparedImport: refreshedBatch,
           );
-        case SettingsSyncImportSensitiveConfirmationRequired():
-        case SettingsSyncImportFailure():
-        case SettingsSyncImportPartialFailure():
-        case SettingsSyncImportAlreadyConsumed():
+        case SettingsImportSensitiveConfirmationRequired():
+        case SettingsImportFailure():
+        case SettingsImportPartialFailure():
+        case SettingsImportAlreadyConsumed():
           state = state.copyWith(phase: SyncPhase.received);
       }
       return result;
     } catch (e) {
       if (!_isCurrent(generation)) {
-        return const SettingsSyncImportFailure(
+        return const SettingsImportFailure(
           failedLabel: '导入',
           safeReason: '导入未完成，请重试',
         );
       }
       state = state.copyWith(phase: SyncPhase.error, errorMessage: '导入失败: $e');
-      return SettingsSyncImportFailure(
-        failedLabel: '导入',
-        safeReason: '导入未完成，请重试',
-      );
+      return SettingsImportFailure(failedLabel: '导入', safeReason: '导入未完成，请重试');
     }
   }
 

@@ -37,7 +37,6 @@ void registerSyncScreenRenderTests() {
       await pumpSyncScreen(
         tester,
         preferences: preferences,
-        bindMediaLibraryFactory: false,
         extraOverrides: [
           syncClientControllerProvider.overrideWith(
             () => SeededSyncClientController(connectedSyncState()),
@@ -88,7 +87,6 @@ void registerSyncScreenRenderTests() {
       await pumpSyncScreen(
         tester,
         preferences: preferences,
-        bindMediaLibraryFactory: false,
         extraOverrides: [
           mediaLibraryFactoryProvider.overrideWithValue(factory),
         ],
@@ -135,7 +133,6 @@ void registerSyncScreenRenderTests() {
       await pumpSyncScreen(
         tester,
         preferences: preferences,
-        bindMediaLibraryFactory: false,
         router: router,
         extraOverrides: [
           syncClientControllerProvider.overrideWith(
