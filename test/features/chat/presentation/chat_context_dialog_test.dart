@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_context_dialog.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
@@ -36,7 +36,7 @@ void main() {
       AnimationStatus.completed,
     );
     expect(find.text('本次请求 · 已准备'), findsOneWidget);
-    stream.add(const ChatGenerationChunk(contentDelta: '新生成的正文'));
+    stream.add(const LlmTextDelta(contentDelta: '新生成的正文'));
     await tester.pump();
     final view = find.byType(ChatContextDialog);
     expect(

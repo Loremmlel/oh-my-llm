@@ -10,6 +10,7 @@ import 'package:oh_my_llm/app/composition/chat_generation_notification_coordinat
 import 'package:oh_my_llm/app/composition/cross_feature_bindings.dart';
 import 'package:oh_my_llm/app/platform/chat_generation_terminal_notification.dart';
 import 'package:oh_my_llm/app/router/app_router.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
@@ -95,7 +96,7 @@ void main() {
 
       // 投递正文与推理增量，使停止时已有可落盘的部分内容。
       controlled.add(
-        const ChatGenerationChunk(contentDelta: '部分正文', reasoningDelta: '部分推理'),
+        const LlmTextDelta(contentDelta: '部分正文', reasoningDelta: '部分推理'),
       );
       await waitForProviderState(
         container: harness.container,
@@ -169,7 +170,7 @@ void main() {
       );
 
       controlled.add(
-        const ChatGenerationChunk(contentDelta: '部分正文', reasoningDelta: '部分推理'),
+        const LlmTextDelta(contentDelta: '部分正文', reasoningDelta: '部分推理'),
       );
       await waitForProviderState(
         container: harness.container,
@@ -235,8 +236,8 @@ void main() {
     final controlHarness = await _createHarness();
     addTearDown(controlHarness.dispose);
     controlHarness.fakeClient.enqueueDeltas(const [
-      ChatGenerationChunk(contentDelta: '对照正文'),
-      ChatGenerationChunk(finishReason: 'stop'),
+      LlmTextDelta(contentDelta: '对照正文'),
+      LlmTextDelta(finishReason: 'stop'),
     ]);
     await _sendMessage(controlHarness.container);
 
@@ -264,8 +265,8 @@ void main() {
     final failingHarness = await _createHarness(port: failingPort);
     addTearDown(failingHarness.dispose);
     failingHarness.fakeClient.enqueueDeltas(const [
-      ChatGenerationChunk(contentDelta: '对照正文'),
-      ChatGenerationChunk(finishReason: 'stop'),
+      LlmTextDelta(contentDelta: '对照正文'),
+      LlmTextDelta(finishReason: 'stop'),
     ]);
     await _sendMessage(failingHarness.container);
 
@@ -353,7 +354,7 @@ Future<_Harness> _createHarness({FakeForegroundServicePort? port}) async {
     overrides: [
       appDatabaseProvider.overrideWithValue(database),
       sharedPreferencesProvider.overrideWithValue(preferences),
-      chatGenerationClientProvider.overrideWithValue(fakeClient),
+      chatGenerationClientProvider.overrideWithValue(fakeClient.call),
       chatConversationRepositoryProvider.overrideWithValue(repo),
       chatGenerationForegroundServiceProvider.overrideWithValue(servicePort),
       chatGenerationTerminalNotificationSenderProvider.overrideWithValue(

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage_summary.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
@@ -181,7 +182,7 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(
             await SharedPreferences.getInstance(),
           ),
-          chatGenerationClientProvider.overrideWithValue(fakeClient),
+          chatGenerationClientProvider.overrideWithValue(fakeClient.call),
           chatConversationRepositoryProvider.overrideWithValue(repository),
           // 消息状态依赖收藏 facade 快照，组合层未挂载时默认实现抛
           // StateError，此处注入空快照。
@@ -296,7 +297,7 @@ void main() {
           favoritesFacade.favoritedLookupCallCount;
 
       for (final delta in ['第一段', '第二段', '第三段']) {
-        controlled.add(ChatGenerationChunk(contentDelta: delta));
+        controlled.add(LlmTextDelta(contentDelta: delta));
         await Future<void>.value();
       }
 

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:isolate';
 
-import 'package:oh_my_llm/core/constants/app_page_sizes.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 
 import 'package:oh_my_llm/features/chat/application/ports/history_page_query.dart';

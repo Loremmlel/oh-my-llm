@@ -74,19 +74,34 @@ class LlmToolDefinition extends Equatable {
   List<Object?> get props => [name, description, parameters];
 }
 
-enum LlmToolChoiceKind { auto, none, required, named }
+sealed class LlmToolChoice extends Equatable {
+  const LlmToolChoice._();
+  const factory LlmToolChoice.auto() = LlmToolAuto;
+  const factory LlmToolChoice.none() = LlmToolNone;
+  const factory LlmToolChoice.required() = LlmToolRequired;
+  const factory LlmToolChoice.named(String name) = LlmToolNamed;
 
-class LlmToolChoice extends Equatable {
-  const LlmToolChoice.auto() : kind = LlmToolChoiceKind.auto, name = null;
-  const LlmToolChoice.none() : kind = LlmToolChoiceKind.none, name = null;
-  const LlmToolChoice.required()
-    : kind = LlmToolChoiceKind.required,
-      name = null;
-  const LlmToolChoice.named(this.name) : kind = LlmToolChoiceKind.named;
-  final LlmToolChoiceKind kind;
-  final String? name;
   @override
-  List<Object?> get props => [kind, name];
+  List<Object?> get props => [];
+}
+
+final class LlmToolAuto extends LlmToolChoice {
+  const LlmToolAuto() : super._();
+}
+
+final class LlmToolNone extends LlmToolChoice {
+  const LlmToolNone() : super._();
+}
+
+final class LlmToolRequired extends LlmToolChoice {
+  const LlmToolRequired() : super._();
+}
+
+final class LlmToolNamed extends LlmToolChoice {
+  const LlmToolNamed(this.name) : super._();
+  final String name;
+  @override
+  List<Object?> get props => [name];
 }
 
 class LlmGenerationOptions extends Equatable {

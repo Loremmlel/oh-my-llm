@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_scroll_to_latest_button.dart';
 import 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_view_state.dart';
-import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/cached_chat_message_bubble.dart';

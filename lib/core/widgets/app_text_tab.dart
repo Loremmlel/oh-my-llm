@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 /// 阅读工作区的下划线标签，共用原生按钮的键盘、焦点与禁用行为。

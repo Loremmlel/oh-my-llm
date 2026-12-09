@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
-import 'package:oh_my_llm/core/utils/date_formatting.dart';
+import 'package:oh_my_llm/core/utils/app_utils.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/reasoning_panel.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/streaming_markdown_view.dart';
 

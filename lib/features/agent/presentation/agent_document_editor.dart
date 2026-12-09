@@ -13,7 +13,6 @@ import 'package:oh_my_llm/core/widgets/dialogs/detail_display_dialog.dart';
 import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
 import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
-import 'package:oh_my_llm/features/agent/domain/agent_script.dart';
 
 const agentScriptExample = '''---
 name: 秋季校园风波

@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
 import 'package:oh_my_llm/features/favorites/application/favorites_controller.dart';
 import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';

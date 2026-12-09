@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
@@ -68,7 +69,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(
           await SharedPreferences.getInstance(),
         ),
-        chatGenerationClientProvider.overrideWithValue(fakeClient),
+        chatGenerationClientProvider.overrideWithValue(fakeClient.call),
         chatConversationRepositoryProvider.overrideWithValue(repository),
       ],
     );
@@ -160,7 +161,7 @@ void main() {
     test('A preparing stop 的 stop save 期间保持 busy，新 command 被拒', () async {
       repository.gateSave(1); // A pending save
       repository.gateSave(2); // A stop save
-      final streamController = StreamController<ChatGenerationChunk>();
+      final streamController = StreamController<LlmTextDelta>();
       // preparing stop 路径下 streamController 不会被 listen，单订阅 controller 无
       // 消费者时 close 的 done future 不完成；用 void lambda 避免 tearDown await 它。
       addTearDown(() {
@@ -214,7 +215,7 @@ void main() {
         await repository.awaitReached(1);
         repository.releaseSave(1); // pending 完成，进入 streaming
         await controlled.listened; // 等待 run 开始监听受控流
-        controlled.add(const ChatGenerationChunk(contentDelta: '部分'));
+        controlled.add(const LlmTextDelta(contentDelta: '部分'));
         await waitForProviderState(
           container: container,
           provider: chatSessionsProvider,
@@ -258,7 +259,7 @@ void main() {
         await repository.awaitReached(1);
         repository.releaseSave(1);
         await controlled.listened; // 等待 run 开始监听受控流
-        controlled.add(const ChatGenerationChunk(contentDelta: '回复'));
+        controlled.add(const LlmTextDelta(contentDelta: '回复'));
         await controlled
             .close(); // onDone -> attempt completed -> terminal save
         await repository.awaitReached(2); // terminal save 进入（finalizing）
@@ -327,7 +328,7 @@ void main() {
       await repository.awaitReached(1);
       repository.releaseSave(1);
       await controlledA.listened; // 等待 A 的 run 开始监听
-      controlledA.add(const ChatGenerationChunk(contentDelta: 'A1'));
+      controlledA.add(const LlmTextDelta(contentDelta: 'A1'));
       await waitForProviderState(
         container: container,
         provider: chatSessionsProvider,
@@ -346,12 +347,12 @@ void main() {
       await controlledB.listened; // B 开始监听后 A 的迟到回调才可能干扰 B
 
       // A 的迟到回调：token 失效后必须被丢弃，不污染 B。
-      controlledA.add(const ChatGenerationChunk(contentDelta: 'A-late'));
+      controlledA.add(const LlmTextDelta(contentDelta: 'A-late'));
       controlledA.addError(StateError('A late error'));
       await controlledA.close();
 
       // B 正常完成。
-      controlledB.add(const ChatGenerationChunk(contentDelta: 'B-reply'));
+      controlledB.add(const LlmTextDelta(contentDelta: 'B-reply'));
       await controlledB.close();
       await sendBFuture.timeout(defaultTimeout);
 

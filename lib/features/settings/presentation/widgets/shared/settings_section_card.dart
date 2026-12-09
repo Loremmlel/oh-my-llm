@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 

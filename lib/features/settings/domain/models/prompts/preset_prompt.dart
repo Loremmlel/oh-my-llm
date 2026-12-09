@@ -5,12 +5,8 @@ import 'package:equatable/equatable.dart';
 import 'package:oh_my_llm/core/persistence/has_id_and_updated_at.dart';
 
 import 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message.dart';
-import 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message_placement.dart';
-import 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message_role.dart';
 
 export 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message.dart';
-export 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message_placement.dart';
-export 'package:oh_my_llm/features/settings/domain/models/prompts/prompt_message_role.dart';
 
 const defaultSystemPromptTitle = 'system';
 

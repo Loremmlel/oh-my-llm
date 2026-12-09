@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:oh_my_llm/core/http/llm_http_stream_transport.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/protocols/chat_completions/chat_completions_client.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';
@@ -15,7 +16,7 @@ import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_co
 void main() {
   final testUri = Uri.parse('https://api.example.com/v1/chat/completions');
 
-  ChatGenerationClient buildChatClient(
+  ChatTextGenerationAdapter buildChatClient(
     http.Client httpClient, {
     NetworkLogger logger = const NoopNetworkLogger(),
     Map<String, String> Function()? extraHeadersFactory,
@@ -61,7 +62,7 @@ void main() {
           .drain<void>();
     });
 
-    test('无效原始 URL 在发 HTTP 前转换为 ChatGenerationException', () async {
+    test('无效原始 URL 在发 HTTP 前转换为 LlmException', () async {
       var sent = false;
       final client = _FakeStreamingHttpClient((request) async {
         sent = true;
@@ -78,7 +79,7 @@ void main() {
             )
             .drain<void>(),
         throwsA(
-          isA<ChatGenerationException>()
+          isA<LlmException>()
               .having(
                 (error) => error.protocol,
                 'protocol',
@@ -331,7 +332,7 @@ void main() {
       expect(chunks.map((chunk) => chunk.reasoningDelta).join(), '隐藏');
     });
 
-    test('非 2xx → ChatGenerationException 字段正确', () async {
+    test('非 2xx → LlmException 字段正确', () async {
       final client = _FakeStreamingHttpClient((_) async {
         return http.StreamedResponse(
           Stream.value(utf8.encode('{"error":{"message":"bad key"}}')),
@@ -346,7 +347,7 @@ void main() {
             )
             .drain<void>(),
         throwsA(
-          isA<ChatGenerationException>()
+          isA<LlmException>()
               .having((e) => e.statusCode, 'statusCode', 401)
               .having(
                 (e) => e.protocol,
@@ -411,7 +412,7 @@ void main() {
             )
             .drain<void>(),
         throwsA(
-          isA<ChatGenerationException>().having(
+          isA<LlmException>().having(
             (error) => error.statusCode,
             'statusCode',
             422,
@@ -439,8 +440,8 @@ void main() {
               _request(_messages(), modelConfig: _modelConfig()),
             )
             .drain<void>();
-        fail('Expected ChatGenerationException');
-      } on ChatGenerationException catch (error) {
+        fail('Expected LlmException');
+      } on LlmException catch (error) {
         expect(error.responseBody, isNotNull);
         expect(error.responseBody!.split('\n'), hasLength(200));
         expect(error.responseBody, endsWith('data: [DONE]'));

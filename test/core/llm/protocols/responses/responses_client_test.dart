@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:oh_my_llm/core/http/llm_http_stream_transport.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_client.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
 import 'package:oh_my_llm/core/llm/protocols/responses/responses_client.dart';
@@ -17,7 +19,7 @@ import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_co
 void main() {
   final testUri = Uri.parse('https://api.example.com/v1/responses');
 
-  ChatGenerationClient buildResponsesClient(
+  ChatTextGenerationAdapter buildResponsesClient(
     http.Client httpClient, {
     NetworkLogger logger = const NoopNetworkLogger(),
     Map<String, String> Function()? extraHeadersFactory,
@@ -334,8 +336,11 @@ void main() {
         );
       });
 
-      final result = await buildResponsesClient(client)
-          .complete(_request(_messages(), modelConfig: _modelConfig()));
+      final result = await collectLlmResult(
+        buildResponsesClient(
+          client,
+        ).streamCompletion(_request(_messages(), modelConfig: _modelConfig())),
+      );
 
       expect(result.content, '你好世界');
     });
@@ -356,8 +361,11 @@ void main() {
         );
       });
 
-      final result = await buildResponsesClient(client)
-          .complete(_request(_messages(), modelConfig: _modelConfig()));
+      final result = await collectLlmResult(
+        buildResponsesClient(
+          client,
+        ).streamCompletion(_request(_messages(), modelConfig: _modelConfig())),
+      );
 
       expect(result.reasoningContent, '思考中');
       expect(result.content, isEmpty);
@@ -384,8 +392,8 @@ void main() {
               _request(_messages(), modelConfig: _modelConfig()),
             )
             .drain<void>();
-        fail('Expected ChatGenerationException');
-      } on ChatGenerationException catch (error) {
+        fail('Expected LlmException');
+      } on LlmException catch (error) {
         expect(error.responseBody, isNotNull);
         expect(error.responseBody!.split('\n'), hasLength(200));
         expect(

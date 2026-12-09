@@ -45,7 +45,7 @@ void registerChatSessionsControllerCrudCases() {
         appDatabaseProvider.overrideWithValue(database),
         sharedPreferencesProvider.overrideWithValue(preferences),
         chatGenerationClientProvider.overrideWithValue(
-          FakeChatGenerationClient(),
+          FakeChatGenerationClient().call,
         ),
         chatConversationRepositoryProvider.overrideWithValue(
           SqliteChatConversationRepository(database),

@@ -3,14 +3,12 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-
-import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
 import 'package:oh_my_llm/core/http/http_client_provider.dart';
+import 'package:oh_my_llm/core/http/llm_headers.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
 import 'package:oh_my_llm/core/logging/json_truncator.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';
-
 import 'package:oh_my_llm/features/settings/domain/models/providers/model_catalog_entry.dart';
 
 /// 拉取模型列表失败时抛出的业务异常。
@@ -77,23 +75,16 @@ class ModelListClient {
       throw ModelListException('API URL 格式无效（需要 http/https）：$modelsUrl');
     }
 
-    final requestHeaders = switch (apiProtocol) {
-      LlmApiProtocol.chatCompletions || LlmApiProtocol.responses => {
-        'Authorization': 'Bearer $apiKey',
-        'Accept': 'application/json',
-      },
-      LlmApiProtocol.anthropic => {
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'Accept': 'application/json',
-      },
+    final requestHeaders = {
+      ...llmAuthHeaders(apiProtocol, apiKey),
+      'Accept': 'application/json',
     };
-    final effectiveRequestHeaders = _mergeHeadersCaseInsensitive(
+    final effectiveRequestHeaders = mergeHeadersCaseInsensitive(
       requestHeaders,
       _extraHeadersFactory?.call() ?? const <String, String>{},
     );
 
-    _fireAndForget(
+    unawaited(
       _logger.logRequest(
         uri: uri,
         method: 'GET',
@@ -126,7 +117,7 @@ class ModelListClient {
     }
 
     final elapsed = DateTime.now().difference(requestStartedAt);
-    _fireAndForget(
+    unawaited(
       _logger.logResponse(
         uri: uri,
         statusCode: response.statusCode,
@@ -170,29 +161,6 @@ class ModelListClient {
       }
     }
     return models;
-  }
-
-  void _fireAndForget(Future<void> future) {
-    unawaited(future);
-  }
-
-  /// 按 HTTP Header 大小写不敏感语义合并，后者覆盖前者。
-  Map<String, String> _mergeHeadersCaseInsensitive(
-    Map<String, String> defaults,
-    Map<String, String> overrides,
-  ) {
-    final result = <String, String>{...defaults};
-    final keyByLowerName = <String, String>{
-      for (final key in result.keys) key.toLowerCase(): key,
-    };
-    for (final entry in overrides.entries) {
-      final lowerName = entry.key.toLowerCase();
-      final oldKey = keyByLowerName[lowerName];
-      if (oldKey != null) result.remove(oldKey);
-      result[entry.key] = entry.value;
-      keyByLowerName[lowerName] = entry.key;
-    }
-    return result;
   }
 
   /// 截断响应体到指定长度，使用 grapheme-aware 截断。

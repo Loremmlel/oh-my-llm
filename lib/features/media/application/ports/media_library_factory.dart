@@ -2,7 +2,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oh_my_llm/core/http/peer_http_client_provider.dart';
+import 'package:oh_my_llm/core/http/http_client_provider.dart';
 import 'package:oh_my_llm/features/media/application/models/media_library_source.dart';
 import 'package:oh_my_llm/features/media/application/ports/media_library.dart';
 import 'package:oh_my_llm/features/media/data/libraries/default_media_library_factory.dart';

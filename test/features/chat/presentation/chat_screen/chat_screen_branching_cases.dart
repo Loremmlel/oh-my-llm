@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/domain/chat_error_messages.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble.dart';
@@ -51,7 +51,7 @@ void registerChatScreenBranchingTests() {
 
   testWidgets('失败请求显示内联错误，重试恢复后不残留空的兄弟版本', (tester) async {
     final fakeClient = FakeChatGenerationClient()
-      ..enqueueError(ChatGenerationException('HTTP 503: unavailable'))
+      ..enqueueError(LlmException('HTTP 503: unavailable'))
       ..enqueueChunks(['重试恢复成功']);
 
     await pumpChatScreen(tester, fakeClient: fakeClient);

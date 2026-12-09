@@ -5,12 +5,8 @@ import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
-
-/// 单个 Chat Completions SSE 事件的解析结果。
-///
-/// [chunk] 非空时由客户端 yield；[isDone] 为 true 表示正常流结束（`[DONE]`），
-/// 客户端应立即停止消费。本协议不存在未知事件概念，所有事件都有明确语义。
-typedef ChatCompletionsParseResult = ({LlmEvent? chunk, bool isDone});
+import 'package:oh_my_llm/core/llm/protocols/llm_response_accumulator.dart';
+import 'package:oh_my_llm/core/llm/protocols/streaming_protocol_parser.dart';
 
 /// 解析 Chat Completions 协议 SSE 事件（[SseEvent.data] -> [LlmEvent]）。
 ///
@@ -24,20 +20,41 @@ typedef ChatCompletionsParseResult = ({LlmEvent? chunk, bool isDone});
 /// - SSE 内 `error`（String 或 Map.message）抛 [LlmException]。
 ///
 /// 每次请求创建一个 parser 实例，参数缓冲不跨请求复用。
-class ChatCompletionsParser {
+class ChatCompletionsParser extends StreamingProtocolParser {
+  @override
+  List<Map<String, Object?>> replayItems(
+    LlmResponseAccumulator accumulated,
+    List<LlmToolCall> calls,
+  ) {
+    final reasoning = accumulated.reasoningContent;
+    return [
+      <String, Object?>{
+        'role': 'assistant',
+        'content': accumulated.content,
+        if (reasoning.isNotEmpty) 'reasoning_content': reasoning,
+        if (calls.isNotEmpty)
+          'tool_calls': [
+            for (final call in calls)
+              {
+                'id': call.callId,
+                'type': 'function',
+                'function': {
+                  'name': call.name,
+                  'arguments': call.argumentsJson,
+                },
+              },
+          ],
+      },
+    ];
+  }
+
   ChatCompletionsParser({required this._protocol, required this._uri});
   final LlmApiProtocol _protocol;
   final Uri _uri;
   final _tools = <int, _ToolBuffer>{};
-  final _deltas = <LlmToolArgumentsDelta>[];
   String? _finishReason;
 
-  List<LlmToolArgumentsDelta> takeToolDeltas() {
-    final result = _deltas.toList();
-    _deltas.clear();
-    return result;
-  }
-
+  @override
   List<LlmToolCall> finishToolCalls() {
     if (_tools.isEmpty) {
       if (_finishReason == 'tool_calls') throw const LlmException('工具终态缺少调用');
@@ -95,7 +112,7 @@ class ChatCompletionsParser {
       buffer.id.write(id ?? '');
       buffer.name.write(name ?? '');
       buffer.arguments.write(fragment);
-      _deltas.add(
+      addToolDelta(
         LlmToolArgumentsDelta(
           index: index,
           callId: id,
@@ -107,28 +124,18 @@ class ChatCompletionsParser {
   }
 
   /// 解析一个 SSE 事件。
-  ChatCompletionsParseResult parse(SseEvent event) {
+  @override
+  LlmParseResult parse(SseEvent event) {
     // 事件 data 由 decoder 保证边界；两端空白不影响 JSON 解析。
     final data = event.data.trim();
     if (data == '[DONE]') {
-      return (chunk: null, isDone: true);
+      return (chunk: null, isDone: true, recognized: true);
     }
 
-    late final Object? decoded;
-    try {
-      decoded = jsonDecode(data);
-    } on FormatException {
-      throw LlmException(
-        'SSE 数据解析失败：${data.length > 100 ? '${data.substring(0, 100)}…' : data}',
-        protocol: _protocol,
-        uri: _uri,
-        responseBody: data,
-      );
-    }
-
+    final decoded = decodeSseJson(data, _protocol, _uri);
     if (decoded is! Map) {
       // 非对象 JSON（如数组）没有协议字段，按空事件忽略。
-      return (chunk: null, isDone: false);
+      return (chunk: null, isDone: false, recognized: true);
     }
 
     final error = decoded['error'];
@@ -160,8 +167,9 @@ class ChatCompletionsParser {
     final choices = decoded['choices'];
     if (choices is! List || choices.isEmpty || choices.first is! Map) {
       return (
-        chunk: usage == null ? null : LlmEvent(usage: usage),
+        chunk: usage == null ? null : LlmTextDelta(usage: usage),
         isDone: false,
+        recognized: true,
       );
     }
 
@@ -175,19 +183,20 @@ class ChatCompletionsParser {
     return (
       chunk: usage == null
           ? chunk
-          : LlmEvent(
+          : LlmTextDelta(
               contentDelta: chunk.contentDelta,
               reasoningDelta: chunk.reasoningDelta,
               finishReason: chunk.finishReason,
               usage: usage,
             ),
       isDone: false,
+      recognized: true,
     );
   }
 
-  LlmEvent _extractChunk(Object? envelope, {String? finishReason}) {
+  LlmTextDelta _extractChunk(Object? envelope, {String? finishReason}) {
     if (envelope is! Map) {
-      return LlmEvent(finishReason: finishReason);
+      return LlmTextDelta(finishReason: finishReason);
     }
     final delta = Map<String, dynamic>.from(envelope);
 
@@ -196,7 +205,7 @@ class ChatCompletionsParser {
         ? delta['reasoning_content']
         : delta['reasoning'];
 
-    return LlmEvent(
+    return LlmTextDelta(
       contentDelta: content is String ? content : '',
       reasoningDelta: explicitReasoning is String ? explicitReasoning : '',
       finishReason: finishReason,
@@ -210,23 +219,19 @@ class ChatCompletionsParser {
     final completionDetails = usage['completion_tokens_details'];
     final promptDetails = usage['prompt_tokens_details'];
     final extracted = LlmUsage(
-      inputTokens: _intOrNull(usage['prompt_tokens']),
-      outputTokens: _intOrNull(usage['completion_tokens']),
+      inputTokens: nonNegativeIntOrNull(usage['prompt_tokens']),
+      outputTokens: nonNegativeIntOrNull(usage['completion_tokens']),
       reasoningTokens: completionDetails is Map
-          ? _intOrNull(completionDetails['reasoning_tokens'])
+          ? nonNegativeIntOrNull(completionDetails['reasoning_tokens'])
           : null,
       cachedInputTokens: promptDetails is Map
-          ? _intOrNull(promptDetails['cached_tokens'])
+          ? nonNegativeIntOrNull(promptDetails['cached_tokens'])
           : null,
       cacheWriteInputTokens: promptDetails is Map
-          ? _intOrNull(promptDetails['cache_write_tokens'])
+          ? nonNegativeIntOrNull(promptDetails['cache_write_tokens'])
           : null,
     );
     return extracted.hasAnyValue ? extracted : null;
-  }
-
-  int? _intOrNull(Object? value) {
-    return value is int && value >= 0 ? value : null;
   }
 }
 

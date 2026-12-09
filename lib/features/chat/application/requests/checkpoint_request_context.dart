@@ -110,14 +110,14 @@ List<ChatRequestMessage> buildCheckpointSummaryMessages({
   required List<ChatMessage> conversationMessages,
   List<ChatCheckpoint> checkpointChain = const [],
   PresetPrompt? presetPrompt,
-  RequestMessageFilter filter = RequestMessageFilter.passthrough,
+  Set<String> excludedMessageIds = const {},
 }) => prepareCheckpointSummaryContext(
   worldBooks: worldBooks,
   memoryPrompt: memoryPrompt,
   conversationMessages: conversationMessages,
   checkpointChain: checkpointChain,
   presetPrompt: presetPrompt,
-  filter: filter,
+  excludedMessageIds: excludedMessageIds,
 ).requireMessages();
 
 ChatPreparedContext prepareCheckpointSummaryContext({
@@ -126,7 +126,7 @@ ChatPreparedContext prepareCheckpointSummaryContext({
   required List<ChatMessage> conversationMessages,
   List<ChatCheckpoint> checkpointChain = const [],
   PresetPrompt? presetPrompt,
-  RequestMessageFilter filter = RequestMessageFilter.passthrough,
+  Set<String> excludedMessageIds = const {},
 }) {
   // 合成输入不属于历史过滤范围，避免排除规则误伤总结指令。
   final summaryInput = ChatMessage(
@@ -138,7 +138,10 @@ ChatPreparedContext prepareCheckpointSummaryContext({
   return prepareChatContext(
     worldBooks: worldBooks,
     presetPrompt: presetPrompt,
-    conversationMessages: [...filter.apply(conversationMessages), summaryInput],
+    conversationMessages: [
+      ...conversationMessages.where((m) => !excludedMessageIds.contains(m.id)),
+      summaryInput,
+    ],
     latestInputMessageId: summaryInput.id,
     checkpointChain: checkpointChain,
     prefixMessages: [

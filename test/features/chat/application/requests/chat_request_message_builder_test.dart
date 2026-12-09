@@ -274,7 +274,7 @@ void main() {
       presetPrompt: template([
         promptMessage('template', PromptMessageRole.system, '模板前置'),
       ]),
-      filter: const ExcludeByIdMessageFilter({'a1'}),
+      excludedMessageIds: const {'a1'},
       conversationMessages: [
         message('u1', ChatMessageRole.user, '真实问题'),
         message('a1', ChatMessageRole.assistant, '被排除回复'),
@@ -297,7 +297,7 @@ void main() {
           createdAt: DateTime(2026),
         ),
       ],
-      filter: const ExcludeByIdMessageFilter({'a1'}),
+      excludedMessageIds: const {'a1'},
       conversationMessages: [
         message('u1', ChatMessageRole.user, '新的问题'),
         message('a1', ChatMessageRole.assistant, '旧回复'),

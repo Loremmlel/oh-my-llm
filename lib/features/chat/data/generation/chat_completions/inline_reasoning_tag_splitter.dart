@@ -1,4 +1,4 @@
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 
 /// 内联 reasoning 标签分割结果。
 class InlineReasoningSplitResult {
@@ -116,14 +116,14 @@ class InlineReasoningTagSplitter {
   /// 刷新缓冲区中残留的不完整标签内容。
   ///
   /// 流结束时调用；残留文本按当前所在通道原样输出。
-  ChatGenerationChunk? flushRemainder() {
+  LlmTextDelta? flushRemainder() {
     if (_tail.isEmpty) return null;
 
     final remainder = _tail;
     _tail = '';
     if (_insideReasoningTag) {
-      return ChatGenerationChunk(reasoningDelta: remainder);
+      return LlmTextDelta(reasoningDelta: remainder);
     }
-    return ChatGenerationChunk(contentDelta: remainder);
+    return LlmTextDelta(contentDelta: remainder);
   }
 }

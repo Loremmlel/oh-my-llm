@@ -31,7 +31,7 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         sharedPreferencesProvider.overrideWithValue(preferences),
-        chatGenerationClientProvider.overrideWithValue(fakeClientA),
+        chatGenerationClientProvider.overrideWithValue(fakeClientA.call),
         chatConversationRepositoryProvider.overrideWithValue(
           SqliteChatConversationRepository(database),
         ),
@@ -63,7 +63,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(database),
         sharedPreferencesProvider.overrideWithValue(preferences),
         chatGenerationClientProvider.overrideWithValue(
-          FakeChatGenerationClient(),
+          FakeChatGenerationClient().call,
         ),
         chatConversationRepositoryProvider.overrideWithValue(
           SqliteChatConversationRepository(database),

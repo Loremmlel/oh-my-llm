@@ -89,7 +89,9 @@ void main() {
       preferences: prefs,
       router: router,
       viewportSize: const Size(430, 900),
-      extraOverrides: [chatGenerationClientProvider.overrideWithValue(client)],
+      extraOverrides: [
+        chatGenerationClientProvider.overrideWithValue(client.call),
+      ],
     );
 
     await tester.tap(find.byTooltip('编辑助手消息'));

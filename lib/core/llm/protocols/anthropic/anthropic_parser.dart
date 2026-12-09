@@ -5,17 +5,8 @@ import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
-
-/// 单个 Anthropic SSE 事件的解析结果。
-///
-/// [chunk] 非空时由客户端 yield；[isDone] 为 true 表示到达 `message_stop`
-/// 结束标记，客户端应立即停止消费；[recognized] 为 false 表示无法识别的
-/// 新事件类型，客户端记录脱敏诊断后忽略。
-typedef AnthropicParseResult = ({
-  LlmEvent? chunk,
-  bool isDone,
-  bool recognized,
-});
+import 'package:oh_my_llm/core/llm/protocols/llm_response_accumulator.dart';
+import 'package:oh_my_llm/core/llm/protocols/streaming_protocol_parser.dart';
 
 /// 解析 Anthropic Messages 协议 SSE 事件（[SseEvent.data] -> [LlmEvent]）。
 ///
@@ -37,7 +28,27 @@ typedef AnthropicParseResult = ({
 ///   failed 或 incomplete 时不得忽略。
 ///
 /// 每次请求创建一个 parser 实例，不跨请求复用。
-class AnthropicParser {
+class AnthropicParser extends StreamingProtocolParser {
+  @override
+  List<Map<String, Object?>>? replayItems(
+    LlmResponseAccumulator accumulated,
+    List<LlmToolCall> calls,
+  ) => hasReliableReplay ? nativeItems : null;
+  @override
+  LlmStopKind? get stopKind => completed ? null : LlmStopKind.unknown;
+  @override
+  void validateEvent(SseEvent event, {required bool toolsDeclared}) {
+    if (hasToolCalls && !toolsDeclared) {
+      throw LlmException(
+        '不支持该响应类型：未声明工具却收到 tool_use',
+        protocol: _protocol,
+        uri: _uri,
+        responseBody: event.rawData,
+        kind: LlmFailureKind.unsupported,
+      );
+    }
+  }
+
   AnthropicParser({required this._protocol, required this._uri});
 
   final LlmApiProtocol _protocol;
@@ -47,7 +58,6 @@ class AnthropicParser {
   final _arguments = <int, StringBuffer>{};
   final _argumentBytes = <int, int>{};
   final _doneBlocks = <int>{};
-  final _deltas = <LlmToolArgumentsDelta>[];
   bool completed = false;
   bool _lostNativeBlock = false;
   bool get hasReliableReplay =>
@@ -61,21 +71,17 @@ class AnthropicParser {
                 (entry.value['signature'] is String &&
                     (entry.value['signature'] as String).isNotEmpty)),
       );
+  @override
   String? rawFinishReason;
   bool get hasToolCalls =>
       _blocks.values.any((block) => block['type'] == 'tool_use');
-
-  List<LlmToolArgumentsDelta> takeToolDeltas() {
-    final result = _deltas.toList();
-    _deltas.clear();
-    return result;
-  }
 
   List<Map<String, Object?>> get nativeItems {
     final indexes = _blocks.keys.toList()..sort();
     return [for (final index in indexes) _blocks[index]!];
   }
 
+  @override
   List<LlmToolCall> finishToolCalls() {
     final calls = <LlmToolCall>[];
     for (final entry in _blocks.entries) {
@@ -169,7 +175,7 @@ class AnthropicParser {
           if (bytes > maxLlmToolBytes) throw const LlmException('工具参数超过大小限制');
           _argumentBytes[index] = bytes;
           _arguments.putIfAbsent(index, StringBuffer.new).write(fragment);
-          _deltas.add(
+          addToolDelta(
             LlmToolArgumentsDelta(
               index: index,
               callId: block['id'] as String?,
@@ -205,22 +211,12 @@ class AnthropicParser {
   }
 
   /// 解析一个 SSE 事件。
-  AnthropicParseResult parse(SseEvent event) {
+  @override
+  LlmParseResult parse(SseEvent event) {
     // 事件 data 由 decoder 保证边界；两端空白不影响 JSON 解析。
     final data = event.data.trim();
 
-    late final Object? decoded;
-    try {
-      decoded = jsonDecode(data);
-    } on FormatException {
-      throw LlmException(
-        'SSE 数据解析失败：${data.length > 100 ? '${data.substring(0, 100)}…' : data}',
-        protocol: _protocol,
-        uri: _uri,
-        responseBody: data,
-      );
-    }
-
+    final decoded = decodeSseJson(data, _protocol, _uri);
     if (decoded is! Map) {
       // 非对象 JSON（如数组）没有协议字段，按未知事件忽略。
       return (chunk: null, isDone: false, recognized: false);
@@ -276,18 +272,22 @@ class AnthropicParser {
   }
 
   /// `message_start`：从原生 message envelope 提取输入与缓存用量。
-  AnthropicParseResult _handleMessageStart(Map<Object?, Object?> decoded) {
+  LlmParseResult _handleMessageStart(Map<Object?, Object?> decoded) {
     final message = decoded['message'];
     final eventUsage = message is Map ? _extractUsage(message['usage']) : null;
     if (eventUsage == null) {
       return (chunk: null, isDone: false, recognized: true);
     }
     _usage = _usage?.merge(eventUsage) ?? eventUsage;
-    return (chunk: LlmEvent(usage: _usage), isDone: false, recognized: true);
+    return (
+      chunk: LlmTextDelta(usage: _usage),
+      isDone: false,
+      recognized: true,
+    );
   }
 
   /// `content_block_start`：接受文本、思考与客户端工具，其余内容类型明确失败。
-  AnthropicParseResult _handleContentBlockStart(
+  LlmParseResult _handleContentBlockStart(
     Map<Object?, Object?> decoded,
     String data,
   ) {
@@ -308,7 +308,7 @@ class AnthropicParser {
   }
 
   /// `content_block_delta`：按 delta 类型分发文本增量与推理增量。
-  AnthropicParseResult _handleContentBlockDelta(
+  LlmParseResult _handleContentBlockDelta(
     Map<Object?, Object?> decoded,
     String data,
   ) {
@@ -337,7 +337,7 @@ class AnthropicParser {
   }
 
   /// `message_delta`：提取归一化 stop_reason 与自然携带的 usage。
-  AnthropicParseResult _handleMessageDelta(Map<Object?, Object?> decoded) {
+  LlmParseResult _handleMessageDelta(Map<Object?, Object?> decoded) {
     final delta = decoded['delta'];
     final rawStopReason = delta is Map ? delta['stop_reason'] : null;
     final eventUsage = _extractUsage(decoded['usage']);
@@ -352,7 +352,7 @@ class AnthropicParser {
       return (chunk: null, isDone: false, recognized: true);
     }
     return (
-      chunk: LlmEvent(
+      chunk: LlmTextDelta(
         finishReason: stopReason == null
             ? null
             : _normalizeFinishReason(stopReason),
@@ -364,12 +364,12 @@ class AnthropicParser {
   }
 
   /// 文本增量事件的结果。
-  AnthropicParseResult _textResult({
+  LlmParseResult _textResult({
     String contentDelta = '',
     String reasoningDelta = '',
   }) {
     return (
-      chunk: LlmEvent(
+      chunk: LlmTextDelta(
         contentDelta: contentDelta,
         reasoningDelta: reasoningDelta,
       ),
@@ -415,11 +415,11 @@ class AnthropicParser {
   LlmUsage? _extractUsage(Object? usage) {
     if (usage is! Map) return null;
 
-    final rawInputTokens = _nonNegativeIntOrNull(usage['input_tokens']);
-    final cachedInputTokens = _nonNegativeIntOrNull(
+    final rawInputTokens = nonNegativeIntOrNull(usage['input_tokens']);
+    final cachedInputTokens = nonNegativeIntOrNull(
       usage['cache_read_input_tokens'],
     );
-    final cacheWriteInputTokens = _nonNegativeIntOrNull(
+    final cacheWriteInputTokens = nonNegativeIntOrNull(
       usage['cache_creation_input_tokens'],
     );
     final extracted = LlmUsage(
@@ -428,14 +428,10 @@ class AnthropicParser {
           : rawInputTokens +
                 (cachedInputTokens ?? 0) +
                 (cacheWriteInputTokens ?? 0),
-      outputTokens: _nonNegativeIntOrNull(usage['output_tokens']),
+      outputTokens: nonNegativeIntOrNull(usage['output_tokens']),
       cachedInputTokens: cachedInputTokens,
       cacheWriteInputTokens: cacheWriteInputTokens,
     );
     return extracted.hasAnyValue ? extracted : null;
-  }
-
-  int? _nonNegativeIntOrNull(Object? value) {
-    return value is int && value >= 0 ? value : null;
   }
 }

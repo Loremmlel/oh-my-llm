@@ -196,27 +196,27 @@ void main() {
       });
       expect(turn.replay, isNull);
     });
-    for (final choice in [
-      const LlmToolChoice.auto(),
-      const LlmToolChoice.none(),
-      const LlmToolChoice.required(),
-      const LlmToolChoice.named('read'),
+    for (final (choice, name) in const [
+      (LlmToolChoice.auto(), 'auto'),
+      (LlmToolChoice.none(), 'none'),
+      (LlmToolChoice.required(), 'required'),
+      (LlmToolChoice.named('read'), 'named'),
     ]) {
-      test('${protocol.name} 正确表达 ${choice.kind.name} 与并行限制', () {
+      test('${protocol.name} 正确表达 $name 与并行限制', () {
         final wire = encodeLlmTools(_request(protocol, choice: choice));
         // 原生选择结构是 wire 契约，不用其他 encoder 生成预期值。
         if (protocol == LlmApiProtocol.anthropic) {
-          expect(wire['tool_choice'], switch (choice.kind) {
-            LlmToolChoiceKind.auto => {
+          expect(wire['tool_choice'], switch (choice) {
+            LlmToolAuto() => {
               'type': 'auto',
               'disable_parallel_tool_use': true,
             },
-            LlmToolChoiceKind.none => {'type': 'none'},
-            LlmToolChoiceKind.required => {
+            LlmToolNone() => {'type': 'none'},
+            LlmToolRequired() => {
               'type': 'any',
               'disable_parallel_tool_use': true,
             },
-            LlmToolChoiceKind.named => {
+            LlmToolNamed() => {
               'type': 'tool',
               'name': 'read',
               'disable_parallel_tool_use': true,
@@ -226,14 +226,14 @@ void main() {
           expect(wire['parallel_tool_calls'], false);
           expect(
             wire['tool_choice'],
-            choice.kind == LlmToolChoiceKind.named
+            choice is LlmToolNamed
                 ? (protocol == LlmApiProtocol.responses
                       ? {'type': 'function', 'name': 'read'}
                       : {
                           'type': 'function',
                           'function': {'name': 'read'},
                         })
-                : choice.kind.name,
+                : name,
           );
         }
       });

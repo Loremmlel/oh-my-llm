@@ -183,7 +183,11 @@ void main() {
     final first = Completer<void>();
     final request = _request(endpoint: 'http://127.0.0.1:${server.port}');
     final subscription = llm.streamCompletion(request).listen((event) {
-      if (event.contentDelta.isNotEmpty && !first.isCompleted) first.complete();
+      if (event is LlmTextDelta &&
+          event.contentDelta.isNotEmpty &&
+          !first.isCompleted) {
+        first.complete();
+      }
     });
     try {
       await first.future.timeout(const Duration(seconds: 2));

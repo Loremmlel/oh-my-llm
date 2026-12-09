@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:oh_my_llm/core/constants/app_identity.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
 
 /// 测试与非生产组合默认不触碰系统通知；生产由 bootstrap 覆盖。

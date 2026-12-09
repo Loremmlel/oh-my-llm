@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:oh_my_llm/core/utils/text_formatting.dart';
+import 'package:oh_my_llm/core/utils/app_utils.dart';
 
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';

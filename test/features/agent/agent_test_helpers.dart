@@ -47,7 +47,7 @@ class FakeAgentClient extends LlmClient {
     requests.add(request);
     controls.add(control);
     final result = await respond(request, requests.length - 1);
-    yield LlmEvent(contentDelta: result.content, usage: result.usage);
+    yield LlmTextDelta(contentDelta: result.content, usage: result.usage);
     yield LlmCompleted(result);
   }
 }

@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:oh_my_llm/core/providers/notification_bubble_provider.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_data.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_provider.dart';
 
 /// BuildContext 扩展：快捷显示通知气泡。
 ///

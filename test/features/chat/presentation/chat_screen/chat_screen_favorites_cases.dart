@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
 import 'package:oh_my_llm/features/favorites/data/sqlite_favorites_repository.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
@@ -35,7 +35,7 @@ void registerChatScreenFavoritesTests() {
 
     await sendMessage(tester, '流式收藏边界');
     await controlled.listened;
-    controlled.add(const ChatGenerationChunk(contentDelta: '尚未完成的回复'));
+    controlled.add(const LlmTextDelta(contentDelta: '尚未完成的回复'));
     await tester.pump();
 
     expect(find.byTooltip('收藏回复'), findsNothing);
@@ -154,8 +154,8 @@ void registerChatScreenFavoritesTests() {
   testWidgets('取消对话框不落库，默认收藏可移除并从撤销通知完整恢复', (tester) async {
     final fakeClient = FakeChatGenerationClient()
       ..enqueueDeltas(const [
-        ChatGenerationChunk(reasoningDelta: '收藏思考'),
-        ChatGenerationChunk(contentDelta: '撤销路径测试回复'),
+        LlmTextDelta(reasoningDelta: '收藏思考'),
+        LlmTextDelta(contentDelta: '撤销路径测试回复'),
       ]);
 
     await pumpChatScreen(tester, fakeClient: fakeClient);

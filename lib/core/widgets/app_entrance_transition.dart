@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:oh_my_llm/core/constants/app_animations.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 /// 轻量入场过渡：以淡入与轻微位移平滑呈现新出现的内容，
 /// 同时首帧即保持完整布局尺寸与可点击区域，移除时立即卸载不滞留旧子树。

@@ -1,4 +1,4 @@
-import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void createCurrentSchema(Database db) {

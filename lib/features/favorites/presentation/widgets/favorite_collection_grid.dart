@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/utils/date_formatting.dart';
+import 'package:oh_my_llm/core/utils/app_utils.dart';
 import 'package:oh_my_llm/core/widgets/adaptive_grid/app_adaptive_grid.dart';
 
 import 'package:oh_my_llm/features/favorites/domain/models/favorite_collection_summary.dart';

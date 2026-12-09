@@ -1,10 +1,10 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:oh_my_llm/core/constants/app_page_sizes.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 
 // 容量与页码推导契约定义在 core/constants（domain / data 也可直接引用）；
 // 此处 re-export 让分页模块的消费方保持单一 import 路径。
-export 'package:oh_my_llm/core/constants/app_page_sizes.dart';
+export 'package:oh_my_llm/core/constants/app_constants.dart';
 
 /// 分页栏中显示的页码项：具体页码或省略标记。
 typedef AppPaginationPageItem = ({int? page, bool isEllipsis});

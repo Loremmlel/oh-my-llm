@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_contract.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
@@ -40,7 +41,7 @@ class ChatGenerationRun {
   /// 串行执行通道：所有 awaitable 操作排队，按入队顺序执行。
   Future<void> _tail = Future<void>.value();
 
-  StreamSubscription<ChatGenerationChunk>? _subscription;
+  StreamSubscription<LlmTextDelta>? _subscription;
   Timer? _retryTimer;
 
   ChatGenerationPhase phase = ChatGenerationPhase.idle;
@@ -155,30 +156,28 @@ class ChatGenerationRun {
 
   void _startStream() {
     final request = _request!;
-    _subscription = client
-        .streamCompletion(request)
-        .listen(
-          (chunk) {
-            // terminal 后丢弃迟到 chunk（token guard）。
-            if (_outcome != null) return;
-            _content += chunk.contentDelta;
-            _reasoning += chunk.reasoningDelta;
-            if (chunk.finishReason != null) {
-              _finishReason = chunk.finishReason;
-            }
-            if (chunk.usage != null) {
-              _usage = _usage?.merge(chunk.usage!) ?? chunk.usage;
-            }
-            _onChunk();
-          },
-          onDone: () => _serialize(_completeAttemptFromDone),
-          onError: (Object error, StackTrace stack) =>
-              _serialize(() => _completeAttemptFromError(error, stack)),
-          // error 后自动 cancel：避免 Stream.error 的 error+done 双触发导致同一
-          // attempt 被 _completeAttemptFromError 与 _completeAttemptFromDone 各处理
-          // 一次（后者 _outcome guard 拦不住 non-terminal Retry，引发额外重试）。
-          cancelOnError: true,
-        );
+    _subscription = client(request).listen(
+      (chunk) {
+        // terminal 后丢弃迟到 chunk（token guard）。
+        if (_outcome != null) return;
+        _content += chunk.contentDelta;
+        _reasoning += chunk.reasoningDelta;
+        if (chunk.finishReason != null) {
+          _finishReason = chunk.finishReason;
+        }
+        if (chunk.usage != null) {
+          _usage = _usage?.merge(chunk.usage!) ?? chunk.usage;
+        }
+        _onChunk();
+      },
+      onDone: () => _serialize(_completeAttemptFromDone),
+      onError: (Object error, StackTrace stack) =>
+          _serialize(() => _completeAttemptFromError(error, stack)),
+      // error 后自动 cancel：避免 Stream.error 的 error+done 双触发导致同一
+      // attempt 被 _completeAttemptFromError 与 _completeAttemptFromDone 各处理
+      // 一次（后者 _outcome guard 拦不住 non-terminal Retry，引发额外重试）。
+      cancelOnError: true,
+    );
   }
 
   /// chunk 的同步投影。不入串行 queue（不变量 3：UI progress 同步）。
@@ -214,7 +213,7 @@ class ChatGenerationRun {
 
   Future<void> _completeAttemptFromError(Object error, StackTrace stack) async {
     if (_outcome != null) return; // 拦截 onDone 后的迟到 onError
-    if (error is ChatGenerationException && error.usage != null) {
+    if (error is LlmException && error.usage != null) {
       _usage = _usage?.merge(error.usage!) ?? error.usage;
     }
     await _settleAttempt(

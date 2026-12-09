@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
 
@@ -35,14 +35,14 @@ void registerChatScreenStreamingTests() {
     // 内存库让 prepare 链路全为微任务，tap+pump 已驱动到监听，故 await 立即完成；
     // 内层 listened 无超时，外层 timeout 纯属冗余，挂死由 testWidgets 框架超时兜底。
     await controlled.listened;
-    controlled.add(const ChatGenerationChunk(contentDelta: '第一段 '));
+    controlled.add(const LlmTextDelta(contentDelta: '第一段 '));
     await tester.pump();
     await pumpStreamMarkdownRefresh(tester);
 
     expect(find.textContaining('第一段'), findsWidgets);
     expect(find.byTooltip('终止回答'), findsOneWidget);
 
-    controlled.add(const ChatGenerationChunk(contentDelta: '第二段'));
+    controlled.add(const LlmTextDelta(contentDelta: '第二段'));
     await controlled.close();
     await waitForChatGeneration(
       tester,
@@ -65,8 +65,8 @@ void registerChatScreenStreamingTests() {
   testWidgets('回复正文独立显示，展开思考后可读推理内容', (tester) async {
     final fakeClient = FakeChatGenerationClient()
       ..enqueueDeltas([
-        const ChatGenerationChunk(reasoningDelta: '这是思考过程'),
-        const ChatGenerationChunk(contentDelta: '这是最终回复'),
+        const LlmTextDelta(reasoningDelta: '这是思考过程'),
+        const LlmTextDelta(contentDelta: '这是最终回复'),
       ]);
 
     await pumpChatScreen(tester, fakeClient: fakeClient);
@@ -99,8 +99,8 @@ void registerChatScreenStreamingTests() {
   testWidgets('用户 Markdown 原样显示和复制，助手复制正文不包含思考', (tester) async {
     final fakeClient = FakeChatGenerationClient()
       ..enqueueDeltas([
-        const ChatGenerationChunk(reasoningDelta: '这是思考过程'),
-        const ChatGenerationChunk(contentDelta: '这是最终回复'),
+        const LlmTextDelta(reasoningDelta: '这是思考过程'),
+        const LlmTextDelta(contentDelta: '这是最终回复'),
       ]);
     String? clipboardText;
     const userMessage = '**保留原样**\n- 这不是列表';
@@ -163,7 +163,7 @@ void registerChatScreenStreamingTests() {
 
     await sendMessage(tester, '请开始长回复');
     await controlled.listened;
-    controlled.add(const ChatGenerationChunk(contentDelta: '已生成部分'));
+    controlled.add(const LlmTextDelta(contentDelta: '已生成部分'));
     await tester.pump();
     await pumpStreamMarkdownRefresh(tester);
 

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/domain/chat_error_messages.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_settings_controller.dart';
@@ -34,7 +34,7 @@ void registerChatSessionsControllerRetryCases() {
   Future<void> sendMsg(String content, {Duration? retryDelay}) =>
       harness.sendMsg(content, retryDelay: retryDelay);
 
-  Stream<ChatGenerationChunk> realIdleTimeoutStream({
+  Stream<LlmTextDelta> realIdleTimeoutStream({
     Duration idleTimeout = const Duration(milliseconds: 50),
   }) => harness.realIdleTimeoutStream(idleTimeout: idleTimeout);
 
@@ -44,8 +44,8 @@ void registerChatSessionsControllerRetryCases() {
     container
         .read(chatSessionsProvider.notifier)
         .updateActiveConversationPreferences(autoRetryEnabled: true);
-    fakeClient.enqueueError(ChatGenerationException('第一次失败'));
-    fakeClient.enqueueError(ChatGenerationException('第二次失败'));
+    fakeClient.enqueueError(LlmException('第一次失败'));
+    fakeClient.enqueueError(LlmException('第二次失败'));
     fakeClient.enqueueChunks(['第三次成功']);
 
     await sendMsg('测试多次重试', retryDelay: Duration.zero);
@@ -78,7 +78,7 @@ void registerChatSessionsControllerRetryCases() {
           selectedPresetPromptId: 'prompt-1',
           autoRetryEnabled: true,
         );
-    fakeClient.enqueueError(ChatGenerationException('请求失败'));
+    fakeClient.enqueueError(LlmException('请求失败'));
     fakeClient.enqueueChunks(['重试成功']);
     Future<void> sendWithPreset(String content) => container
         .read(chatSessionsProvider.notifier)
@@ -151,7 +151,7 @@ void registerChatSessionsControllerRetryCases() {
         .updateActiveConversationPreferences(autoRetryEnabled: true);
 
     final notifier = container.read(chatSessionsProvider.notifier);
-    fakeClient.enqueueError(const ChatGenerationException('首次失败'));
+    fakeClient.enqueueError(const LlmException('首次失败'));
     final sending = sendMsg('原消息', retryDelay: const Duration(hours: 1));
     await harness.waitForState(
       (state) => state.isAutoRetryWaiting,
@@ -256,7 +256,7 @@ void registerChatSessionsControllerRetryCases() {
 
     // 第一次返回 length（异常），第二次返回 stop（正常）
     fakeClient.enqueueDeltas([
-      const ChatGenerationChunk(contentDelta: '部分内容', finishReason: 'length'),
+      const LlmTextDelta(contentDelta: '部分内容', finishReason: 'length'),
     ]);
     fakeClient.enqueueChunks(['重试成功']);
 
@@ -275,7 +275,7 @@ void registerChatSessionsControllerRetryCases() {
 
     // retryOnAbnormalFinishReason 保持默认 false
     fakeClient.enqueueDeltas([
-      const ChatGenerationChunk(contentDelta: '部分内容', finishReason: 'length'),
+      const LlmTextDelta(contentDelta: '部分内容', finishReason: 'length'),
     ]);
 
     await sendMsg('测试不重试');
@@ -321,7 +321,7 @@ void registerChatSessionsControllerRetryCases() {
     for (final finishReason in ['stop', 'length']) {
       final requestsBefore = fakeClient.requestHistory.length;
       fakeClient.enqueueDeltas([
-        ChatGenerationChunk(contentDelta: '一些内容', finishReason: finishReason),
+        LlmTextDelta(contentDelta: '一些内容', finishReason: finishReason),
       ]);
       await sendMsg('测试输出规则清空不重试', retryDelay: Duration.zero);
       final state = container.read(chatSessionsProvider);
@@ -363,7 +363,7 @@ void registerChatSessionsControllerRetryCases() {
     // 异常 finish reason（length），maxRetryCount=1 -> 首次 attempt 即达上限，
     // 不重试。coordinator 投 AttemptCompleted(Success)，但异常 finish 属 error。
     fakeClient.enqueueDeltas([
-      const ChatGenerationChunk(contentDelta: '部分内容', finishReason: 'length'),
+      const LlmTextDelta(contentDelta: '部分内容', finishReason: 'length'),
     ]);
 
     await sendMsg('测试异常 finish 上限', retryDelay: Duration.zero);
@@ -391,7 +391,7 @@ void registerChatSessionsControllerRetryCases() {
           trailingDirectiveEnabled: true,
           autoRetryEnabled: true,
         );
-    fakeClient.enqueueError(ChatGenerationException('首次失败'));
+    fakeClient.enqueueError(LlmException('首次失败'));
     fakeClient.enqueueChunks(['最终回复']);
 
     await sendMsg('原始输入x', retryDelay: Duration.zero);

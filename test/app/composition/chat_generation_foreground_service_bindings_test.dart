@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/app/app.dart';
 import 'package:oh_my_llm/app/router/app_router.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
@@ -113,7 +114,7 @@ Future<ProviderContainer> _pumpCompositionRoot(
           videoPlayerBindingsFactory: _unusedVideoBindings,
         ),
       ),
-      chatGenerationClientProvider.overrideWithValue(fakeClient),
+      chatGenerationClientProvider.overrideWithValue(fakeClient.call),
     ],
   );
   return ProviderScope.containerOf(tester.element(find.byType(OhMyLlmApp)));
@@ -167,7 +168,7 @@ void main() {
       // 即使聊天页未挂载，preparing 快照也已记录 start。
       expect(fakePort.calls, contains('start'));
 
-      controlled.add(const ChatGenerationChunk(contentDelta: '你好'));
+      controlled.add(const LlmTextDelta(contentDelta: '你好'));
       await controlled.close();
       await sendFuture;
       // pumpEventQueue 的 Future() 链依赖零延迟 Timer，在 testWidgets 的

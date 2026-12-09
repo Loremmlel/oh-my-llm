@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
@@ -37,7 +38,7 @@ void main() {
     final containerA = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: fakeClientA,
+      fakeClient: fakeClientA.call,
     );
     addTearDown(database.close);
 
@@ -47,8 +48,8 @@ void main() {
 
     // 发送第 2 轮对话
     fakeClientA.enqueueDeltas(const [
-      ChatGenerationChunk(contentDelta: '今天天气不错，适合出去走走。'),
-      ChatGenerationChunk(finishReason: 'stop'),
+      LlmTextDelta(contentDelta: '今天天气不错，适合出去走走。'),
+      LlmTextDelta(finishReason: 'stop'),
     ]);
     await sendMsg(containerA, content: '今天天气如何');
 
@@ -70,7 +71,7 @@ void main() {
     final containerB = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: FakeChatGenerationClient(),
+      fakeClient: FakeChatGenerationClient().call,
     );
     addTearDown(() {
       containerB.dispose();
@@ -92,7 +93,7 @@ void main() {
     final containerA = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: fakeClientA,
+      fakeClient: fakeClientA.call,
     );
     addTearDown(database.close);
 
@@ -124,7 +125,7 @@ void main() {
     final containerB = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: FakeChatGenerationClient(),
+      fakeClient: FakeChatGenerationClient().call,
     );
     addTearDown(() {
       containerB.dispose();
@@ -150,11 +151,11 @@ void main() {
     final containerA = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: fakeClientA,
+      fakeClient: fakeClientA.call,
     );
     addTearDown(database.close);
 
-    fakeClientA.enqueueError(ChatGenerationException('模拟的网络错误'));
+    fakeClientA.enqueueError(LlmException('模拟的网络错误'));
     await containerA
         .read(chatSessionsProvider.notifier)
         .sendMessage(
@@ -179,7 +180,7 @@ void main() {
     final containerB = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: FakeChatGenerationClient(),
+      fakeClient: FakeChatGenerationClient().call,
     );
     addTearDown(() {
       containerB.dispose();
@@ -204,7 +205,7 @@ void main() {
     final containerA = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: fakeClientA,
+      fakeClient: fakeClientA.call,
     );
     addTearDown(database.close);
 
@@ -213,7 +214,7 @@ void main() {
 
     final sendFuture = sendMsg(containerA, content: '开始生成');
     await controlled.listened;
-    controlled.add(const ChatGenerationChunk(contentDelta: '部分回复'));
+    controlled.add(const LlmTextDelta(contentDelta: '部分回复'));
     // 等增量进入 provider 状态（首 chunk 同步投影到 streamingReply），确保 stop
     // 前内容已被 run 消费，部分内容可确定性落盘。
     await waitForProviderState(
@@ -237,7 +238,7 @@ void main() {
     final containerB = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: FakeChatGenerationClient(),
+      fakeClient: FakeChatGenerationClient().call,
     );
     addTearDown(containerB.dispose);
 
@@ -258,7 +259,7 @@ void main() {
     final containerA = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: fakeClientA,
+      fakeClient: fakeClientA.call,
     );
     addTearDown(database.close);
 
@@ -279,7 +280,7 @@ void main() {
     final containerB = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: FakeChatGenerationClient(),
+      fakeClient: FakeChatGenerationClient().call,
     );
     addTearDown(containerB.dispose);
 
@@ -306,7 +307,7 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         sharedPreferencesProvider.overrideWithValue(preferences),
-        chatGenerationClientProvider.overrideWithValue(fakeClient),
+        chatGenerationClientProvider.overrideWithValue(fakeClient.call),
         chatConversationRepositoryProvider.overrideWithValue(failingRepo),
       ],
     );
@@ -349,7 +350,7 @@ void main() {
     final container = createTestContainer(
       database: database,
       preferences: preferences,
-      fakeClient: fakeClient,
+      fakeClient: fakeClient.call,
     );
     addTearDown(database.close);
     addTearDown(container.dispose);
@@ -377,11 +378,11 @@ void main() {
             reasoningEnabled: false,
             reasoningEffort: ReasoningEffort.medium,
           ),
-      throwsA(isA<ChatGenerationException>()),
+      throwsA(isA<LlmException>()),
     );
 
     // 放行 generation 完成，验证未受 checkpoint 尝试影响。
-    controlled.add(const ChatGenerationChunk(contentDelta: '生成完成'));
+    controlled.add(const LlmTextDelta(contentDelta: '生成完成'));
     await controlled.close();
     await sendFuture;
 

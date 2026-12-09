@@ -8,9 +8,9 @@ import 'package:oh_my_llm/app/composition/chat_generation_foreground_service_bin
 import 'package:oh_my_llm/app/composition/cross_feature_bindings.dart';
 import 'package:oh_my_llm/app/platform/chat_generation_terminal_notification.dart';
 import 'package:oh_my_llm/app/theme/app_theme.dart';
-import 'package:oh_my_llm/core/constants/app_identity.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
+import 'package:oh_my_llm/core/http/http_client_provider.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';

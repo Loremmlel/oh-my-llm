@@ -1,4 +1,3 @@
-import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
@@ -28,6 +27,30 @@ ChatMessageTreeState appendNodeToTree({
   final nextSelections = Map<String, String>.from(treeState.selections);
   nextSelections[parentId] = node.id;
   return ChatMessageTreeState(nodes: nextNodes, selections: nextSelections);
+}
+
+List<String> resolveAncestorPath(
+  List<ChatMessage> nodes, {
+  required String targetId,
+}) {
+  final nodeById = <String, ChatMessage>{
+    for (final node in nodes) node.id: node,
+  };
+
+  if (!nodeById.containsKey(targetId)) return const [];
+
+  final path = <String>[];
+  var currentId = targetId;
+  while (true) {
+    final node = nodeById[currentId];
+    if (node == null) break;
+    path.add(currentId);
+    final parentId = node.effectiveParentId;
+    if (parentId == rootConversationParentId) break;
+    currentId = parentId;
+  }
+
+  return path.reversed.toList(growable: false);
 }
 
 /// 在消息树中替换某条 assistant 消息的内容。

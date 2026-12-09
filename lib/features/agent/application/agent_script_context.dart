@@ -71,9 +71,7 @@ AgentScriptProgress validateAgentScriptProgress({
   required Object? sourceRoundIds,
   required List<AgentStoryRound> rounds,
 }) {
-  final phase = AgentScriptStatus.values
-      .where((s) => s.name == status)
-      .firstOrNull;
+  final phase = AgentScriptStatus.tryParse(status);
   if (phase == null ||
       notes.trim().isEmpty ||
       utf8.encode(notes).length > 16 * 1024) {

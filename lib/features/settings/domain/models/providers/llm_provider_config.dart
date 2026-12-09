@@ -1,9 +1,7 @@
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
-
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
-
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 
 /// 服务商下单个模型的配置。
@@ -170,4 +168,24 @@ class LlmProviderConfig extends Equatable {
 
   @override
   List<Object> get props => [id, name, apiUrl, apiKey, apiProtocol, models];
+}
+
+/// 对服务商列表及其下属模型按名称排序，返回不可变列表。
+List<LlmProviderConfig> sortProviderConfigs(List<LlmProviderConfig> providers) {
+  final sorted =
+      providers
+          .map((provider) {
+            final models = [...provider.models]
+              ..sort((left, right) {
+                return left.displayName.toLowerCase().compareTo(
+                  right.displayName.toLowerCase(),
+                );
+              });
+            return provider.copyWith(models: List.unmodifiable(models));
+          })
+          .toList(growable: false)
+        ..sort((left, right) {
+          return left.name.toLowerCase().compareTo(right.name.toLowerCase());
+        });
+  return List.unmodifiable(sorted);
 }

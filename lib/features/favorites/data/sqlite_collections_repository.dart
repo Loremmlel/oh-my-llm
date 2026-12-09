@@ -1,4 +1,4 @@
-import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
+import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';

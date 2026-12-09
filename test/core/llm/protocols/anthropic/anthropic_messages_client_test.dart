@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:oh_my_llm/core/http/llm_http_stream_transport.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_client.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/protocols/anthropic/anthropic_messages_client.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';
@@ -15,7 +17,7 @@ import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_co
 void main() {
   final testUri = Uri.parse('https://api.example.com/v1/messages');
 
-  ChatGenerationClient buildAnthropicClient(
+  ChatTextGenerationAdapter buildAnthropicClient(
     http.Client httpClient, {
     NetworkLogger logger = const NoopNetworkLogger(),
     Map<String, String> Function()? extraHeadersFactory,
@@ -308,8 +310,11 @@ void main() {
         );
       });
 
-      final result = await buildAnthropicClient(client)
-          .complete(_request(_messages(), modelConfig: _modelConfig()));
+      final result = await collectLlmResult(
+        buildAnthropicClient(
+          client,
+        ).streamCompletion(_request(_messages(), modelConfig: _modelConfig())),
+      );
 
       expect(result.content, '你好');
       expect(result.finishReason, 'stop');
@@ -369,8 +374,11 @@ void main() {
         );
       });
 
-      final result = await buildAnthropicClient(client)
-          .complete(_request(_messages(), modelConfig: _modelConfig()));
+      final result = await collectLlmResult(
+        buildAnthropicClient(
+          client,
+        ).streamCompletion(_request(_messages(), modelConfig: _modelConfig())),
+      );
 
       expect(result.reasoningContent, '完整思考');
       expect(result.content, isEmpty);
@@ -395,7 +403,7 @@ void main() {
             )
             .drain<void>(),
         throwsA(
-          isA<ChatGenerationException>()
+          isA<LlmException>()
               .having((e) => e.message, 'message', contains('不支持该响应类型'))
               .having((e) => e.protocol, 'protocol', LlmApiProtocol.anthropic)
               .having((e) => e.uri, 'uri', testUri),
