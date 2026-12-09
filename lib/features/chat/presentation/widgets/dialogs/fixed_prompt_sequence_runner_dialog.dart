@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:oh_my_llm/core/widgets/app_field_group.dart';
@@ -98,7 +102,24 @@ class _FixedPromptSequenceRunnerDialogState
   Widget build(BuildContext context) {
     final sequence = _selectedSequence;
     final currentStep = _currentStep;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final theme = Theme.of(context);
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final compactActionStyle = OutlinedButton.styleFrom(
+      minimumSize: const Size(0, AppInteractionSizes.standardVisualControl),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xxs,
+      ),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+    final compactFilledStyle = FilledButton.styleFrom(
+      minimumSize: const Size(0, AppInteractionSizes.standardVisualControl),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xxs,
+      ),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
 
     final dialog = AlertDialog(
       title: const AppHelpTitle(
@@ -110,166 +131,141 @@ class _FixedPromptSequenceRunnerDialogState
         child: widget.sequences.isEmpty
             ? const Text('还没有可用的固定顺序提示词，请先去设置页添加。')
             // 用 ConstrainedBox 限定整个内容区最大高度，再用 Column 分配空间：
-            // 头部（序列选择、步骤指示器、定位下拉）固定不滚动，
-            // Flexible 包裹的步骤内容区域独立滚动，Wrap 按钮固定在底部不参与滚动。
+            // 头部（序列选择、步骤定位）紧凑固定，Flexible 步骤正文独立滚动，
+            // Wrap 按钮固定在底部不参与滚动。
             : ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: screenHeight * 0.65),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppFieldGroup(
+                constraints: BoxConstraints(
+                  maxHeight: math.min(
+                    screenHeight * 0.74,
+                    math.max(160.0, screenHeight - 200),
+                  ),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact =
+                        constraints.maxWidth < AppBreakpoints.formActions;
+                    final selectorHeader = _buildSelectors(
+                      context,
+                      theme: theme,
+                      sequence: sequence,
+                      compact: compact,
+                    );
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AppDropdownField<String>(
-                          initialValue: sequence?.id,
-                          isExpanded: true,
-                          items: widget.sequences
-                              .map((item) {
-                                return DropdownMenuItem(
-                                  value: item.id,
-                                  child: Text(
-                                    item.name,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                );
-                              })
-                              .toList(growable: false),
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedSequenceId = value;
-                              _stepIndex = 0;
-                            });
-                          },
-                          decoration: const InputDecoration(labelText: '选择序列'),
-                        ),
-                        if (sequence != null && sequence.steps.isNotEmpty)
-                          AppDropdownField<int>(
-                            initialValue: _stepIndex,
-                            isExpanded: true,
-                            items: [
-                              for (
-                                var index = 0;
-                                index < sequence.steps.length;
-                                index += 1
-                              )
-                                DropdownMenuItem(
-                                  value: index,
-                                  child: Text(
-                                    '${index + 1}. ${_buildStepTitle(sequence.steps[index])}',
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                            ],
-                            onChanged: (value) {
-                              if (value == null) {
-                                return;
-                              }
-                              setState(() {
-                                _stepIndex = value;
-                              });
-                            },
-                            decoration: const InputDecoration(labelText: '定位'),
-                          ),
-                      ],
-                    ),
-                    if (sequence != null && sequence.steps.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        '当前步骤内容',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
+                        selectorHeader,
+                        if (sequence != null && sequence.steps.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text('当前步骤内容', style: theme.textTheme.titleSmall),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Flexible(
+                            child: SingleChildScrollView(
+                              child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
+                                  vertical: AppSpacing.xxs,
                                 ),
                                 child: SelectableText(
                                   currentStep?.content ?? '',
                                 ),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                      // 操作按钮固定在内容底部，Wrap 在窄屏上自动换行为 2×2 布局
-                      if (currentStep != null) ...[
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: _stepIndex > 0
-                                  ? () {
-                                      setState(() {
-                                        _stepIndex -= 1;
-                                      });
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.arrow_back_rounded),
-                              label: const Text('上一步'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed:
-                                  _stepIndex <
-                                      (_selectedSequence?.steps.length ?? 0) - 1
-                                  ? () {
-                                      setState(() {
-                                        _stepIndex += 1;
-                                      });
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.arrow_forward_rounded),
-                              label: const Text('下一步'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                Navigator.of(context).pop(
-                                  FixedPromptSequenceRunnerResult(
-                                    action: FixedPromptSequenceRunnerAction
-                                        .fillComposer,
-                                    content: currentStep.content,
-                                    nextStepIndex: _stepIndex,
-                                    selectedSequenceId: _selectedSequence?.id,
+                          // 操作按钮固定在内容底部，Wrap 在窄屏上自动换行为 2×2 布局
+                          if (currentStep != null) ...[
+                            const SizedBox(height: AppSpacing.xs),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              children: [
+                                OutlinedButton.icon(
+                                  style: compactActionStyle,
+                                  onPressed: _stepIndex > 0
+                                      ? () {
+                                          setState(() {
+                                            _stepIndex -= 1;
+                                          });
+                                        }
+                                      : null,
+                                  icon: const Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: 18,
                                   ),
-                                );
-                              },
-                              icon: const Icon(Icons.edit_note_rounded),
-                              label: const Text('填入输入框'),
-                            ),
-                            FilledButton.icon(
-                              onPressed: widget.canSendDirectly
-                                  ? () {
-                                      Navigator.of(context).pop(
-                                        FixedPromptSequenceRunnerResult(
-                                          action:
-                                              FixedPromptSequenceRunnerAction
-                                                  .sendStep,
-                                          content: currentStep.content,
-                                          nextStepIndex:
-                                              _resolveNextStepIndex(),
-                                          selectedSequenceId:
-                                              _selectedSequence?.id,
-                                        ),
-                                      );
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.send_rounded),
-                              label: const Text('发送当前步骤'),
+                                  label: const Text('上一步'),
+                                ),
+                                OutlinedButton.icon(
+                                  style: compactActionStyle,
+                                  onPressed:
+                                      _stepIndex <
+                                          (_selectedSequence?.steps.length ??
+                                                  0) -
+                                              1
+                                      ? () {
+                                          setState(() {
+                                            _stepIndex += 1;
+                                          });
+                                        }
+                                      : null,
+                                  icon: const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('下一步'),
+                                ),
+                                OutlinedButton.icon(
+                                  style: compactActionStyle,
+                                  onPressed: () {
+                                    Navigator.of(context).pop(
+                                      FixedPromptSequenceRunnerResult(
+                                        action: FixedPromptSequenceRunnerAction
+                                            .fillComposer,
+                                        content: currentStep.content,
+                                        nextStepIndex: _stepIndex,
+                                        selectedSequenceId:
+                                            _selectedSequence?.id,
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.edit_note_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('填入输入框'),
+                                ),
+                                FilledButton.icon(
+                                  style: compactFilledStyle,
+                                  onPressed: widget.canSendDirectly
+                                      ? () {
+                                          Navigator.of(context).pop(
+                                            FixedPromptSequenceRunnerResult(
+                                              action:
+                                                  FixedPromptSequenceRunnerAction
+                                                      .sendStep,
+                                              content: currentStep.content,
+                                              nextStepIndex:
+                                                  _resolveNextStepIndex(),
+                                              selectedSequenceId:
+                                                  _selectedSequence?.id,
+                                            ),
+                                          );
+                                        }
+                                      : null,
+                                  icon: const Icon(
+                                    Icons.send_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('发送当前步骤'),
+                                ),
+                              ],
                             ),
                           ],
-                        ),
+                        ] else ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          const Text('这个序列还没有步骤，请先去设置页补充内容。'),
+                        ],
                       ],
-                    ] else ...[
-                      const Text('这个序列还没有步骤，请先去设置页补充内容。'),
-                    ],
-                  ],
+                    );
+                  },
                 ),
               ),
       ),
@@ -290,6 +286,103 @@ class _FixedPromptSequenceRunnerDialogState
       ],
     );
     return AppDialogActions(child: dialog);
+  }
+
+  Widget _buildSelectors(
+    BuildContext context, {
+    required ThemeData theme,
+    required FixedPromptSequence? sequence,
+    required bool compact,
+  }) {
+    final sequenceDropdown = AppDropdownField<String>(
+      initialValue: sequence?.id,
+      fillWidth: compact,
+      isExpanded: true,
+      items: widget.sequences
+          .map((item) {
+            return DropdownMenuItem(
+              value: item.id,
+              child: Text(item.name, overflow: TextOverflow.ellipsis),
+            );
+          })
+          .toList(growable: false),
+      onChanged: (value) {
+        setState(() {
+          _selectedSequenceId = value;
+          _stepIndex = 0;
+        });
+      },
+      decoration: compact
+          ? const InputDecoration(
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: AppSpacing.xs,
+              ),
+            )
+          : const InputDecoration(labelText: '选择序列'),
+    );
+    final stepDropdown = sequence != null && sequence.steps.isNotEmpty
+        ? AppDropdownField<int>(
+            initialValue: _stepIndex,
+            fillWidth: compact,
+            isExpanded: true,
+            items: [
+              for (var index = 0; index < sequence.steps.length; index += 1)
+                DropdownMenuItem(
+                  value: index,
+                  child: Text(
+                    '${index + 1}. ${_buildStepTitle(sequence.steps[index])}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (value) {
+              if (value == null) return;
+              setState(() {
+                _stepIndex = value;
+              });
+            },
+            decoration: compact
+                ? const InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: AppSpacing.xs,
+                    ),
+                  )
+                : const InputDecoration(labelText: '定位'),
+          )
+        : null;
+
+    if (!compact) {
+      return AppFieldGroup(children: [sequenceDropdown, ?stepDropdown]);
+    }
+
+    final labelStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    Widget labeledRow(String label, String semanticsLabel, Widget field) => Row(
+      children: [
+        SizedBox(width: 40, child: Text(label, style: labelStyle)),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Semantics(label: semanticsLabel, child: field),
+        ),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        labeledRow('序列', '选择序列', sequenceDropdown),
+        if (stepDropdown != null) ...[
+          const SizedBox(height: 6),
+          labeledRow('定位', '定位', stepDropdown),
+        ],
+      ],
+    );
   }
 
   /// 构建步骤标题，空标题时使用 fallback。

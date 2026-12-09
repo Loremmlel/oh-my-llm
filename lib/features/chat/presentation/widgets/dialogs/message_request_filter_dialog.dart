@@ -74,6 +74,9 @@ class _MessageRequestFilterDialogState
     }).firstOrNull;
     _syncDetailPreviewScroll(focusedMessage?.id);
 
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final listHeight = (screenHeight * 0.56).clamp(160.0, 520.0);
+
     final dialog = AlertDialog(
       title: const AppHelpTitle(
         title: '上下文过滤',
@@ -89,23 +92,16 @@ class _MessageRequestFilterDialogState
               Text(
                 visibleMessages.isEmpty
                     ? '当前分支还没有消息。'
-                    : '当前分支已排除 ${stats.excludedCount} / ${visibleMessages.length} 条消息。',
+                    : '已排除 ${stats.excludedCount}/${visibleMessages.length} 条 · 发送 ${stats.includedChars}/${stats.totalChars} 字',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              if (visibleMessages.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  '发送字数：${stats.includedChars} / ${stats.totalChars} 字',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.xs),
               SizedBox(
-                height: 420,
+                height: listHeight,
                 child: AdaptiveMasterDetailLayout(
                   breakpoint: AppBreakpoints.dialogMasterDetail,
                   masterWidth: 320,
-                  minHeight: 420,
+                  minHeight: listHeight,
                   compactChild: _buildCompactList(
                     context,
                     messages: visibleMessages,

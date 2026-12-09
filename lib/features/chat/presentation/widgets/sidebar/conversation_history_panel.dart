@@ -32,12 +32,23 @@ class ConversationHistoryPanel extends StatelessWidget {
           Tooltip(
             message: '新建对话',
             child: TextButton.icon(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(
+                  0,
+                  AppInteractionSizes.standardVisualControl,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs,
+                  vertical: AppSpacing.xxs,
+                ),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: onCreateConversation,
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('新建对话'),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.xxs),
           Expanded(
             child: groups.isEmpty
                 ? const Center(child: Text('还没有已保存的会话记录。'))
@@ -48,7 +59,7 @@ class ConversationHistoryPanel extends StatelessWidget {
                       final isSelected =
                           conversation.id == activeConversationId;
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 1),
                         // 背景与墨水在行内绘制，才会随条目一起受到列表视口裁剪。
                         child: AnimatedContainer(
                           duration: AppAnimations.quickTransition,
@@ -63,6 +74,11 @@ class ConversationHistoryPanel extends StatelessWidget {
                           child: Material(
                             type: MaterialType.transparency,
                             child: ListTile(
+                              dense: true,
+                              visualDensity: const VisualDensity(vertical: -1),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                              ),
                               selected: isSelected,
                               selectedTileColor: Colors.transparent,
                               title: Tooltip(

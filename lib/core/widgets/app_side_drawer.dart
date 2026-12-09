@@ -8,12 +8,14 @@ class AppSideDrawer extends StatelessWidget {
     required this.title,
     required this.child,
     this.width = AppContentWidths.navigationDrawer,
+    this.headerActions = const [],
     super.key,
   });
 
   final String title;
   final Widget child;
   final double width;
+  final List<Widget> headerActions;
 
   @override
   Widget build(BuildContext context) {
@@ -40,22 +42,28 @@ class AppSideDrawer extends StatelessWidget {
             children: [
               if (Scaffold.of(context).hasEndDrawer)
                 Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.xxs,
+                    AppSpacing.xxs,
+                    AppSpacing.xxs,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           title,
                           style: Theme.of(context).textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (Scaffold.of(context).hasEndDrawer)
-                        IconButton(
-                          tooltip: '关闭侧栏',
-                          onPressed: () =>
-                              Scaffold.of(context).closeEndDrawer(),
-                          icon: const Icon(Icons.close),
-                        ),
+                      ...headerActions,
+                      IconButton(
+                        tooltip: '关闭侧栏',
+                        onPressed: () => Scaffold.of(context).closeEndDrawer(),
+                        icon: const Icon(Icons.close),
+                      ),
                     ],
                   ),
                 ),

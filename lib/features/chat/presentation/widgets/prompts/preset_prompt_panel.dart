@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
@@ -13,7 +15,7 @@ import 'world_book_selector.dart';
 
 /// 聊天抽屉内的预设 Prompt 配置。
 ///
-/// 顶部下拉选择预设，下方列出该预设内所有消息的开关卡片。
+/// 顶部紧凑固定世界书、预设选择与预设选项，下方独立滚动列出该预设内所有消息的开关。
 /// 宽窄屏共用此组件，选择与消息开关即时生效。
 class PresetPromptPanel extends ConsumerStatefulWidget {
   const PresetPromptPanel({
@@ -33,6 +35,15 @@ class PresetPromptPanel extends ConsumerStatefulWidget {
 }
 
 class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
+  static const _combinedHelpMessage =
+      '【世界书】\n'
+      '${WorldBookSelector.helpText}\n\n'
+      '【单条 System】\n'
+      '连续的前置 System 合为一条；其余 System 按 User 发送。\n\n'
+      '【头部随机字符】\n'
+      '每次发送时生成 10–50 个可打印 ASCII 字符，作为预设第 0 条前置 System 消息；'
+      '参与单条 System 等预设规则。同一次发送的自动重试沿用相同内容。开关随当前预设保存。';
+
   bool _saving = false;
   String? _error;
 
@@ -75,103 +86,187 @@ class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
         ? presetPrompts.where((p) => p.id == selectedPresetPromptId).firstOrNull
         : null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const WorldBookSelector(),
-        // ── 预设选择器 ──────────────────────
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs,
+    return LayoutBuilder(
+      builder: (context, panelConstraints) {
+        final header = Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.sm,
+            AppSpacing.xxs,
+            AppSpacing.sm,
+            0,
           ),
-          child: AppDropdownField<String>(
-            key: ValueKey(resolvedValue),
-            initialValue: resolvedValue,
-            fillWidth: true,
-            decoration: const InputDecoration(labelText: '预设 Prompt'),
-            isDense: true,
-            isExpanded: true,
-            items: [
-              const DropdownMenuItem<String>(
-                value: noPresetPromptSelectedId,
-                child: Text('不使用预设 Prompt'),
-              ),
-              for (final preset in presetPrompts)
-                DropdownMenuItem<String>(
-                  value: preset.id,
-                  child: Text(preset.name, overflow: TextOverflow.ellipsis),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final labelStyle = theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              );
+              final labelFontSize = labelStyle?.fontSize ?? 12;
+              final labelWidth =
+                  math.max(44.0, labelFontSize * 3.5) * textScale;
+              final stackLabel = constraints.maxWidth < 220 || textScale > 1.5;
+
+              final presetDropdown = Semantics(
+                label: '预设 Prompt',
+                child: AppDropdownField<String>(
+                  key: ValueKey(resolvedValue),
+                  initialValue: resolvedValue,
+                  fillWidth: true,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: AppSpacing.xs,
+                    ),
+                  ),
+                  isDense: true,
+                  isExpanded: true,
+                  items: [
+                    DropdownMenuItem<String>(
+                      value: noPresetPromptSelectedId,
+                      child: Text(
+                        '不使用预设 Prompt',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                    for (final preset in presetPrompts)
+                      DropdownMenuItem<String>(
+                        value: preset.id,
+                        child: Text(
+                          preset.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    final mapped = value == noPresetPromptSelectedId
+                        ? null
+                        : value;
+                    widget.onPresetPromptSelected(mapped);
+                  },
                 ),
-            ],
-            onChanged: (value) {
-              final mapped = value == noPresetPromptSelectedId ? null : value;
-              widget.onPresetPromptSelected(mapped);
+              );
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _LabeledControlRow(
+                    label: '世界书',
+                    labelStyle: labelStyle,
+                    labelWidth: labelWidth,
+                    stacked: stackLabel,
+                    child: const WorldBookSelector(),
+                  ),
+                  const SizedBox(height: 6),
+                  _LabeledControlRow(
+                    label: '预设',
+                    labelStyle: labelStyle,
+                    labelWidth: labelWidth,
+                    stacked: stackLabel,
+                    child: presetDropdown,
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: selectedPreset == null
+                            ? const SizedBox.shrink()
+                            : Wrap(
+                                spacing: AppSpacing.sm,
+                                runSpacing: 0,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  _CompactPresetCheckbox(
+                                    label: '单条 System',
+                                    value: selectedPreset.singleSystemPrompt,
+                                    onChanged: _saving
+                                        ? null
+                                        : (enabled) => _save(
+                                            () => ref
+                                                .read(
+                                                  presetPromptsProvider
+                                                      .notifier,
+                                                )
+                                                .setSingleSystemPrompt(
+                                                  selectedPreset.id,
+                                                  enabled,
+                                                ),
+                                          ),
+                                  ),
+                                  _CompactPresetCheckbox(
+                                    label: '头部随机字符',
+                                    value: selectedPreset.randomHeader,
+                                    onChanged: _saving
+                                        ? null
+                                        : (enabled) => _save(
+                                            () => ref
+                                                .read(
+                                                  presetPromptsProvider
+                                                      .notifier,
+                                                )
+                                                .setRandomHeader(
+                                                  selectedPreset.id,
+                                                  enabled,
+                                                ),
+                                          ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                      const AppHelpButton(
+                        title: '世界书与预设',
+                        message: _combinedHelpMessage,
+                      ),
+                    ],
+                  ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _error!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
             },
           ),
-        ),
-        if (selectedPreset != null) ...[
-          Row(
-            children: [
-              Expanded(
-                child: CheckboxListTile(
-                  title: const Text('单 System Prompt'),
-                  value: selectedPreset.singleSystemPrompt,
-                  onChanged: _saving
-                      ? null
-                      : (enabled) => _save(
-                          () => ref
-                              .read(presetPromptsProvider.notifier)
-                              .setSingleSystemPrompt(
-                                selectedPreset.id,
-                                enabled!,
-                              ),
-                        ),
+        );
+
+        // 常规视口保持顶部固定不滚动；仅在极矮常驻侧栏（如 640px 矮窗）限制头部上限防溢出。
+        final guardShortPanel =
+            panelConstraints.hasBoundedHeight &&
+            panelConstraints.maxHeight < 280;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (guardShortPanel)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: panelConstraints.maxHeight * 0.72,
                 ),
-              ),
-              const AppHelpButton(
-                title: '单 System Prompt',
-                message: '连续的前置 System 合为一条；其余 System 按 User 发送。',
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: CheckboxListTile(
-                  title: const Text('头部随机字符'),
-                  value: selectedPreset.randomHeader,
-                  onChanged: _saving
-                      ? null
-                      : (enabled) => _save(
-                          () => ref
-                              .read(presetPromptsProvider.notifier)
-                              .setRandomHeader(selectedPreset.id, enabled!),
-                        ),
-                ),
-              ),
-              const AppHelpButton(
-                title: '头部随机字符',
-                message: '每次发送时生成 10–50 个可打印 ASCII 字符，作为预设第 0 条前置 System 消息；参与单 System 等预设规则。同一次发送的自动重试沿用相同内容。开关随当前预设保存。',
-              ),
-            ],
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ),
-            ),
-        ],
-        const SizedBox(height: AppSpacing.xs),
-        const Divider(height: 1),
-        // ── 消息列表 / 空状态 ──────────────
-        Expanded(child: _buildMessageList(theme, selectedPreset)),
-      ],
+                child: SingleChildScrollView(child: header),
+              )
+            else
+              header,
+            const Divider(height: 1),
+            // ── 消息列表 / 空状态 ──────────────
+            Expanded(child: _buildMessageList(theme, selectedPreset)),
+          ],
+        );
+      },
     );
   }
 
@@ -200,7 +295,7 @@ class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
 
     return ListView.builder(
       key: PageStorageKey('chat-drawer-preset-${selectedPreset.id}'),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
       itemCount: selectedPreset.messages.length,
       itemBuilder: (context, index) {
         final message = selectedPreset.messages[index];
@@ -209,6 +304,111 @@ class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
           message: message,
         );
       },
+    );
+  }
+}
+
+/// 侧栏选择器共用的等宽标签行：宽够时左标签右控件对齐，极端窄屏或大字号退回上下排布。
+class _LabeledControlRow extends StatelessWidget {
+  const _LabeledControlRow({
+    required this.label,
+    required this.labelStyle,
+    required this.labelWidth,
+    required this.stacked,
+    required this.child,
+  });
+
+  final String label;
+  final TextStyle? labelStyle;
+  final double labelWidth;
+  final bool stacked;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: labelStyle),
+          const SizedBox(height: AppSpacing.xxs),
+          child,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: labelWidth,
+          child: Text(
+            label,
+            style: labelStyle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
+/// 紧凑复选框行：文字与方框共用点击切换，语义只由复选框播报一次。
+class _CompactPresetCheckbox extends StatelessWidget {
+  const _CompactPresetCheckbox({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadii.sm),
+      onTap: onChanged == null ? null : () => onChanged!(!value),
+      canRequestFocus: false,
+      excludeFromSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: AppInteractionSizes.standardVisualControl,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(right: AppSpacing.xxs),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Checkbox(
+                semanticLabel: label,
+                value: value,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: onChanged == null
+                    ? null
+                    : (enabled) => onChanged!(enabled!),
+              ),
+              const SizedBox(width: 2),
+              ExcludeSemantics(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: onChanged == null
+                        ? theme.disabledColor
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/constants/app_animations.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 /// 阅读工作区的下划线标签，共用原生按钮的键盘、焦点与禁用行为。
 class AppTextTab extends StatelessWidget {
@@ -37,6 +38,15 @@ class AppTextTab extends StatelessWidget {
         child: TextButton(
           onPressed: onPressed,
           style: TextButton.styleFrom(
+            minimumSize: const Size(
+              0,
+              AppInteractionSizes.standardVisualControl,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.xxs,
+            ),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             foregroundColor: selected
                 ? theme.colorScheme.onSurface
                 : theme.colorScheme.onSurfaceVariant,

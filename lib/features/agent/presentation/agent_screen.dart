@@ -143,16 +143,38 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.md,
-                        AppSpacing.xs,
+                        0,
                         AppSpacing.md,
-                        AppSpacing.xs,
+                        AppSpacing.xxs,
                       ),
-                      child: Wrap(
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        alignment: WrapAlignment.spaceBetween,
-                        children: [if (workspace != null) _buildViewTabs()],
+                      child: Row(
+                        children: [
+                          if (workspace != null)
+                            Expanded(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: _buildViewTabs(),
+                              ),
+                            ),
+                          if (workspace != null &&
+                              state.busy &&
+                              _view != _WorkspaceView.transcript)
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(
+                                  0,
+                                  AppInteractionSizes.standardVisualControl,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.xs,
+                                ),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: controller.stop,
+                              icon: const Icon(Icons.stop, size: 18),
+                              label: const Text('停止'),
+                            ),
+                        ],
                       ),
                     ),
                     if (workspace != null)
@@ -163,41 +185,13 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                           AppSpacing.md,
                           AppSpacing.xs,
                         ),
-                        child: Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xxs,
-                          children: [
-                            Text(
-                              model?.label ?? '请在“模型与规则”中选择模型',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                state.busy ? '● 运行中' : '● 就绪',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary,
-                                    ),
-                              ),
-                            ),
-                            Text(
-                              '${state.documents.length} 份文档',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            ConversationTokenUsage(
-                              summary: controller.usageSummary,
-                            ),
-                            if (state.busy &&
-                                (_view != _WorkspaceView.transcript))
-                              TextButton.icon(
-                                onPressed: controller.stop,
-                                icon: const Icon(Icons.stop),
-                                label: const Text('停止'),
-                              ),
-                          ],
+                        child: _buildStatusRow(
+                          context,
+                          viewportWidth: viewport.maxWidth,
+                          modelLabel: model?.label ?? '请在“模型与规则”中选择模型',
+                          busy: state.busy,
+                          documentCount: state.documents.length,
+                          controller: controller,
                         ),
                       ),
                     if (activeChildren.isNotEmpty)
@@ -233,7 +227,8 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                           ),
                         ),
                       ),
-                    if (workspace != null) const AgentStoryActions(),
+                    if (workspace != null && _view == _WorkspaceView.transcript)
+                      const AgentStoryActions(),
                   ],
                 ),
               ),
@@ -303,21 +298,67 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
     );
   }
 
-  Widget _buildViewTabs() {
+  Widget _buildStatusRow(
+    BuildContext context, {
+    required double viewportWidth,
+    required String modelLabel,
+    required bool busy,
+    required int documentCount,
+    required AgentWorkspaceController controller,
+  }) {
+    final theme = Theme.of(context);
+    final items = <Widget>[
+      Text(modelLabel, style: theme.textTheme.bodySmall),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          busy ? '● 运行中' : '● 就绪',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+      ),
+      Text('$documentCount 份文档', style: theme.textTheme.bodySmall),
+      ConversationTokenUsage(summary: controller.usageSummary),
+    ];
+    if (AppBreakpoints.useCompactShell(viewportWidth)) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.sm),
+              items[i],
+            ],
+          ],
+        ),
+      );
+    }
     return Wrap(
-      spacing: AppSpacing.xs,
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xxs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: items,
+    );
+  }
+
+  Widget _buildViewTabs() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         for (final item in [
           (_WorkspaceView.transcript, '正文', '返回执行流'),
           (_WorkspaceView.documents, '工作文档', '工作文档'),
           (_WorkspaceView.story, '剧情状态', '剧情状态与正文'),
-        ])
+        ]) ...[
           AppTextTab(
             label: item.$2,
             tooltip: item.$3,
             selected: _view == item.$1,
             onPressed: () => setState(() => _view = item.$1),
           ),
+          const SizedBox(width: AppSpacing.xs),
+        ],
       ],
     );
   }

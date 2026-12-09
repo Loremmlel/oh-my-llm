@@ -91,144 +91,178 @@ class _ConversationCheckpointsDialogState
         .where((checkpoint) => checkpoint.id == focusedCheckpointId)
         .firstOrNull;
 
+    final createForm = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('当前上下文字数：$contextWordCount 字（不含预设 Prompt）'),
+        const SizedBox(height: 4),
+        Text(
+          widget.selectedModel == null
+              ? '当前未选择可用模型，暂时只能查看和切换检查点。'
+              : '当前总结模型：${widget.selectedModel!.displayName}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          widget.selectedPresetPrompt == null
+              ? '当前总结不会附带预设 Prompt。'
+              : '当前总结会附带预设 Prompt：${widget.selectedPresetPrompt!.name}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        AppFieldGroup(
+          children: [
+            AppDropdownField<String>(
+              initialValue: selectedMemoryPrompt?.id,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: '记忆总结提示词'),
+              items: memoryPrompts
+                  .map((prompt) {
+                    return DropdownMenuItem<String>(
+                      value: prompt.id,
+                      child: Text(prompt.name, overflow: TextOverflow.ellipsis),
+                    );
+                  })
+                  .toList(growable: false),
+              onChanged: isBusy || memoryPrompts.isEmpty
+                  ? null
+                  : (value) {
+                      setState(() {
+                        _selectedMemoryPromptId = value;
+                      });
+                    },
+            ),
+            AppDropdownField<String?>(
+              initialValue: selectedSourceCheckpointId,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: '总结来源'),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('完整上下文'),
+                ),
+                ...compatibleCheckpoints.map((checkpoint) {
+                  final chain = resolveCheckpointChain(
+                    checkpoints: conversation.checkpoints,
+                    selectedCheckpointId: checkpoint.id,
+                  );
+                  final suffix = chain.length <= 1
+                      ? '根检查点'
+                      : '自动携带祖先链 ${chain.length} 条';
+                  return DropdownMenuItem<String?>(
+                    value: checkpoint.id,
+                    child: Text(
+                      '${checkpoint.title} · $suffix',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  );
+                }),
+              ],
+              onChanged: isBusy
+                  ? null
+                  : (value) {
+                      setState(() {
+                        _selectedSourceCheckpointId = value;
+                      });
+                    },
+            ),
+          ],
+        ),
+        if (memoryPrompts.isEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            '请先去设置页新增记忆总结提示词。',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed:
+              _isCreating ||
+                  isBusy ||
+                  widget.selectedModel == null ||
+                  selectedMemoryPrompt == null
+              ? null
+              : () async {
+                  await _handleCreateCheckpoint(
+                    context,
+                    conversation,
+                    selectedMemoryPromptId: selectedMemoryPrompt.id,
+                    sourceCheckpointId: selectedSourceCheckpointId,
+                  );
+                },
+          icon: const Icon(Icons.summarize_outlined),
+          label: Text(_isCreating ? '总结中...' : '创建检查点'),
+        ),
+      ],
+    );
+
     return AlertDialog(
       title: const Text('对话检查点'),
       content: SizedBox(
         width: 920,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('当前上下文字数：$contextWordCount 字（不含预设 Prompt）'),
-              const SizedBox(height: 4),
-              Text(
-                widget.selectedModel == null
-                    ? '当前未选择可用模型，暂时只能查看和切换检查点。'
-                    : '当前总结模型：${widget.selectedModel!.displayName}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                widget.selectedPresetPrompt == null
-                    ? '当前总结不会附带预设 Prompt。'
-                    : '当前总结会附带预设 Prompt：${widget.selectedPresetPrompt!.name}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 16),
-              AppFieldGroup(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact =
+                constraints.maxWidth < AppBreakpoints.dialogMasterDetail;
+            return SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppDropdownField<String>(
-                    initialValue: selectedMemoryPrompt?.id,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: '记忆总结提示词'),
-                    items: memoryPrompts
-                        .map((prompt) {
-                          return DropdownMenuItem<String>(
-                            value: prompt.id,
-                            child: Text(
-                              prompt.name,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        })
-                        .toList(growable: false),
-                    onChanged: isBusy || memoryPrompts.isEmpty
-                        ? null
-                        : (value) {
-                            setState(() {
-                              _selectedMemoryPromptId = value;
-                            });
-                          },
-                  ),
-                  AppDropdownField<String?>(
-                    initialValue: selectedSourceCheckpointId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: '总结来源'),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('完整上下文'),
+                  if (compact)
+                    ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      childrenPadding: const EdgeInsets.only(bottom: 12),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                      initiallyExpanded:
+                          conversation.checkpoints.isEmpty || _isCreating,
+                      title: Text(
+                        '新建检查点',
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
-                      ...compatibleCheckpoints.map((checkpoint) {
-                        final chain = resolveCheckpointChain(
-                          checkpoints: conversation.checkpoints,
-                          selectedCheckpointId: checkpoint.id,
-                        );
-                        final suffix = chain.length <= 1
-                            ? '根检查点'
-                            : '自动携带祖先链 ${chain.length} 条';
-                        return DropdownMenuItem<String?>(
-                          value: checkpoint.id,
-                          child: Text(
-                            '${checkpoint.title} · $suffix',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }),
-                    ],
-                    onChanged: isBusy
-                        ? null
-                        : (value) {
-                            setState(() {
-                              _selectedSourceCheckpointId = value;
-                            });
-                          },
+                      subtitle: Text(
+                        '$contextWordCount 字 · ${widget.selectedModel?.displayName ?? '未选模型'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      children: [createForm],
+                    )
+                  else
+                    createForm,
+                  SizedBox(height: compact ? 8 : 20),
+                  Text(
+                    '当前启用检查点',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  AdaptiveMasterDetailLayout(
+                    breakpoint: AppBreakpoints.dialogMasterDetail,
+                    masterWidth: 320,
+                    minHeight: 360,
+                    compactChild: _buildCompactCheckpointList(
+                      context,
+                      conversation: conversation,
+                      isBusy: isBusy,
+                    ),
+                    master: _buildCheckpointMasterPane(
+                      context,
+                      conversation: conversation,
+                      isBusy: isBusy,
+                      focusedCheckpointId: focusedCheckpointId,
+                    ),
+                    detail: _buildCheckpointDetailPane(
+                      context,
+                      checkpoint: focusedCheckpoint,
+                      conversation: conversation,
+                    ),
                   ),
                 ],
               ),
-              if (memoryPrompts.isEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  '请先去设置页新增记忆总结提示词。',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed:
-                    _isCreating ||
-                        isBusy ||
-                        widget.selectedModel == null ||
-                        selectedMemoryPrompt == null
-                    ? null
-                    : () async {
-                        await _handleCreateCheckpoint(
-                          context,
-                          conversation,
-                          selectedMemoryPromptId: selectedMemoryPrompt.id,
-                          sourceCheckpointId: selectedSourceCheckpointId,
-                        );
-                      },
-                icon: const Icon(Icons.summarize_outlined),
-                label: Text(_isCreating ? '总结中...' : '创建检查点'),
-              ),
-              const SizedBox(height: 20),
-              Text('当前启用检查点', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              AdaptiveMasterDetailLayout(
-                breakpoint: AppBreakpoints.dialogMasterDetail,
-                masterWidth: 320,
-                minHeight: 360,
-                compactChild: _buildCompactCheckpointList(
-                  context,
-                  conversation: conversation,
-                  isBusy: isBusy,
-                ),
-                master: _buildCheckpointMasterPane(
-                  context,
-                  conversation: conversation,
-                  isBusy: isBusy,
-                  focusedCheckpointId: focusedCheckpointId,
-                ),
-                detail: _buildCheckpointDetailPane(
-                  context,
-                  checkpoint: focusedCheckpoint,
-                  conversation: conversation,
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
       actions: [
@@ -461,20 +495,28 @@ class _ConversationCheckpointsDialogState
                 ),
               ),
             ),
-            if (previewContent.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 180,
-                child: SingleChildScrollView(
-                  key: ValueKey('checkpoint-preview-${checkpoint.title}'),
-                  padding: const EdgeInsets.only(right: 12),
-                  child: StreamingMarkdownView(
-                    content: previewContent,
-                    isStreaming: false,
+            if (previewContent.isNotEmpty)
+              ExpansionTile(
+                key: ValueKey('checkpoint-preview-${checkpoint.title}'),
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                dense: true,
+                title: Text(
+                  '查看摘要预览',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: StreamingMarkdownView(
+                      content: previewContent,
+                      isStreaming: false,
+                    ),
+                  ),
+                ],
               ),
-            ],
           ],
         ),
       ),

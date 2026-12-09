@@ -28,43 +28,67 @@ class _AgentDocumentsPanelState extends ConsumerState<AgentDocumentsPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
+          child: Row(
             children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      AppTextTab(
+                        label: '全部 ${state.documents.length}',
+                        selected: _kind == null,
+                        onPressed: () => setState(() => _kind = null),
+                      ),
+                      const SizedBox(width: AppSpacing.xxs),
+                      for (final kind in AgentDocumentKind.values) ...[
+                        AppTextTab(
+                          label:
+                              '${agentDocumentKindLabel(kind)} ${state.documents.where((d) => d.kind == kind).length}',
+                          selected: _kind == kind,
+                          onPressed: () => setState(() => _kind = kind),
+                        ),
+                        const SizedBox(width: AppSpacing.xxs),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(
+                    0,
+                    AppInteractionSizes.standardVisualControl,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xxs,
+                  ),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: state.busy
+                    ? null
+                    : () => showAgentDocumentEditor(context),
+                icon: const Icon(Icons.note_add_outlined, size: 18),
+                label: const Text('新建文档'),
+              ),
               const AppHelpButton(
                 title: '工作文档',
                 message: '文档按世界书、人物卡、剧本和普通文档分类。修改后直接保存，下次运行采用当前内容。',
               ),
-              OutlinedButton.icon(
-                onPressed: state.busy
-                    ? null
-                    : () => showAgentDocumentEditor(context),
-                icon: const Icon(Icons.note_add_outlined),
-                label: const Text('新建文档'),
-              ),
             ],
           ),
         ),
-        Wrap(
-          spacing: AppSpacing.xs,
-          children: [
-            AppTextTab(
-              label: '全部 ${state.documents.length}',
-              selected: _kind == null,
-              onPressed: () => setState(() => _kind = null),
+        if (state.busy)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+            child: Text(
+              '运行结束后可编辑文档。',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-            for (final kind in AgentDocumentKind.values)
-              AppTextTab(
-                label:
-                    '${agentDocumentKindLabel(kind)} ${state.documents.where((d) => d.kind == kind).length}',
-                selected: _kind == kind,
-                onPressed: () => setState(() => _kind = kind),
-              ),
-          ],
-        ),
-        if (state.busy) const Text('运行结束后可编辑文档。'),
+          ),
         Expanded(
           child: AppSurfaceReveal(
             surfaceColor: Theme.of(context).scaffoldBackgroundColor,

@@ -105,7 +105,7 @@ class _AppPaginatedListShellState extends State<AppPaginatedListShell> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
+              vertical: AppSpacing.xxs,
             ),
             decoration: BoxDecoration(
               border: Border(

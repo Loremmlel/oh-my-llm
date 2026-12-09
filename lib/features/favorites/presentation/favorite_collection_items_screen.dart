@@ -428,7 +428,10 @@ class _FavoriteCollectionItemsScreenState
                     ),
                   )
                 : Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.xs,
+                    ),
                     child: FavoriteBrowseToolbar(
                       collections: summaries.map((s) => s.collection).toList(),
                       collectionId: effectiveCollectionId,

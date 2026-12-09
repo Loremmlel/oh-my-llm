@@ -290,7 +290,7 @@ class SettingsWorkspace extends StatelessWidget {
                           ],
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              vertical: AppSpacing.sm,
+                              vertical: AppSpacing.xs,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -319,9 +319,9 @@ class SettingsWorkspace extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.md,
-                          AppSpacing.xs,
+                          AppSpacing.xxs,
                           AppSpacing.md,
-                          AppSpacing.xs,
+                          AppSpacing.xxs,
                         ),
                         child: providerAction,
                       ),
