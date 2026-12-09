@@ -64,38 +64,91 @@ class HistoryToolbar extends StatelessWidget {
         : LayoutBuilder(
             key: const ValueKey(HistoryToolbarMode.search),
             builder: (context, constraints) {
-              // 窄屏占满可用父宽；宽屏限宽避免无限拉伸。
-              final searchWidth = math.min(360.0, constraints.maxWidth);
-              final search = SizedBox(
-                width: searchWidth,
-                child: TextField(
-                  controller: searchController,
-                  onChanged: onSearchChanged,
-                  // 只保留 hint + 前缀图标的紧凑单行：label 会把整行撑高，
-                  // 让工具栏在整页宽度上显得空且重。
-                  decoration: InputDecoration(
-                    hintText: '搜索历史对话',
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    // TextEditingController 是 Listenable；跟随输入显隐清空按钮。
-                    suffixIcon: searchController == null
-                        ? null
-                        : ValueListenableBuilder<TextEditingValue>(
-                            valueListenable: searchController!,
-                            builder: (context, value, _) => value.text.isEmpty
-                                ? const SizedBox.shrink()
-                                : IconButton(
-                                    tooltip: '清除搜索',
-                                    onPressed: () {
-                                      searchController?.clear();
-                                      onSearchCleared();
-                                    },
-                                    icon: const Icon(Icons.close_rounded),
-                                  ),
-                          ),
+              final effectiveWidth =
+                  constraints.maxWidth /
+                  MediaQuery.textScalerOf(context).scale(1);
+              final isCompact = effectiveWidth < AppBreakpoints.formActions;
+              final searchField = TextField(
+                controller: searchController,
+                onChanged: onSearchChanged,
+                // 只保留 hint + 前缀图标的紧凑单行：label 会把整行撑高，
+                // 让工具栏在整页宽度上显得空且重。
+                decoration: InputDecoration(
+                  hintText: '搜索历史对话',
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: AppSpacing.xs,
                   ),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  // TextEditingController 是 Listenable；跟随输入显隐清空按钮。
+                  suffixIcon: searchController == null
+                      ? null
+                      : ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: searchController!,
+                          builder: (context, value, _) => value.text.isEmpty
+                              ? const SizedBox.shrink()
+                              : IconButton(
+                                  tooltip: '清除搜索',
+                                  onPressed: () {
+                                    searchController?.clear();
+                                    onSearchCleared();
+                                  },
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
+                                ),
+                        ),
                 ),
               );
+              if (isCompact) {
+                return Row(
+                  children: [
+                    Expanded(child: searchField),
+                    if (onEnterSelection != null) ...[
+                      const SizedBox(width: AppSpacing.xxs),
+                      IconButton.outlined(
+                        tooltip: '批量选择',
+                        style: IconButton.styleFrom(
+                          side: BorderSide(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                          minimumSize: const Size(
+                            AppInteractionSizes.standardVisualControl,
+                            AppInteractionSizes.standardVisualControl,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: hasConversations ? onEnterSelection : null,
+                        icon: const Icon(Icons.checklist),
+                      ),
+                    ],
+                    if (onNewConversation != null) ...[
+                      const SizedBox(width: AppSpacing.xxs),
+                      IconButton.filled(
+                        tooltip: '新对话',
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(
+                            AppInteractionSizes.standardVisualControl,
+                            AppInteractionSizes.standardVisualControl,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: onNewConversation,
+                        icon: const Icon(Icons.add),
+                      ),
+                    ],
+                  ],
+                );
+              }
+              // 宽屏限宽避免无限拉伸。
+              final searchWidth = math.min(360.0, constraints.maxWidth);
+              final search = SizedBox(width: searchWidth, child: searchField);
               final actions = Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.xs,
@@ -114,9 +167,7 @@ class HistoryToolbar extends StatelessWidget {
                     ),
                 ],
               );
-              if (constraints.maxWidth /
-                      MediaQuery.textScalerOf(context).scale(1) >=
-                  AppBreakpoints.contentMasterDetail) {
+              if (effectiveWidth >= AppBreakpoints.contentMasterDetail) {
                 return Row(children: [actions, const Spacer(), search]);
               }
               return Wrap(

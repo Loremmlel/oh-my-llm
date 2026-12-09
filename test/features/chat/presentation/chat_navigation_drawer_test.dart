@@ -154,9 +154,7 @@ void main() {
     await _openDrawer(tester);
     await tester.tap(find.text('预设'));
     await tester.pump();
-    await tester.tap(
-      find.widgetWithText(AppDropdownField<String>, '预设 Prompt').hitTestable(),
-    );
+    await tester.tap(find.byType(AppDropdownField<String>).hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('写作规则').last);
     await tester.pumpAndSettle();
@@ -172,9 +170,11 @@ void main() {
     await container.read(worldBooksProvider.notifier).upsert(book);
     await container.read(worldBooksProvider.notifier).upsert(secondBook);
     await tester.pump();
-    await tester.tap(find.byTooltip('世界书说明'));
+    await tester.tap(find.byTooltip('世界书与预设说明'));
     await tester.pumpAndSettle();
     expect(find.textContaining('当前选择仅用于本对话'), findsOneWidget);
+    expect(find.textContaining('连续的前置 System 合为一条'), findsOneWidget);
+    expect(find.textContaining('10–50 个可打印 ASCII 字符'), findsOneWidget);
     expect(
       container.read(activeChatConversationProvider).selectedWorldBookIds,
       isEmpty,
@@ -201,7 +201,7 @@ void main() {
       container.read(presetPromptsProvider).single.messages.first.enabled,
       isFalse,
     );
-    await tester.tap(find.text('单 System Prompt'));
+    await tester.tap(find.text('单条 System'));
     await tester.pump();
     expect(
       container.read(presetPromptsProvider).single.singleSystemPrompt,

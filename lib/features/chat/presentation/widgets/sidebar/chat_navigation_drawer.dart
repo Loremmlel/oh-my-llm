@@ -49,19 +49,23 @@ class _ChatNavigationDrawerState extends ConsumerState<ChatNavigationDrawer> {
               AppSpacing.sm,
               0,
               AppSpacing.sm,
-              AppSpacing.sm,
+              AppSpacing.xs,
             ),
             child: SegmentedButton<ChatSidebarFunction>(
               showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               segments: const [
                 ButtonSegment(
                   value: ChatSidebarFunction.history,
-                  icon: Icon(Icons.history_rounded),
+                  icon: Icon(Icons.history_rounded, size: 18),
                   label: Text('历史会话'),
                 ),
                 ButtonSegment(
                   value: ChatSidebarFunction.preset,
-                  icon: Icon(Icons.tune_rounded),
+                  icon: Icon(Icons.tune_rounded, size: 18),
                   label: Text('预设'),
                 ),
               ],

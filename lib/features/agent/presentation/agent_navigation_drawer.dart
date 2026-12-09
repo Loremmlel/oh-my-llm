@@ -62,15 +62,18 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.sm,
+              AppSpacing.xxs,
+              AppSpacing.sm,
+              AppSpacing.xs,
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (!Scaffold.of(context).hasEndDrawer)
                   Padding(
-                    padding: const EdgeInsets.only(
-                      top: AppSpacing.sm,
-                      bottom: AppSpacing.xs,
-                    ),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
@@ -79,40 +82,67 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                       ),
                     ),
                   ),
-                AppTextField(
-                  controller: _search,
-                  focusNode: _searchFocus,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: '搜索作品',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _search.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: '清除搜索',
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              setState(_search.clear);
-                              _searchFocus.requestFocus();
-                            },
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        label: '搜索作品',
+                        child: AppTextField(
+                          controller: _search,
+                          focusNode: _searchFocus,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            hintText: '搜索作品',
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: AppSpacing.xs,
+                            ),
+                            prefixIcon: const Icon(Icons.search, size: 18),
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 36,
+                            ),
+                            suffixIcon: _search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: '清除搜索',
+                                    icon: const Icon(Icons.clear, size: 18),
+                                    onPressed: () {
+                                      setState(_search.clear);
+                                      _searchFocus.requestFocus();
+                                    },
+                                  ),
                           ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xxs),
+                    IconButton(
+                      tooltip: '新建作品',
+                      onPressed: state.busy
+                          ? null
+                          : () => select(controller.createWorkspace),
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
+                ),
+                if (state.busy)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                    child: Text(
+                      '运行中，可浏览列表；停止后可切换或重命名。',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                TextButton.icon(
-                  onPressed: state.busy
-                      ? null
-                      : () => select(controller.createWorkspace),
-                  icon: const Icon(Icons.add),
-                  label: const Text('新建作品'),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                if (state.busy) const Text('运行中，可浏览列表；停止后可切换或重命名。'),
                 if (state.error.isNotEmpty)
-                  Text(
-                    state.error,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                    child: Text(
+                      state.error,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   ),
               ],
@@ -125,7 +155,7 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                 : ListView.builder(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xs,
+                      vertical: AppSpacing.xxs,
                     ),
                     itemCount: entries.length,
                     itemBuilder: (context, index) {
@@ -135,7 +165,7 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                           .uiColors
                           .selection;
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 1),
                         child: AnimatedContainer(
                           duration: AppAnimations.quickTransition,
                           curve: AppAnimations.standardCurve,
@@ -149,6 +179,12 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                           child: Material(
                             type: MaterialType.transparency,
                             child: ListTile(
+                              dense: true,
+                              visualDensity: const VisualDensity(vertical: -1),
+                              contentPadding: const EdgeInsets.only(
+                                left: AppSpacing.sm,
+                                right: AppSpacing.xxs,
+                              ),
                               selected: isSelected,
                               selectedTileColor: Colors.transparent,
                               shape: RoundedRectangleBorder(

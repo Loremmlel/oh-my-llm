@@ -26,6 +26,14 @@ class AppSelectionToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final compactButtonStyle = TextButton.styleFrom(
+      minimumSize: const Size(0, AppInteractionSizes.compactVisualControl),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.xxs,
+      ),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -38,30 +46,47 @@ class AppSelectionToolbar extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
       child: Wrap(
-        spacing: AppSpacing.xs,
+        spacing: AppSpacing.xxs,
+        runSpacing: AppSpacing.xxs,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text('已选择 $selectedCount 项', style: theme.textTheme.labelLarge),
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.xxs),
+            child: Text(
+              '已选择 $selectedCount 项',
+              style: theme.textTheme.labelLarge,
+            ),
+          ),
           TextButton(
+            style: compactButtonStyle,
             onPressed: onSelectCurrentPage,
             child: const Text('选择当前页'),
           ),
-          TextButton(onPressed: onClearSelection, child: const Text('清除')),
+          TextButton(
+            style: compactButtonStyle,
+            onPressed: onClearSelection,
+            child: const Text('清除'),
+          ),
           if (onMove != null)
             TextButton.icon(
+              style: compactButtonStyle,
               onPressed: selectedCount > 0 ? onMove : null,
-              icon: const Icon(Icons.drive_file_move_outline),
+              icon: const Icon(Icons.drive_file_move_outline, size: 18),
               label: const Text('移动'),
             ),
           TextButton.icon(
             onPressed: onDelete,
-            style: TextButton.styleFrom(
-              foregroundColor: theme.colorScheme.error,
+            style: compactButtonStyle.copyWith(
+              foregroundColor: WidgetStatePropertyAll(theme.colorScheme.error),
             ),
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(Icons.delete_outline, size: 18),
             label: Text(deleteLabel),
           ),
-          TextButton(onPressed: onExitSelection, child: const Text('退出选择')),
+          TextButton(
+            style: compactButtonStyle,
+            onPressed: onExitSelection,
+            child: const Text('退出选择'),
+          ),
         ],
       ),
     );

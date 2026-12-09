@@ -40,7 +40,7 @@ class AgentStoryActions extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
+        vertical: AppSpacing.xxs,
       ),
       child: Wrap(
         spacing: AppSpacing.xs,
@@ -53,12 +53,34 @@ class AgentStoryActions extends ConsumerWidget {
           ),
           if (pending)
             OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(
+                  0,
+                  AppInteractionSizes.compactVisualControl,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xxs,
+                ),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: state.busy
                   ? null
                   : () => unawaited(controller.send(retryStory: true)),
               child: const Text('重试状态更新'),
             ),
           TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(
+                0,
+                AppInteractionSizes.compactVisualControl,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
+                vertical: AppSpacing.xxs,
+              ),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
             onPressed: state.busy ? null : withdraw,
             child: Text(pending ? '放弃本轮' : '撤回最新一轮'),
           ),

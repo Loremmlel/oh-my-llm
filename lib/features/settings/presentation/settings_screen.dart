@@ -218,8 +218,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               message: '管理服务商与其下模型。聊天页会记住最近一次使用的模型。',
             ),
             FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(
+                  0,
+                  AppInteractionSizes.standardVisualControl,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xxs,
+                ),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () => _showModelProviderDialog(context, ref),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('新增服务商'),
             ),
           ],

@@ -65,9 +65,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('预设设置保存失败，请重试'), findsOneWidget);
         }
-        await tester.tap(
-          find.widgetWithText(AppDropdownField<String>, '预设 Prompt'),
-        );
+        await tester.tap(find.byType(AppDropdownField<String>));
         await tester.pumpAndSettle();
         await tester.tap(find.text('预设乙').last);
         await tester.pumpAndSettle();
