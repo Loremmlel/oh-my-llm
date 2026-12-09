@@ -120,21 +120,13 @@ class SqliteFavoritesRepository implements FavoritesRepository {
     required DateTime assignedAt,
   }) {
     if (favoriteIds.isEmpty) return 0;
-    final connection = _database.connection;
-    connection.execute('BEGIN;');
-    try {
-      // 单条 UPDATE 即可覆盖整批 ID，事务只为保证原子语义。
-      final affected = _executeBulkWrite(
+    return _database.runInTransaction((_) {
+      return _executeBulkWrite(
         'UPDATE favorites SET collection_id = ?, collection_assigned_at = ? WHERE id IN ',
         favoriteIds,
         leadingParams: [targetCollectionId, assignedAt.toIso8601String()],
       );
-      connection.execute('COMMIT;');
-      return affected;
-    } catch (_) {
-      connection.execute('ROLLBACK;');
-      rethrow;
-    }
+    });
   }
 
   @override

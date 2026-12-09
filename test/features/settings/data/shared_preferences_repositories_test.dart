@@ -1,47 +1,11 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/persistence/settings_key_value_store.dart';
-import 'package:oh_my_llm/features/settings/data/chat_defaults_repository.dart';
 import 'package:oh_my_llm/features/settings/data/providers/llm_model_config_repository.dart';
-import 'package:oh_my_llm/features/settings/domain/models/preferences/chat_defaults.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  group('ChatDefaultsRepository', () {
-    test('empty storage returns defaults', () async {
-      SharedPreferences.setMockInitialValues({});
-      final preferences = await SharedPreferences.getInstance();
-
-      expect(ChatDefaultsRepository(preferences).load(), const ChatDefaults());
-    });
-
-    test('save and load preserve both selections', () async {
-      SharedPreferences.setMockInitialValues({});
-      final preferences = await SharedPreferences.getInstance();
-      final repository = ChatDefaultsRepository(preferences);
-      const original = ChatDefaults(
-        defaultModelId: 'model-1',
-        defaultPresetPromptId: 'preset-1',
-      );
-
-      await repository.save(original);
-
-      expect(repository.load(), original);
-    });
-
-    test('a non-object payload falls back to defaults', () async {
-      SharedPreferences.setMockInitialValues({
-        chatDefaultsStorageKey: jsonEncode([1, 2, 3]),
-      });
-      final preferences = await SharedPreferences.getInstance();
-
-      expect(ChatDefaultsRepository(preferences).load(), const ChatDefaults());
-    });
-  });
-
   group('LlmModelConfigRepository', () {
     test('missing and empty storage return empty lists', () async {
       for (final testCase in [

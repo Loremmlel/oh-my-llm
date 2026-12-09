@@ -3,14 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/core/persistence/settings_key_value_store.dart';
 import 'package:oh_my_llm/core/persistence/versioned_json_store.dart';
 
+import 'package:oh_my_llm/features/settings/application/preferences/versioned_json_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
 
 const String autoRetrySettingsStorageKey = 'settings.auto_retry';
 
 final autoRetrySettingsProvider =
-    NotifierProvider<AutoRetrySettingsController, AutoRetrySettings>(
-      AutoRetrySettingsController.new,
-    );
+    NotifierProvider<
+      VersionedJsonSettingsController<AutoRetrySettings>,
+      AutoRetrySettings
+    >(() => VersionedJsonSettingsController(autoRetrySettingsStoreProvider));
 
 final autoRetrySettingsStoreProvider =
     Provider<VersionedJsonStore<AutoRetrySettings>>((ref) {
@@ -23,14 +25,3 @@ final autoRetrySettingsStoreProvider =
         toJson: (settings) => settings.toJson(),
       );
     });
-
-/// 自动重试全局设置控制器。
-class AutoRetrySettingsController extends Notifier<AutoRetrySettings> {
-  @override
-  AutoRetrySettings build() => ref.read(autoRetrySettingsStoreProvider).load();
-
-  Future<void> save(AutoRetrySettings settings) async {
-    await ref.read(autoRetrySettingsStoreProvider).save(settings);
-    state = settings;
-  }
-}

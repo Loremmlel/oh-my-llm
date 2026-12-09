@@ -6,9 +6,9 @@ import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
-import 'package:oh_my_llm/core/persistence/sqlite_json_history.dart';
 import 'package:oh_my_llm/features/agent/data/agent_record_codec.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
+import 'package:oh_my_llm/features/agent/data/sqlite_json_history.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 
 import '../agent_test_helpers.dart';

@@ -29,12 +29,11 @@ class MediaRootDirectoryController extends Notifier<String?> {
   Future<void> setDirectory(String? directory) async {
     final trimmed = directory?.trim();
     final cleaned = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
-    state = cleaned;
     final prefs = ref.read(sharedPreferencesProvider);
-    if (cleaned == null) {
-      await prefs.remove(mediaRootDirectoryStorageKey);
-    } else {
-      await prefs.setString(mediaRootDirectoryStorageKey, cleaned);
-    }
+    final saved = cleaned == null
+        ? await prefs.remove(mediaRootDirectoryStorageKey)
+        : await prefs.setString(mediaRootDirectoryStorageKey, cleaned);
+    if (!saved) throw StateError('无法保存媒体根目录');
+    if (ref.mounted) state = cleaned;
   }
 }

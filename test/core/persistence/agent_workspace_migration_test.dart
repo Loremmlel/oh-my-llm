@@ -83,7 +83,7 @@ void main() {
     addTearDown(database.close);
     expect(
       database.connection.select('PRAGMA user_version').single['user_version'],
-      greaterThanOrEqualTo(17),
+      AppDatabase.currentSchemaVersion,
     );
     expect(SqliteAgentStore(database).loadWorkspace('novel'), isNull);
     expect(
@@ -110,10 +110,7 @@ void main() {
     expect(() => AppDatabase.forPath(path), throwsFormatException);
     final check = sqlite.sqlite3.open(path);
     addTearDown(check.close);
-    expect(
-      check.select('PRAGMA user_version').single['user_version'],
-      allOf(greaterThanOrEqualTo(16), lessThan(17)),
-    );
+    expect(check.select('PRAGMA user_version').single['user_version'], 16);
     expect(
       check.select(
         "SELECT name FROM sqlite_master WHERE name = 'agent_sessions'",

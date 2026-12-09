@@ -8,9 +8,16 @@ import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.
 
 final presetPromptRepository = SqliteEntityRepository<PresetPrompt>(
   tableName: 'preset_prompts',
-  selectColumns: 'id, name, messages_json, single_system_prompt, updated_at, syntax, custom_reasoning_tag, random_header',
-  insertColumns: 'id, name, messages_json, single_system_prompt, updated_at, syntax, custom_reasoning_tag, random_header',
-  insertPlaceholders: '?, ?, ?, ?, ?, ?, ?, ?',
+  columns: [
+    'id',
+    'name',
+    'messages_json',
+    'single_system_prompt',
+    'updated_at',
+    'syntax',
+    'custom_reasoning_tag',
+    'random_header',
+  ],
   rowToEntity: (row) {
     final rawMessages = jsonDecode(row['messages_json'] as String) as List;
     final messages = rawMessages

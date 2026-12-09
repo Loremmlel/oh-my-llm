@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oh_my_llm/core/constants/app_page_sizes.dart';
+import 'package:oh_my_llm/core/persistence/browse_preference_controller.dart';
 import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 
 /// 历史页浏览偏好的存储键；与收藏页的 page size 偏好互不共用。
@@ -23,7 +24,8 @@ final historyBrowsePreferencesProvider =
       HistoryBrowsePreferencesController.new,
     );
 
-class HistoryBrowsePreferencesController extends Notifier<int> {
+class HistoryBrowsePreferencesController
+    extends BrowsePreferenceController<int> {
   @override
   int build() {
     final raw = ref
@@ -35,11 +37,6 @@ class HistoryBrowsePreferencesController extends Notifier<int> {
   /// 记住最近使用的每页容量。
   Future<void> save(int size) async {
     if (!appPageSizeOptions.contains(size)) return;
-    state = size;
-    try {
-      await ref.read(historyPageSizeWriterProvider)(size);
-    } catch (_) {
-      // 容量是非关键本地偏好；内存选择继续生效，写入失败不阻塞浏览。
-    }
+    await remember(size, ref.read(historyPageSizeWriterProvider));
   }
 }

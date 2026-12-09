@@ -6,9 +6,7 @@ import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.
 
 final memoryPromptRepository = SqliteEntityRepository<MemoryPrompt>(
   tableName: 'memory_prompts',
-  selectColumns: 'id, name, content, updated_at',
-  insertColumns: 'id, name, content, updated_at',
-  insertPlaceholders: '?, ?, ?, ?',
+  columns: ['id', 'name', 'content', 'updated_at'],
   rowToEntity: (row) => MemoryPrompt(
     id: row['id'] as String,
     name: row['name'] as String,

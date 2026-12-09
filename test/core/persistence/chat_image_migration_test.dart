@@ -38,7 +38,7 @@ void main() {
     expect(old.images, isEmpty);
     expect(
       migrated.connection.select('PRAGMA user_version').single['user_version'],
-      greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+      AppDatabase.currentSchemaVersion,
     );
     final now = DateTime(2026, 9, 20);
     final conversation = ChatConversation(

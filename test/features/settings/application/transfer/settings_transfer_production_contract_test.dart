@@ -17,7 +17,6 @@ import 'package:oh_my_llm/features/settings/application/providers/llm_model_conf
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator.dart';
 import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator_provider.dart';
 import 'package:oh_my_llm/features/settings/application/worldbooks/world_books_controller.dart';
-import 'package:oh_my_llm/features/settings/data/worldbooks/sqlite_world_book_repository.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/custom_headers_config.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/font_size_settings.dart';
@@ -162,7 +161,6 @@ _newContainer() async {
   final container = ProviderContainer(
     overrides: [
       appDatabaseProvider.overrideWithValue(database),
-      worldBookRepositoryProvider.overrideWithValue(worldBookRepository),
       sharedPreferencesProvider.overrideWithValue(preferences),
     ],
   );

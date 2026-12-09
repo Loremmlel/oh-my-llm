@@ -106,7 +106,7 @@ void main() {
     final store = SqliteAgentStore(database);
     expect(
       database.connection.select('PRAGMA user_version').single['user_version'],
-      greaterThanOrEqualTo(19),
+      AppDatabase.currentSchemaVersion,
     );
     expect(
       database.connection.select(

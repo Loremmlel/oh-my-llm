@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
-import 'package:oh_my_llm/core/persistence/sqlite_json_history.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
 import 'package:oh_my_llm/core/utils/markdown_front_matter.dart';
 import 'package:oh_my_llm/features/agent/data/agent_record_codec.dart';
+import 'package:oh_my_llm/features/agent/data/sqlite_json_history.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
@@ -67,7 +67,7 @@ class SqliteAgentStore {
   }
 
   void saveContextBatch(String workspaceId, AgentContextBatch batch) {
-    _transaction(() {
+    database.runInTransaction((_) {
       if (loadWorkspace(workspaceId) == null ||
           database.connection.select(
             "SELECT 1 FROM agent_runs WHERE workspace_id = ? AND status = 'running' LIMIT 1;",
@@ -164,7 +164,7 @@ class SqliteAgentStore {
 
   AgentStoryRound prepareStoryRound(AgentStoryRound round) {
     late AgentStoryRound result;
-    _transaction(() {
+    database.runInTransaction((_) {
       final workspaceId = round.beforeWorkspace.id;
       final owner = loadRun(workspaceId, round.id);
       if (owner == null ||
@@ -209,7 +209,7 @@ class SqliteAgentStore {
     List<AgentStateOperation> operations,
   ) {
     late AgentStoryRound result;
-    _transaction(() {
+    database.runInTransaction((_) {
       final round = readStoryRound(workspaceId, roundId);
       if (round == null || round.stateAgentId != stateAgentId) {
         throw const AgentWorkspaceException('状态更新任务不匹配。');
@@ -280,7 +280,7 @@ class SqliteAgentStore {
   }
 
   void withdrawStoryRound(String workspaceId, String roundId) {
-    _transaction(() => _withdrawStoryRound(workspaceId, roundId));
+    database.runInTransaction((_) => _withdrawStoryRound(workspaceId, roundId));
   }
 
   void _withdrawStoryRound(String workspaceId, String roundId) {
@@ -366,7 +366,7 @@ class SqliteAgentStore {
 
   AgentRunRecord resetLatestReply(String workspaceId, String runId) {
     late AgentRunRecord replacement;
-    _transaction(() {
+    database.runInTransaction((_) {
       final run = loadRun(workspaceId, runId);
       final current = loadWorkspace(workspaceId);
       final latest = database.connection.select(
@@ -464,7 +464,7 @@ class SqliteAgentStore {
   }
 
   void saveWorkspace(AgentWorkspace workspace) =>
-      _transaction(() => _saveWorkspace(workspace));
+      database.runInTransaction((_) => _saveWorkspace(workspace));
 
   void saveDraft(String workspaceId, String draft) {
     database.connection.execute(
@@ -522,7 +522,7 @@ class SqliteAgentStore {
       throw const AgentWorkspaceException('每份提示词或预设不能超过 64 KiB。');
     }
     late AgentConfiguration saved;
-    _transaction(() {
+    database.runInTransaction((_) {
       final current = listConfigurations(workspaceId);
       if (current.length >= 200 &&
           !current.any((c) => c.name == configuration.name)) {
@@ -577,7 +577,7 @@ class SqliteAgentStore {
   ];
 
   void checkpoint(AgentRunRecord run, {AgentWorkspace? workspace}) {
-    _transaction(() => _checkpoint(run, workspace: workspace));
+    database.runInTransaction((_) => _checkpoint(run, workspace: workspace));
   }
 
   void _checkpoint(AgentRunRecord run, {AgentWorkspace? workspace}) {
@@ -689,7 +689,7 @@ class SqliteAgentStore {
     }
     _validateName(name);
     late AgentDocument document;
-    _transaction(() {
+    database.runInTransaction((_) {
       final named = readDocument(workspaceId, name);
       if (original != null && named != null && original.id != named.id) {
         throw const AgentWorkspaceException('该名称已被其它资料使用，请修改 name。');
@@ -796,14 +796,4 @@ class SqliteAgentStore {
         ? parseMarkdownFrontMatter(row['content'] as String).description
         : '',
   );
-  void _transaction(void Function() action) {
-    database.connection.execute('BEGIN IMMEDIATE;');
-    try {
-      action();
-      database.connection.execute('COMMIT;');
-    } catch (_) {
-      database.connection.execute('ROLLBACK;');
-      rethrow;
-    }
-  }
 }

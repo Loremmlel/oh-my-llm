@@ -5,11 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/persistence/settings_key_value_store.dart';
 import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/custom_headers_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/output_processing_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/chat_defaults.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/font_size_settings.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/output_processing_settings.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/trailing_directive_settings.dart';
@@ -33,6 +35,72 @@ ProviderContainer _revive(SharedPreferences preferences) {
 }
 
 void main() {
+  test('最近选择从损坏记录恢复，连续修改模型和预设后可一起读回', () async {
+    final (:container, :preferences) = await _boot({
+      chatDefaultsStorageKey: '[1,2,3]',
+    });
+    addTearDown(container.dispose);
+    expect(container.read(chatDefaultsProvider), const ChatDefaults());
+    final controller = container.read(chatDefaultsProvider.notifier);
+    await Future.wait([
+      controller.rememberModelId('model-1'),
+      controller.rememberPresetPromptId('preset-1'),
+    ]);
+    final revived = _revive(preferences);
+    addTearDown(revived.dispose);
+    expect(
+      revived.read(chatDefaultsProvider),
+      const ChatDefaults(
+        defaultModelId: 'model-1',
+        defaultPresetPromptId: 'preset-1',
+      ),
+    );
+  });
+
+  test('先前的偏好写入失败时，后续修改仍按最后成功的状态保存', () async {
+    final store = _ControllableSettingsKeyValueStore();
+    final container = ProviderContainer(
+      overrides: [settingsKeyValueStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(chatDefaultsProvider.notifier);
+    final rejected = expectLater(
+      controller.rememberModelId('失败的模型'),
+      throwsStateError,
+    );
+    final accepted = controller.rememberPresetPromptId('preset-1');
+    await Future<void>.delayed(Duration.zero);
+    expect(store.pendingWriteCount, 1);
+    expect(container.read(chatDefaultsProvider), const ChatDefaults());
+    await store.completeNext(false);
+    await rejected;
+    await store.completeNext(true);
+    await accepted;
+    expect(
+      container.read(chatDefaultsProvider),
+      const ChatDefaults(defaultPresetPromptId: 'preset-1'),
+    );
+  });
+
+  test('偏好控制器失效后取消尚未开始的排队写入', () async {
+    final store = _ControllableSettingsKeyValueStore();
+    final container = ProviderContainer(
+      overrides: [settingsKeyValueStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(chatDefaultsProvider.notifier);
+    final active = controller.rememberModelId('model-1');
+    final queued = controller.rememberPresetPromptId('旧预设');
+    await Future<void>.value();
+    expect(store.pendingWriteCount, 1);
+
+    container.invalidate(chatDefaultsProvider);
+    container.read(chatDefaultsProvider);
+    await store.completeNext(true);
+    expect(store.pendingWriteCount, 0);
+    await Future.wait([active, queued]);
+  });
+
   test('自定义请求头支持按索引增删改并持久化有序结果', () async {
     final (:container, :preferences) = await _boot({});
     addTearDown(container.dispose);

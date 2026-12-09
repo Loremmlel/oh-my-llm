@@ -42,15 +42,15 @@ void main() {
     expect(preset.syntax.name, 'sillyTavernSubsetV1');
     expect(preset.customReasoningTag, '');
     final book = TestFixtures.worldBook();
-    await worldBookRepository.saveAll(migrated, [book]);
-    await presetPromptRepository.saveAll(migrated, [
+    worldBookRepository.saveAll(migrated, [book]);
+    presetPromptRepository.saveAll(migrated, [
       preset.copyWith(customReasoningTag: 'thinking_diy'),
     ]);
     await repository.saveConversation(
       old.copyWith(selectedWorldBookIds: [book.id, 'second-book']),
     );
     // 全量保存世界书不能清空会话的选择。
-    await worldBookRepository.saveAll(migrated, [book.copyWith(name: '改名')]);
+    worldBookRepository.saveAll(migrated, [book.copyWith(name: '改名')]);
     migrated.close();
     final reopened = AppDatabase.forPath(path);
     addTearDown(reopened.close);

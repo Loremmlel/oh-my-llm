@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:oh_my_llm/core/constants/app_page_sizes.dart';
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
+import 'package:oh_my_llm/core/persistence/browse_preference_controller.dart';
 import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
-import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
 
 import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';
 
@@ -16,7 +17,8 @@ const favoritesLastCollectionStorageKey =
     'app.feature.favorites.last_collection_id';
 
 /// 每页容量偏好控制器；仅接受 [appPageSizeOptions]，非法值回退默认。
-class FavoritesBrowsePageSizeController extends Notifier<int> {
+class FavoritesBrowsePageSizeController
+    extends BrowsePreferenceController<int> {
   @override
   int build() {
     final stored = ref
@@ -32,11 +34,13 @@ class FavoritesBrowsePageSizeController extends Notifier<int> {
   /// 保存每页容量；非法值直接忽略，写失败仅保留内存选择不阻塞浏览。
   void save(int pageSize) {
     if (!appPageSizeOptions.contains(pageSize)) return;
-    state = pageSize;
     unawaited(
-      ref
-          .read(sharedPreferencesProvider)
-          .setString(favoritesPageSizeStorageKey, '$pageSize'),
+      remember(
+        pageSize,
+        (size) => ref
+            .read(sharedPreferencesProvider)
+            .setString(favoritesPageSizeStorageKey, '$size'),
+      ),
     );
   }
 }
@@ -50,7 +54,8 @@ final favoritesBrowsePageSizeProvider =
 ///
 /// 读取时校验持久化值对应的收藏夹仍然存在，失效回退系统"未分类"并
 /// 修正持久化值；成功归类/删除收藏夹由 mutation controller 调用 [update]。
-class FavoritesLastCollectionController extends Notifier<String> {
+class FavoritesLastCollectionController
+    extends BrowsePreferenceController<String> {
   @override
   String build() {
     final stored = ref
@@ -59,14 +64,13 @@ class FavoritesLastCollectionController extends Notifier<String> {
     final exists = stored != null && _collectionExists(stored);
     if (stored != null && !exists) {
       // 失效值立即修正为系统夹，避免下次读取重复走失效路径。
-      unawaited(
-        ref
-            .read(sharedPreferencesProvider)
-            .setString(
-              favoritesLastCollectionStorageKey,
-              AppReservedEntities.uncategorizedFavoriteCollectionId,
-            ),
-      );
+      ref
+          .read(sharedPreferencesProvider)
+          .setString(
+            favoritesLastCollectionStorageKey,
+            AppReservedEntities.uncategorizedFavoriteCollectionId,
+          )
+          .ignore();
     }
     return exists
         ? stored
@@ -75,11 +79,13 @@ class FavoritesLastCollectionController extends Notifier<String> {
 
   /// 记录最近归类目标；系统收藏夹也是合法目标。
   void update(String collectionId) {
-    state = collectionId;
     unawaited(
-      ref
-          .read(sharedPreferencesProvider)
-          .setString(favoritesLastCollectionStorageKey, collectionId),
+      remember(
+        collectionId,
+        (id) => ref
+            .read(sharedPreferencesProvider)
+            .setString(favoritesLastCollectionStorageKey, id),
+      ),
     );
   }
 

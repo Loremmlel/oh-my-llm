@@ -62,7 +62,7 @@ void main() {
           ),
         ],
       );
-      await presetPromptRepository.saveAll(migrated, [
+      presetPromptRepository.saveAll(migrated, [
         old,
         incoming.copyWith(id: 'new'),
       ]);
@@ -80,7 +80,7 @@ void main() {
         reopened.connection
             .select('PRAGMA user_version')
             .single['user_version'],
-        greaterThanOrEqualTo(AppDatabase.currentSchemaVersion),
+        AppDatabase.currentSchemaVersion,
       );
       expect(
         () =>

@@ -92,7 +92,7 @@ void main() {
     () async {
       final serverDatabase = AppDatabase.inMemory();
       final serverPreferences = await _newMockPreferences();
-      await memoryPromptRepository.saveAll(serverDatabase, [
+      memoryPromptRepository.saveAll(serverDatabase, [
         TestFixtures.memoryPrompt(
           id: 'remote-memory',
           name: '远端记忆',
@@ -119,7 +119,7 @@ void main() {
       expect(serverContainer.read(customHeadersProvider).headers, hasLength(1));
 
       final clientDatabase = AppDatabase.inMemory();
-      await memoryPromptRepository.saveAll(clientDatabase, [
+      memoryPromptRepository.saveAll(clientDatabase, [
         TestFixtures.memoryPrompt(
           id: 'local-memory',
           name: '本地记忆',
@@ -317,7 +317,7 @@ void main() {
 
   test('真实 Sync response 注入未请求 modelProviders 时在写入前拒绝', () async {
     final clientDatabase = AppDatabase.inMemory();
-    await memoryPromptRepository.saveAll(clientDatabase, [
+    memoryPromptRepository.saveAll(clientDatabase, [
       TestFixtures.memoryPrompt(
         id: 'local-memory',
         name: '本地记忆',
