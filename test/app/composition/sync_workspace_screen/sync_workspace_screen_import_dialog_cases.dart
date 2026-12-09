@@ -1,17 +1,16 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
+import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
+import 'package:oh_my_llm/features/sync/presentation/widgets/sync_import_confirm_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
-import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
-import 'package:oh_my_llm/features/sync/presentation/widgets/sync_import_confirm_dialog.dart';
-
+import '../../../features/sync/application/sync_test_fakes.dart';
 import '../../../helpers/test_harness.dart';
 import 'sync_workspace_screen_test_helpers.dart';
-import '../../../features/sync/application/sync_test_fakes.dart';
 
 /// 导入动作挂在 [gate] 上的 SyncClientController 替身：
 /// 测试先确认 busy 窗口，再通过 gate 结束导入，精确控制 busy 时长。

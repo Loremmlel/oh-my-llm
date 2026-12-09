@@ -1,6 +1,6 @@
-import '../../domain/chat_message_parent.dart';
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// 消息树状态，包含当前节点序列与父子选择映射。
 class ChatMessageTreeState {

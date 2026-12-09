@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
-import '../../../../domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
 
 class ProviderInfoBody extends StatelessWidget {
   const ProviderInfoBody({

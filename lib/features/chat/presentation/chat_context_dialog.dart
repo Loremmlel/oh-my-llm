@@ -1,11 +1,10 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_help_button.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/settings/domain/preset_macros/preset_macro_renderer.dart';
-
-import '../application/ports/chat_generation_client.dart';
 
 /// 只接收打开时的不可变结果，不监听正在流入的回复。
 class ChatContextDialog extends StatefulWidget {

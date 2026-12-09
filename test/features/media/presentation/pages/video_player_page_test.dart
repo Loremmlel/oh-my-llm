@@ -1,16 +1,15 @@
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/theme/app_theme.dart';
-
 import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/media_video_controller_factory.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_page.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
 
+import '../../../../helpers/predictive_back_gesture.dart';
 import '../../helpers/fake_video_player_controller.dart';
 import '../../helpers/fake_video_player_platform_bindings.dart';
-import '../../../../helpers/predictive_back_gesture.dart';
 
 NetworkMediaResource _testResource() =>
     NetworkMediaResource(Uri.parse('http://localhost/test.mp4'));

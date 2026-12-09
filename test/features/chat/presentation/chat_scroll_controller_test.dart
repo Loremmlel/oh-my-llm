@@ -1,9 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_scroll_controller.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 List<ChatMessage> _messages(int count) {
   return [

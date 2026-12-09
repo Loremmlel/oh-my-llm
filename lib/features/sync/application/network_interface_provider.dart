@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../domain/models/discovery/network_interface_info.dart';
-import '../domain/models/discovery/network_interface_utils.dart';
+import 'package:oh_my_llm/features/sync/domain/models/discovery/network_interface_info.dart';
+import 'package:oh_my_llm/features/sync/domain/models/discovery/network_interface_utils.dart';
 
 /// 本机可用的 IPv4 网络接口列表（异步加载）。
 ///

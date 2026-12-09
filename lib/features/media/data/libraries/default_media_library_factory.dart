@@ -1,14 +1,13 @@
 import 'package:http/http.dart' as http;
-
-import '../../application/models/media_library_source.dart';
-import '../../application/ports/media_library.dart';
-import '../../application/ports/media_library_factory.dart';
-import 'local_media_library.dart';
-import '../scanning/media_directory_scanner.dart';
-import '../scanning/media_thumbnail_cache.dart';
-import '../scanning/media_thumbnail_generator.dart';
-import 'remote_media_library.dart';
-import '../scanning/thumbnail_process_runner.dart';
+import 'package:oh_my_llm/features/media/application/models/media_library_source.dart';
+import 'package:oh_my_llm/features/media/application/ports/media_library.dart';
+import 'package:oh_my_llm/features/media/application/ports/media_library_factory.dart';
+import 'package:oh_my_llm/features/media/data/libraries/local_media_library.dart';
+import 'package:oh_my_llm/features/media/data/libraries/remote_media_library.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_cache.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_generator.dart';
+import 'package:oh_my_llm/features/media/data/scanning/thumbnail_process_runner.dart';
 
 /// 缩略图缓存工厂：按需构建一次缓存实例（默认取应用 Support 目录）。
 typedef MediaThumbnailCacheFactory = Future<MediaThumbnailCache> Function();

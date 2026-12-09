@@ -1,5 +1,5 @@
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// 解析收藏 draft 的 user 侧内容：在 assistant 之前反向找最近 user；
 /// 前缀非空但无 user 时回退前缀第一条；assistant 位于索引 0 或不存在时

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import '../models/prompts/preset_prompt.dart';
-import 'preset_macro_renderer.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/preset_macros/preset_macro_renderer.dart';
 
 typedef PresetOrderEntry = ({String identifier, bool enabled});
 typedef PresetSourceOrder = ({String name, List<PresetOrderEntry> entries});
@@ -259,7 +259,7 @@ class SillyTavernPresetFile {
         );
         continue;
       }
-      if (source['injection_trigger'] case final List triggers
+      if (source['injection_trigger'] case final List<Object?> triggers
           when triggers.isNotEmpty) {
         issues.add(
           PresetImportIssue(

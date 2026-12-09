@@ -18,6 +18,5 @@
 
 ## 取消与诊断
 
-- `LlmCallControl` 仅用于一次调用，请求级取消使用 `http.AbortableRequest`，不关闭共享 HTTP client。
-- 响应头等待与 SSE idle timeout 分离；Chat 的响应头等待上限为 60 秒。
-- 日志用 requestId / attempt 区分调用和 Chat Completions 的一次窄兼容重发。工具或原生续接请求禁止将 SSE 原文和错误体落盘，仅记录无内容摘要。
+- Chat 的响应头等待上限为 60 秒。
+- 日志用 requestId / attempt 区分调用和 Chat Completions 的一次窄兼容重发。

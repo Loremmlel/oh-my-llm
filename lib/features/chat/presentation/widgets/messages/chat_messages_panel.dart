@@ -1,19 +1,17 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
-
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/widgets/app_scroll_to_latest_button.dart';
-
-import '../../../application/workspace/chat_workspace_view_state.dart';
-import '../workspace/chat_workspace_bindings.dart';
-import '../../../domain/models/chat_conversation.dart';
-import '../../../domain/chat_message_parent.dart';
-import '../../../domain/models/chat_message.dart';
-import 'bubble/cached_chat_message_bubble.dart';
-import 'bubble/chat_message_bubble_state.dart';
-import 'empty_conversation_view.dart';
-import 'navigation/message_anchor_rail.dart';
-import 'navigation/message_version_info.dart';
+import 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_view_state.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/cached_chat_message_bubble.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble_state.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/empty_conversation_view.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_anchor_rail.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_version_info.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/workspace/chat_workspace_bindings.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 /// 聊天工作区中的消息展示面板。
 ///

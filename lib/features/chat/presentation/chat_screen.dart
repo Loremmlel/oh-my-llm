@@ -1,47 +1,45 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/providers/notification_bubble_provider.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
 import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
-import 'package:oh_my_llm/core/providers/notification_bubble_provider.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_data.dart';
+import 'package:oh_my_llm/features/chat/application/composer/chat_composer_command.dart';
+import 'package:oh_my_llm/features/chat/application/composer/composer_collapsed_controller.dart';
+import 'package:oh_my_llm/features/chat/application/composer/composer_draft_controller.dart';
+import 'package:oh_my_llm/features/chat/application/composer/template_prompt_compilation_provider.dart';
+import 'package:oh_my_llm/features/chat/application/composer/templated_user_message_builder.dart';
+import 'package:oh_my_llm/features/chat/application/favorites/chat_favorite_user_content.dart';
+import 'package:oh_my_llm/features/chat/application/favorites/chat_favorites_facade.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_image_source.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_image_store.dart';
+import 'package:oh_my_llm/features/chat/application/requests/chat_context_preview.dart';
+import 'package:oh_my_llm/features/chat/application/requests/chat_image_input_policy.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_message_tree.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/presentation/chat_context_dialog.dart';
+import 'package:oh_my_llm/features/chat/presentation/chat_scroll_controller.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/widgets.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/template_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_sequence.dart';
-import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 import 'package:oh_my_llm/features/settings/domain/template_prompt_language/template_prompt_evaluator.dart';
-
-import '../application/composer/chat_composer_command.dart';
-import '../application/composer/templated_user_message_builder.dart';
-import '../application/requests/chat_context_preview.dart';
-import 'chat_context_dialog.dart';
-import '../application/ports/chat_image_store.dart';
-import '../application/ports/chat_image_source.dart';
-import '../application/requests/chat_image_input_policy.dart';
-import '../domain/models/chat_image_attachment.dart';
-import '../application/composer/template_prompt_compilation_provider.dart';
-import '../application/sessions/chat_message_tree.dart';
-import '../application/sessions/chat_sessions_controller.dart';
-import '../application/composer/composer_collapsed_controller.dart';
-import '../application/composer/composer_draft_controller.dart';
-import '../domain/chat_message_parent.dart';
-import '../domain/models/chat_conversation.dart';
-import '../domain/models/chat_message.dart';
-import '../application/favorites/chat_favorite_user_content.dart';
-import '../application/favorites/chat_favorites_facade.dart';
-import 'chat_scroll_controller.dart';
-import 'widgets/widgets.dart';
 
 /// 聊天页入口，负责把会话状态、输入框和侧栏组合成完整页面。
 class ChatScreen extends ConsumerStatefulWidget {
@@ -663,14 +661,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       messages: ChatWorkspaceMessageBindings(
         onEditMessage: (message) {
           if (message.role == ChatMessageRole.assistant) {
-            context.pushNamed<void>(
-              AppRouteName.chatAssistantMessageEditor,
-              pathParameters: {
-                AppRouteParameter.conversationId: ref.read(
-                  activeConversationIdProvider,
-                ),
-                AppRouteParameter.messageId: message.id,
-              },
+            unawaited(
+              context.pushNamed<void>(
+                AppRouteName.chatAssistantMessageEditor,
+                pathParameters: {
+                  AppRouteParameter.conversationId: ref.read(
+                    activeConversationIdProvider,
+                  ),
+                  AppRouteParameter.messageId: message.id,
+                },
+              ),
             );
           } else {
             _enterEditMode(message);
@@ -682,14 +682,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         onDeleteMessage: (message) async {
           await _showDeleteMessageDialog(context, message);
         },
-        onToggleRequestExclusion: (message) {
-          ref
-              .read(chatSessionsProvider.notifier)
-              .setMessagesExcluded(
-                messageIds: [message.id],
-                excluded: !conversation.isMessageExcluded(message.id),
-              );
-        },
+        onToggleRequestExclusion: (message) => ref
+            .read(chatSessionsProvider.notifier)
+            .setMessagesExcluded(
+              messageIds: [message.id],
+              excluded: !conversation.isMessageExcluded(message.id),
+            ),
         onSelectMessageVersion: (parentId, messageId) async {
           await ref
               .read(chatSessionsProvider.notifier)
@@ -1373,7 +1371,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     _messageController.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _scroll.scrollToBottom(jump: true);
+      unawaited(_scroll.scrollToBottom(jump: true));
     });
   }
 

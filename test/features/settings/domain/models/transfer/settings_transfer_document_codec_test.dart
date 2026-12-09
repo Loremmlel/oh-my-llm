@@ -24,7 +24,7 @@ void main() {
   test('v9 文档读取后再次导出升级为当前格式且保留原 section', () {
     final source = _documentObject(
       formatVersion: 9,
-      sections: {'presetPrompts': []},
+      sections: {'presetPrompts': <Object?>[]},
     );
     final result = SettingsTransferDocumentCodec.decodeObject(
       source,

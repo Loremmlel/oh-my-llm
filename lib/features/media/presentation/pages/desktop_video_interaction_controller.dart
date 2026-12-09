@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-
-import 'video_player_platform_bindings.dart';
-import 'video_playback_controller.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_playback_controller.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
 
 /// Windows 桌面键盘与鼠标输入状态机。
 ///

@@ -1,4 +1,4 @@
-import 'models/chat_conversation_summary.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 
 /// 历史会话分组所使用的时间桶。
 enum ConversationTimeBucket {

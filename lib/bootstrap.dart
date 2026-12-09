@@ -1,26 +1,25 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/app.dart';
+import 'package:oh_my_llm/app/composition/cross_feature_bindings.dart';
+import 'package:oh_my_llm/app/platform/chat_generation_terminal_notification.dart';
+import 'package:oh_my_llm/app/theme/app_theme.dart';
+import 'package:oh_my_llm/core/constants/app_identity.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
+import 'package:oh_my_llm/core/logging/app_network_logger.dart';
+import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
+import 'package:oh_my_llm/core/logging/network_logger.dart';
+import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
+import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/custom_headers_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
-
-import 'app/app.dart';
-import 'app/composition/cross_feature_bindings.dart';
-import 'app/platform/chat_generation_terminal_notification.dart';
-import 'app/theme/app_theme.dart';
-import 'core/constants/app_identity.dart';
-import 'core/constants/app_layout_tokens.dart';
-import 'core/http/custom_headers_provider.dart';
-import 'core/logging/app_network_logger.dart';
-import 'core/logging/app_network_logger_provider.dart';
-import 'core/logging/network_logger.dart';
-import 'core/persistence/app_database.dart';
-import 'core/persistence/app_database_provider.dart';
-import 'core/persistence/shared_preferences_provider.dart';
-import 'core/widgets/app_empty_state.dart';
-import 'features/settings/application/preferences/custom_headers_controller.dart';
 
 /// Windows 窗口 runtime 初始化器：仅在 Windows 平台生产 bootstrap 调用一次。
 typedef WindowsWindowInitializer = Future<void> Function();

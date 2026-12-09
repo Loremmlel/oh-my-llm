@@ -1,10 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_density.dart';
 import 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
 import 'package:oh_my_llm/features/media/application/media_grid_density_controller.dart';
@@ -14,6 +12,7 @@ import 'package:oh_my_llm/features/media/application/ports/media_library_factory
 import 'package:oh_my_llm/features/media/domain/models/file_item.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
 import 'package:oh_my_llm/features/sync/application/sync_server_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../features/media/helpers/fake_media_library.dart';
 import 'sync_workspace_screen_test_helpers.dart';

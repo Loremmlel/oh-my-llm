@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
-import 'package:oh_my_llm/features/settings/domain/preset_macros/silly_tavern_preset_import.dart';
 import 'package:oh_my_llm/features/chat/application/requests/chat_request_message_builder.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/preset_macros/silly_tavern_preset_import.dart';
 
 // 外部格式 fixture，验证来源字段而非应用自身模型的序列化。
 Map<String, Object?> prompt(

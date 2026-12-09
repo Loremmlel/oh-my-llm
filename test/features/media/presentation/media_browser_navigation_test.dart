@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
+import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/features/media/application/media_library_session_controller.dart';
 import 'package:oh_my_llm/features/media/application/models/media_library_failure.dart';
 import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
@@ -12,9 +12,7 @@ import 'package:oh_my_llm/features/media/presentation/media_browser_tab.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/media_route_pages.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/media_video_controller_factory.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_media_library.dart';
 import '../helpers/fake_video_player_controller.dart';

@@ -28,14 +28,10 @@ class ComposerSendButton extends StatelessWidget {
     return IconButton.filled(
       tooltip: isStopping ? '终止回答' : '发送',
       onPressed: isStopping
-          ? () {
-              onStopStreaming?.call();
-            }
-          : isBusy || !hasModels || onSendPressed == null
+          ? onStopStreaming
+          : isBusy || !hasModels
           ? null
-          : () {
-              onSendPressed?.call();
-            },
+          : onSendPressed,
       style: IconButton.styleFrom(
         fixedSize: const Size.square(AppInteractionSizes.standardVisualControl),
         shape: RoundedRectangleBorder(

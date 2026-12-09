@@ -1,10 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/prompts/preset_prompt_message_detail_dialog.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
-
-import 'preset_prompt_message_detail_dialog.dart';
 
 /// 预设 Prompt 单条消息的平铺记录。
 ///
@@ -61,11 +59,9 @@ class PresetPromptMessageCard extends ConsumerWidget {
               ),
               Checkbox(
                 value: message.enabled,
-                onChanged: (_) {
-                  ref
-                      .read(presetPromptsProvider.notifier)
-                      .toggleMessageEnabled(presetId, message.id);
-                },
+                onChanged: (_) => ref
+                    .read(presetPromptsProvider.notifier)
+                    .toggleMessageEnabled(presetId, message.id),
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ],

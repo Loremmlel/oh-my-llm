@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
 
-import 'favorites_browse_preferences_controller.dart';
-import 'favorites_clock_provider.dart';
-import 'ports/collections_repository.dart';
-import 'ports/favorites_repository.dart';
-import '../domain/models/collection.dart';
-import '../domain/models/collection_delete_request.dart';
-import '../domain/models/favorite.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_browse_preferences_controller.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_clock_provider.dart';
+import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';
+import 'package:oh_my_llm/features/favorites/application/ports/favorites_repository.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection_delete_request.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
 
 /// 收藏库 mutation 控制器；state 是全局 revision。
 ///

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 
-import 'app_dialog_actions.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 
 /// 重命名会话标题的对话框。
 ///

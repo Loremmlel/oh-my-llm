@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
-import 'custom_headers_http_client.dart';
-import 'custom_headers_provider.dart';
+import 'package:oh_my_llm/core/http/custom_headers_http_client.dart';
+import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
 
 /// 外部 LLM 信任域 HTTP Client 单例 Provider。
 ///

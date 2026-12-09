@@ -1,12 +1,11 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart'
     show TemplatePrompt, TemplatePromptVariable, TemplatePromptVariableType;
-import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/template_prompt_editor.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/memory_prompt_editor.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/template_prompt_editor.dart';
 
 void main() {
   testWidgets('只修改变量默认值也拦截返回，恢复原值后放行', (tester) async {

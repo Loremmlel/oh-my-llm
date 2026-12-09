@@ -1,12 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-
-import 'package:oh_my_llm/core/widgets/transfer_summary_list.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-
-import '../../application/ports/settings_sync_facade.dart';
-import '../../application/sync_client_controller.dart';
+import 'package:oh_my_llm/core/widgets/transfer_summary_list.dart';
+import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
+import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
 
 /// 同步导入确认对话框。
 class SyncImportConfirmDialog extends ConsumerStatefulWidget {

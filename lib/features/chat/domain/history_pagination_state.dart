@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'package:oh_my_llm/core/constants/app_page_sizes.dart';
 
-import 'models/chat_conversation_summary.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 
 /// copyWith 中区分「未提供」与「显式置空」可空字段的哨兵。
 const Object _unset = Object();

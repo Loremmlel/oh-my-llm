@@ -22,9 +22,10 @@ void main() {
       ]);
       final wire = encodeLlmInput(request, Uri.parse('https://example.com'));
       final messages =
-          wire[protocol == LlmApiProtocol.responses ? 'input' : 'messages']
-              as List;
-      final user = messages.where((dynamic m) => m['role'] == 'user').toList();
+          (wire[protocol == LlmApiProtocol.responses ? 'input' : 'messages']
+                  as List)
+              .cast<Map<String, Object?>>();
+      final user = messages.where((m) => m['role'] == 'user').toList();
       final block = switch (protocol) {
         LlmApiProtocol.chatCompletions => {
           'type': 'image_url',

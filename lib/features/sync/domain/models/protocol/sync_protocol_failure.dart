@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'sync_protocol_version.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_version.dart';
 
 /// 可安全展示或跨 HTTP 传输的协议失败码。
 enum SyncProtocolErrorCode {

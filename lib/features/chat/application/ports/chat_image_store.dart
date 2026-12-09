@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/models/chat_image_attachment.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 
 abstract interface class ChatImageStore {
   Future<ChatImageAttachment> importImage(

@@ -1,12 +1,11 @@
+import 'package:oh_my_llm/features/chat/application/requests/chat_request_message_builder.dart';
+import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/trailing_directive_settings.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
-
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_image_attachment.dart';
-import '../../domain/models/chat_message.dart';
-import 'chat_request_message_builder.dart';
-import 'checkpoint_request_context.dart';
 
 /// 草稿只形成临时请求视图，不写入消息树或改变当前分支选择。
 ChatPreparedContext previewChatContext({

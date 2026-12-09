@@ -171,7 +171,10 @@ class _IdleTimeoutHttpClient extends http.BaseClient {
     sseController.add(
       utf8.encode('data: {"choices":[{"delta":{"content":"部分内容"}}]}\n\n'),
     );
-    // 故意不 close：永不结束，迫使 idle 超时触发 fireTimeout。
+    // 在传输层取消订阅后清理，保持 idle 超时之前流持续打开。
+    sseController.onCancel = () {
+      unawaited(sseController.close());
+    };
     return http.StreamedResponse(sseController.stream, 200);
   }
 }

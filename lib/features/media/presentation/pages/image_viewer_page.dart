@@ -1,12 +1,12 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-
 import 'package:oh_my_llm/features/media/application/media_resource_provider.dart';
 import 'package:oh_my_llm/features/media/application/models/media_resource_request.dart';
-
-import '../widgets/media_image_resource_view.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/media_image_resource_view.dart';
 
 /// 全屏图片浏览器。
 ///
@@ -67,7 +67,9 @@ class _ImageViewerPageState extends State<ImageViewerPage>
     _pageZoomStates[widget.initialIndex] = false;
 
     // 沉浸式全屏
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    unawaited(
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
+    );
   }
 
   @override
@@ -75,9 +77,11 @@ class _ImageViewerPageState extends State<ImageViewerPage>
     _pageController.dispose();
     _zoomAnimationController.dispose();
     // 恢复系统 UI 模式
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
+    unawaited(
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: SystemUiOverlay.values,
+      ),
     );
     super.dispose();
   }
@@ -312,15 +316,17 @@ class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage> {
 
     // 执行动画，完成后清理并精确定位到目标值
     widget.zoomAnimationController.reset();
-    widget.zoomAnimationController.forward().then((_) {
-      // 清理监听器
-      if (_animationListener != null) {
-        widget.zoomAnimationController.removeListener(_animationListener!);
-        _animationListener = null;
-      }
-      if (!mounted) return;
-      _transformController.value = target;
-    });
+    unawaited(
+      widget.zoomAnimationController.forward().then((_) {
+        // 清理监听器
+        if (_animationListener != null) {
+          widget.zoomAnimationController.removeListener(_animationListener!);
+          _animationListener = null;
+        }
+        if (!mounted) return;
+        _transformController.value = target;
+      }),
+    );
   }
 
   /// 在两个 Matrix4 之间逐元素线性插值。

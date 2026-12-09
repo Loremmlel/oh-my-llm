@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
 
-import '../domain/agent_models.dart';
-import '../domain/agent_script.dart';
-import '../domain/agent_story_state.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_script.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
 
 String agentScriptFingerprint(AgentDocument document) =>
     sha256.convert(utf8.encode(document.content)).toString();

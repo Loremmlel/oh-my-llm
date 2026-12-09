@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'settings_key_value_store.dart';
-import 'versioned_json_storage.dart';
+import 'package:oh_my_llm/core/persistence/settings_key_value_store.dart';
+import 'package:oh_my_llm/core/persistence/versioned_json_storage.dart';
 
 /// 单个设置项的版本化 JSON 存储。
 final class VersionedJsonStore<T> {

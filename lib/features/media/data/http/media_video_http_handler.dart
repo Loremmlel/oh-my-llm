@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:oh_my_llm/core/http/http_response_writer.dart';
 
-import 'media_http_handler_base.dart';
-import '../../domain/media_file_classification.dart';
+import 'package:oh_my_llm/features/media/data/http/media_http_handler_base.dart';
+import 'package:oh_my_llm/features/media/domain/media_file_classification.dart';
 
 /// Range 请求解析结果。
 class _ParsedRange {
@@ -26,14 +26,14 @@ class MediaVideoHttpHandler extends MediaHttpHandlerBase {
   @override
   Future<void> handleSafe(HttpRequest request, String relativePath) async {
     if (relativePath == '/') {
-      writeJsonError(request.response, HttpStatus.badRequest, '缺少文件路径');
+      await writeJsonError(request.response, HttpStatus.badRequest, '缺少文件路径');
       return;
     }
 
     final resolvedPath = scanner.resolvePath(relativePath);
     final file = File(resolvedPath);
     if (!file.existsSync()) {
-      writeJsonError(request.response, HttpStatus.notFound, '文件不存在');
+      await writeJsonError(request.response, HttpStatus.notFound, '文件不存在');
       return;
     }
 
@@ -46,7 +46,7 @@ class MediaVideoHttpHandler extends MediaHttpHandlerBase {
         : null;
 
     if (rangeHeader != null && range == null) {
-      _writeRangeNotSatisfiable(request.response, fileSize);
+      await _writeRangeNotSatisfiable(request.response, fileSize);
       return;
     }
 
@@ -130,13 +130,16 @@ class MediaVideoHttpHandler extends MediaHttpHandlerBase {
     }
   }
 
-  void _writeRangeNotSatisfiable(HttpResponse response, int fileSize) {
+  Future<void> _writeRangeNotSatisfiable(
+    HttpResponse response,
+    int fileSize,
+  ) async {
     response
       ..statusCode = HttpStatus.requestedRangeNotSatisfiable
       ..headers.contentType = ContentType.json
       ..headers.set('Content-Range', 'bytes */$fileSize')
       ..headers.set('Access-Control-Allow-Origin', '*')
-      ..write('{"error":"请求的 Range 无法满足"}')
-      ..close();
+      ..write('{"error":"请求的 Range 无法满足"}');
+    await response.close();
   }
 }

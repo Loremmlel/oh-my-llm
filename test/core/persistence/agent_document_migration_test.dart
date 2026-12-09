@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
   test('完整 v18 正文与撤回记录经过顺序迁移后按授权清空', () {
@@ -33,12 +33,12 @@ void main() {
       'sessionId': 'initial',
       'sessionTitle': '会话',
       'configuration': config,
-      'references': [],
+      'references': <Object?>[],
       'referencesFrozen': true,
       'modelId': 'm',
       'instructions': '',
       'draft': '原指令',
-      'history': [],
+      'history': <Object?>[],
     };
     old.execute('INSERT INTO agent_workspaces VALUES (?, ?, ?)', [
       'w',
@@ -68,7 +68,11 @@ void main() {
     }
     for (final entry in [('first', 2, 0), ('second', 4, 1)]) {
       final (id, revision, stateRevision) = entry;
-      final state = {'version': 1, 'revision': stateRevision, 'rows': []};
+      final state = {
+        'version': 1,
+        'revision': stateRevision,
+        'rows': <Object?>[],
+      };
       final after = {...state, 'revision': stateRevision + 1};
       final round = {
         'version': 1,
@@ -85,7 +89,7 @@ void main() {
         'beforeState': state,
         'afterState': after,
         'status': 'committed',
-        'operations': [],
+        'operations': <Object?>[],
       };
       old.execute(
         'INSERT INTO agent_story_rounds (id, workspace_id, session_id, status, record_json) VALUES (?, ?, ?, ?, ?)',
@@ -94,7 +98,7 @@ void main() {
     }
     old.execute('INSERT INTO agent_story_states VALUES (?, ?)', [
       'w',
-      jsonEncode({'version': 1, 'revision': 2, 'rows': []}),
+      jsonEncode({'version': 1, 'revision': 2, 'rows': <Object?>[]}),
     ]);
     old.close();
     final database = AppDatabase.forPath(path);

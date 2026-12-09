@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
 import 'package:oh_my_llm/features/chat/application/requests/chat_request_message_builder.dart';
+import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
 import 'package:oh_my_llm/features/chat/application/requests/request_message_filter.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';

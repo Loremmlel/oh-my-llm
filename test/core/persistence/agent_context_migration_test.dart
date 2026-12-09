@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
   test('完整已发布 v19 顺序升级后清空旧 Agent 测试设定', () {
@@ -33,9 +33,9 @@ void main() {
       },
       'modelId': 'model',
       'instructions': '',
-      'references': [],
+      'references': <Object?>[],
       'draft': '原草稿',
-      'history': [],
+      'history': <Object?>[],
     });
     old.execute('INSERT INTO agent_workspaces VALUES (?, ?, ?)', [
       'novel',

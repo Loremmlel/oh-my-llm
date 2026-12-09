@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'composer_pill_toggle.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/controls/composer_pill_toggle.dart';
 
 /// 控制聊天页是否启用自动重试的开关。
 class AutoRetryToggle extends StatelessWidget {

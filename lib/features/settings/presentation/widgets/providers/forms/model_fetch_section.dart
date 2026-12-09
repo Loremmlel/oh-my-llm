@@ -2,11 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-
-import '../../../../application/providers/model_catalog_workflow.dart';
-import '../../../../domain/models/providers/model_catalog_entry.dart';
-import '../../../../domain/models/providers/llm_provider_config.dart';
-import '../model_capability_chips.dart';
+import 'package:oh_my_llm/features/settings/application/providers/model_catalog_workflow.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/model_catalog_entry.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/providers/model_capability_chips.dart';
 
 /// 拉取模式中单个模型的选择状态。
 class ModelSelectionEntry {

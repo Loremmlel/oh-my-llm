@@ -1,14 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-
-import '../application/agent_workspace_controller.dart';
-import '../domain/agent_models.dart';
-import '../domain/agent_story_state.dart';
-import 'agent_transcript.dart';
+import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_transcript.dart';
 
 class AgentRunScreen extends ConsumerWidget {
   const AgentRunScreen({

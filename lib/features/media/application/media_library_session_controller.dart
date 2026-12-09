@@ -6,10 +6,10 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'models/media_library_failure.dart';
-import 'models/media_library_source.dart';
-import 'ports/media_library.dart';
-import 'ports/media_library_factory.dart';
+import 'package:oh_my_llm/features/media/application/models/media_library_failure.dart';
+import 'package:oh_my_llm/features/media/application/models/media_library_source.dart';
+import 'package:oh_my_llm/features/media/application/ports/media_library.dart';
+import 'package:oh_my_llm/features/media/application/ports/media_library_factory.dart';
 
 sealed class MediaLibrarySessionState {
   const MediaLibrarySessionState();

@@ -4,9 +4,9 @@ import 'package:oh_my_llm/core/llm/llm_client.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
 
-import 'anthropic/anthropic_messages_client.dart';
-import 'chat_completions/chat_completions_client.dart';
-import 'responses/responses_client.dart';
+import 'package:oh_my_llm/core/llm/protocols/anthropic/anthropic_messages_client.dart';
+import 'package:oh_my_llm/core/llm/protocols/chat_completions/chat_completions_client.dart';
+import 'package:oh_my_llm/core/llm/protocols/responses/responses_client.dart';
 
 /// 按请求目标协议委派的共享单次调用客户端。
 ///

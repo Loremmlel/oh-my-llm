@@ -1,8 +1,8 @@
 import 'package:equatable/equatable.dart';
 
-import 'llm_api_protocol.dart';
-import 'llm_content.dart';
-import 'llm_usage.dart';
+import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_content.dart';
+import 'package:oh_my_llm/core/llm/llm_usage.dart';
 
 enum LlmFailureKind {
   transport,

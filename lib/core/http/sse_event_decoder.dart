@@ -65,7 +65,7 @@ class SseEventDecoder {
         ),
       );
       unawaited(lineSubscription.cancel());
-      controller.close();
+      unawaited(controller.close());
     }
 
     void resetTimer() {
@@ -138,7 +138,7 @@ class SseEventDecoder {
             }
             // 尾部无空行的事件仍被消费。
             flushEvent();
-            controller.close();
+            unawaited(controller.close());
           },
           cancelOnError: false,
         );

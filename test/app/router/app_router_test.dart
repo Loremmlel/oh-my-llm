@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/router/app_router.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
@@ -19,6 +19,7 @@ import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/cha
 import 'package:oh_my_llm/features/favorites/data/sqlite_favorites_repository.dart';
 import 'package:oh_my_llm/features/history/presentation/history_screen.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/favorites/favorites_screen_test_helpers.dart';
 import '../../features/history/history_screen/history_screen_test_helpers.dart';
@@ -224,9 +225,11 @@ void main() {
     );
     await pumpTestApp(tester, preferences: prefs, database: db, router: router);
 
-    router.pushNamed(
-      AppRouteName.mediaImage,
-      queryParameters: {AppRouteParameter.mediaPath: '/相册/猫.jpg'},
+    unawaited(
+      router.pushNamed(
+        AppRouteName.mediaImage,
+        queryParameters: {AppRouteParameter.mediaPath: '/相册/猫.jpg'},
+      ),
     );
     await tester.pumpAndSettle();
 

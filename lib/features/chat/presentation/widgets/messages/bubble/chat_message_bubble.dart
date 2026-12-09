@@ -1,25 +1,25 @@
+import 'dart:async';
+
 import 'dart:math';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
-
-import '../../../../domain/chat_word_counter.dart';
-import '../../../../domain/models/chat_message.dart';
-import '../../images/chat_image_strip.dart';
-import 'chat_message_bubble_state.dart';
-import '../navigation/message_version_navigator.dart';
-import 'chat_inline_empty_reply_card.dart';
-import 'chat_inline_error_card.dart';
-import 'reasoning_panel.dart';
-import 'streaming_markdown_view.dart';
-import 'user_message_collapse.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_word_counter.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/images/chat_image_strip.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_inline_empty_reply_card.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_inline_error_card.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble_state.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/reasoning_panel.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/streaming_markdown_view.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/user_message_collapse.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_version_navigator.dart';
 
 /// 单条聊天消息气泡，负责正文、推理内容和消息操作。
 class ChatMessageBubble extends StatefulWidget {
@@ -399,10 +399,12 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
                         total: versionInfo.siblings.length,
                         onPrevious: versionInfo.currentIndex > 0
                             ? () {
-                                widget.actions.onSwitchVersion?.call(
-                                  versionInfo
-                                      .siblings[versionInfo.currentIndex - 1]
-                                      .id,
+                                unawaited(
+                                  widget.actions.onSwitchVersion?.call(
+                                    versionInfo
+                                        .siblings[versionInfo.currentIndex - 1]
+                                        .id,
+                                  ),
                                 );
                               }
                             : null,
@@ -410,10 +412,12 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
                             versionInfo.currentIndex <
                                 versionInfo.siblings.length - 1
                             ? () {
-                                widget.actions.onSwitchVersion?.call(
-                                  versionInfo
-                                      .siblings[versionInfo.currentIndex + 1]
-                                      .id,
+                                unawaited(
+                                  widget.actions.onSwitchVersion?.call(
+                                    versionInfo
+                                        .siblings[versionInfo.currentIndex + 1]
+                                        .id,
+                                  ),
                                 );
                               }
                             : null,

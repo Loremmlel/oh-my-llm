@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 显式使用应用的 Material 页面，让子页面转场和系统预测性返回共用同一套主题。
 GoRoute appMaterialRoute({

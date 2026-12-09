@@ -1,25 +1,23 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
-import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-import 'package:oh_my_llm/core/widgets/app_field_group.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/utils/date_formatting.dart';
-import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
 import 'package:oh_my_llm/core/widgets/adaptive_master_detail_layout.dart';
+import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
+import 'package:oh_my_llm/core/widgets/app_field_group.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
+import 'package:oh_my_llm/features/chat/application/requests/checkpoint_request_context.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_word_counter.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/checkpoint_selection_header.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/dialogs/checkpoint_selection_tile.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/streaming_markdown_view.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/memory_prompts_controller.dart';
-import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
-
-import '../../../application/sessions/chat_sessions_controller.dart';
-import '../../../application/requests/checkpoint_request_context.dart';
-import '../../../domain/chat_word_counter.dart';
-import '../../../domain/models/chat_checkpoint.dart';
-import '../../../domain/models/chat_conversation.dart';
-import '../messages/bubble/streaming_markdown_view.dart';
-import 'checkpoint_selection_header.dart';
-import 'checkpoint_selection_tile.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 
 /// 对话检查点管理弹窗。
 class ConversationCheckpointsDialog extends ConsumerStatefulWidget {
@@ -186,7 +184,6 @@ class _ConversationCheckpointsDialogState
               ? null
               : () async {
                   await _handleCreateCheckpoint(
-                    context,
                     conversation,
                     selectedMemoryPromptId: selectedMemoryPrompt.id,
                     sourceCheckpointId: selectedSourceCheckpointId,
@@ -554,7 +551,6 @@ class _ConversationCheckpointsDialogState
   }
 
   Future<void> _handleCreateCheckpoint(
-    BuildContext context,
     ChatConversation conversation, {
     required String selectedMemoryPromptId,
     required String? sourceCheckpointId,
@@ -588,14 +584,11 @@ class _ConversationCheckpointsDialogState
         _selectedSourceCheckpointId = checkpoint.id;
         _focusedCheckpointId = checkpoint.id;
       });
-      if (!mounted) return;
-      // ignore: use_build_context_synchronously
       context.showSuccessBubble('${checkpoint.title} 已创建');
     } catch (error) {
       if (!mounted) {
         return;
       }
-      // ignore: use_build_context_synchronously
       context.showErrorBubble(error.toString());
     } finally {
       if (mounted) {

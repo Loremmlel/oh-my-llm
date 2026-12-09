@@ -1,13 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/composition/sync_workspace_screen.dart';
+import 'package:oh_my_llm/app/composition/video_player_platform_bindings_factory.dart';
+import 'package:oh_my_llm/app/navigation/app_destination.dart';
+import 'package:oh_my_llm/app/router/app_material_route.dart';
+import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_navigation_drawer.dart';
-import 'package:oh_my_llm/features/agent/presentation/agent_screen.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_run_screen.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_screen.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_assistant_message_editor_screen.dart';
-import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_image_preview_page.dart';
+import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/sidebar/chat_navigation_drawer.dart';
 import 'package:oh_my_llm/features/favorites/presentation/favorite_collection_items_screen.dart';
 import 'package:oh_my_llm/features/favorites/presentation/favorite_collections_screen.dart';
@@ -15,15 +19,9 @@ import 'package:oh_my_llm/features/favorites/presentation/favorite_detail_screen
 import 'package:oh_my_llm/features/history/presentation/history_screen.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/media_route_pages.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
-import 'package:oh_my_llm/features/settings/presentation/settings_screen.dart';
 import 'package:oh_my_llm/features/settings/presentation/prompt_editor_screens.dart';
+import 'package:oh_my_llm/features/settings/presentation/settings_screen.dart';
 import 'package:oh_my_llm/features/settings/presentation/world_book_editor_screen.dart';
-
-import '../composition/sync_workspace_screen.dart';
-import '../composition/video_player_platform_bindings_factory.dart';
-import '../navigation/app_destination.dart';
-import '../shell/app_shell_scaffold.dart';
-import 'app_material_route.dart';
 
 /// 应用顶层路由配置。
 ///

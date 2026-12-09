@@ -91,7 +91,7 @@ void main() {
           as String,
     ) as Map<String, dynamic>;
     expect(storedJson['inputHistory'], isA<String>());
-    expect(storedJson['beforeWorkspace'], isA<Map>());
+    expect(storedJson['beforeWorkspace'], isA<Map<Object?, Object?>>());
     expect(storedJson.containsKey('request'), isFalse);
     expect(storedJson.containsKey('recovery'), isFalse);
     final json = SqliteJsonHistory(database.connection).expand('a', storedJson);

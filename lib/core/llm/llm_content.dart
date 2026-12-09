@@ -3,11 +3,11 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 
-import 'llm_api_protocol.dart';
-import 'llm_event.dart';
-import 'llm_input_content.dart';
+import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
+import 'package:oh_my_llm/core/llm/llm_input_content.dart';
 
-export 'llm_input_content.dart';
+export 'package:oh_my_llm/core/llm/llm_input_content.dart';
 
 enum LlmRole { system, user, assistant }
 

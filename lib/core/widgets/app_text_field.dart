@@ -1,7 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-
-import 'app_input_label.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/widgets/app_input_label.dart';
 
 /// 沿用原生文本编辑与表单校验，仅统一外置标签。
 class AppTextField extends StatefulWidget {

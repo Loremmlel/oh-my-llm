@@ -203,7 +203,8 @@ void main() {
       final client = _FakeStreamingHttpClient((request) async {
         final payload =
             jsonDecode((request as http.Request).body) as Map<String, dynamic>;
-        final messages = (payload['messages'] as List).cast<Map>();
+        final messages = (payload['messages'] as List)
+            .cast<Map<Object?, Object?>>();
         expect(messages, hasLength(3));
         for (final message in messages) {
           expect(['user', 'assistant'], contains(message['role']));

@@ -1,12 +1,11 @@
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_content.dart';
-import 'package:oh_my_llm/core/llm/llm_usage.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
-
-import '../domain/agent_models.dart';
-import '../domain/agent_context_batch.dart';
-import '../domain/agent_story_state.dart';
-import '../domain/agent_script.dart';
+import 'package:oh_my_llm/core/llm/llm_usage.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_script.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
 
 Map<String, dynamic> encodeAgentWorkspace(AgentWorkspace value) => {
   'version': 3,
@@ -126,7 +125,8 @@ AgentRunRecord decodeAgentRun(Map<String, dynamic> json) {
           ?.map((v) => _decodeInput(Map<String, dynamic>.from(v as Map)))
           .toList(),
       tools: [
-        for (final v in json['tools'] as List? ?? [])
+        for (final v
+            in (json['tools'] as List? ?? []).cast<Map<String, Object?>>())
           LlmToolDefinition(
             name: v['name'] as String,
             description: v['description'] as String,
@@ -146,7 +146,7 @@ AgentRunRecord decodeAgentRun(Map<String, dynamic> json) {
       incomplete: json['usageIncomplete'] as bool? ?? false,
     ),
     steps: [
-      for (final step in json['steps'] as List)
+      for (final step in (json['steps'] as List).cast<Map<String, Object?>>())
         AgentStep(
           label: step['label'] as String,
           content: step['content'] as String,
@@ -232,7 +232,7 @@ LlmInputItem _decodeInput(Map<String, dynamic> json) => switch (json['type']) {
 };
 
 List<LlmToolCall> _decodeToolCalls(Map<String, dynamic> json) => [
-  for (final call in json['calls'] as List)
+  for (final call in (json['calls'] as List).cast<Map<String, Object?>>())
     LlmToolCall(
       callId: call['callId'] as String,
       name: call['name'] as String,
@@ -262,7 +262,10 @@ AgentConfiguration decodeAgentConfiguration(Map<String, dynamic> json) =>
         (v) => AgentRole.values.byName(v as String),
       ),
       roles: {
-        for (final e in (json['roles'] as Map<String, dynamic>).entries)
+        for (final e
+            in (json['roles'] as Map)
+                .cast<String, Map<String, Object?>>()
+                .entries)
           AgentRole.values.byName(e.key): AgentRoleSettings(
             modelId: e.value['modelId'] as String?,
             instructions: e.value['instructions'] as String,

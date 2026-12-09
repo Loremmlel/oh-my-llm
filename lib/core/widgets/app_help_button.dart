@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
-import 'dialogs/detail_display_dialog.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/detail_display_dialog.dart';
 
 /// 解释按需浮层展示，避免挤占所属列表或编辑器的空间。
 class AppHelpButton extends StatelessWidget {

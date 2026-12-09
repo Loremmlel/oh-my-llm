@@ -1,11 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
+import 'package:oh_my_llm/features/chat/application/composer/chat_composer_command.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/settings/application/worldbooks/world_books_controller.dart';
-
-import '../../../application/composer/chat_composer_command.dart';
-import '../../../application/sessions/chat_sessions_controller.dart';
 
 class WorldBookSelector extends ConsumerWidget {
   const WorldBookSelector({super.key});

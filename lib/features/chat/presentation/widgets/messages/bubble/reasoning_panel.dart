@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 
-import '../../../../domain/chat_word_counter.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_word_counter.dart';
 
-import 'streaming_markdown_view.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/streaming_markdown_view.dart';
 
 /// 折叠式推理内容面板，用于展示模型的深度思考文本。
 class ReasoningPanel extends StatefulWidget {

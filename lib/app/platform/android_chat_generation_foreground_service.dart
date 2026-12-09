@@ -102,7 +102,7 @@ final class AndroidChatGenerationForegroundService
     // 只释放 Dart 侧 handler / stream；原生 engine detach 清理由
     // `ChatGenerationForegroundChannel.dispose()` 通知 Service 完成。
     _channel.setMethodCallHandler(null);
-    _actions.close();
+    unawaited(_actions.close());
   }
 
   /// 统一的通道调用边界：捕获缺插件/平台异常/超时/其他异常并返回固定失败

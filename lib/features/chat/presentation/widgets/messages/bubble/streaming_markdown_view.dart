@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
 import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart'
     as smooth_md;
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
 
 const Map<String, String> _latexCommandSymbolMap = {
   'LeftArrow': '←',
@@ -94,12 +94,9 @@ class _StreamingMarkdownViewState extends State<StreamingMarkdownView> {
 
   /// 结束 smooth 流式会话。
   void _closeSmoothStreamingSession() {
-    final controller = _smoothStreamController;
+    unawaited(_smoothStreamController?.close());
     _smoothStreamController = null;
     _smoothAccumulatedContent = '';
-    if (controller != null && !controller.isClosed) {
-      controller.close();
-    }
   }
 
   /// 把当前全量内容转换成 smooth 需要的增量 chunk 推入流。

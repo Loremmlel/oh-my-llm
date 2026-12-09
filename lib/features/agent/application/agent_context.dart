@@ -1,11 +1,10 @@
 import 'dart:convert';
 
 import 'package:oh_my_llm/core/llm/llm_content.dart';
-
-import '../domain/agent_models.dart';
-import '../domain/agent_context_batch.dart';
-import '../domain/agent_story_state.dart';
-import 'agent_harness.dart';
+import 'package:oh_my_llm/features/agent/application/agent_harness.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
 
 AgentConfiguration resolveAgentConfiguration(
   AgentConfiguration configuration,

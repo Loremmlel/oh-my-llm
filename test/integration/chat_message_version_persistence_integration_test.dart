@@ -11,8 +11,8 @@ import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 import '../helpers/chat/fake_chat_generation_client.dart';
-import '../helpers/integration_test_helpers.dart';
 import '../helpers/chat/test_chat_images.dart';
+import '../helpers/integration_test_helpers.dart';
 
 void main() {
   test('新旧消息版本的选中状态与图片均可在重启后恢复', () async {
@@ -71,7 +71,7 @@ void main() {
     expect(restoredNewBranch, messagesAfterEdit);
 
     // 切换回旧版本
-    containerB
+    await containerB
         .read(chatSessionsProvider.notifier)
         .selectMessageVersion(parentId: parentId, messageId: userMessageId);
 

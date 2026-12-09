@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
-import 'notification_bubble_data.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_data.dart';
 
 /// 通知气泡的视觉内容：图标 + 文字 + 操作按钮 + 关闭按钮。
 ///

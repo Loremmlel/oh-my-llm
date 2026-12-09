@@ -1,19 +1,18 @@
 import 'dart:convert';
 
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
+import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_document_editor.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_transcript.dart';
 
-import '../../../helpers/test_harness.dart';
 import '../../../helpers/fixtures.dart';
+import '../../../helpers/test_harness.dart';
 
 void main() {
   testWidgets('已完成模型步骤按需展开且采用正文始终可读', (tester) async {

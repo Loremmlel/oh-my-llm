@@ -1,13 +1,14 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
-
-import '../application/sessions/chat_sessions_controller.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 
 class ChatAssistantMessageEditorScreen extends ConsumerStatefulWidget {
   const ChatAssistantMessageEditorScreen({
@@ -100,7 +101,7 @@ class _ChatAssistantMessageEditorScreenState
       builder: (context, child) => PopScope<void>(
         canPop: !_saving && !_content.hasTextChanges,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _confirmLeave();
+          if (!didPop) unawaited(_confirmLeave());
         },
         child: child!,
       ),

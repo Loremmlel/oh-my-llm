@@ -1,27 +1,25 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/rename_conversation_dialog.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_paginated_list_shell.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
-import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/application/history/history_pagination_controller.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/domain/chat_conversation_groups.dart';
 import 'package:oh_my_llm/features/chat/domain/history_pagination_state.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation_summary.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/sidebar/grouped_conversation_list.dart';
-
-import 'widgets/empty_history_view.dart';
-import 'widgets/history_conversation_tile.dart';
-import 'widgets/history_toolbar.dart';
+import 'package:oh_my_llm/features/history/presentation/widgets/empty_history_view.dart';
+import 'package:oh_my_llm/features/history/presentation/widgets/history_conversation_tile.dart';
+import 'package:oh_my_llm/features/history/presentation/widgets/history_toolbar.dart';
 
 /// History 页 route query 的解析结果。
 ///
@@ -145,14 +143,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
     // 外部导航改变窗口时旧窗口的选中在新窗口不可见，先清空再加载。
     _prepareForWindowChange();
-    _awaitLoadAndSyncRoute(
-      ref
-          .read(historyPaginationProvider.notifier)
-          .loadRoute(
-            page: query.page ?? 1,
-            pageSize: query.pageSize,
-            keyword: query.keyword,
-          ),
+    unawaited(
+      _awaitLoadAndSyncRoute(
+        ref
+            .read(historyPaginationProvider.notifier)
+            .loadRoute(
+              page: query.page ?? 1,
+              pageSize: query.pageSize,
+              keyword: query.keyword,
+            ),
+      ),
     );
   }
 
@@ -274,14 +274,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 ),
           onPageChanged: (page) {
             _prepareForWindowChange();
-            _awaitLoadAndSyncRoute(
-              ref.read(historyPaginationProvider.notifier).goToPage(page),
+            unawaited(
+              _awaitLoadAndSyncRoute(
+                ref.read(historyPaginationProvider.notifier).goToPage(page),
+              ),
             );
           },
           onPageSizeChanged: (size) {
             _prepareForWindowChange();
-            _awaitLoadAndSyncRoute(
-              ref.read(historyPaginationProvider.notifier).setPageSize(size),
+            unawaited(
+              _awaitLoadAndSyncRoute(
+                ref.read(historyPaginationProvider.notifier).setPageSize(size),
+              ),
             );
           },
           bodyBuilder: (context, scrollController) => _buildConversationList(
@@ -448,7 +452,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       return;
     }
     if (_selectionMode && event.logicalKey == LogicalKeyboardKey.delete) {
-      _confirmDeleteSelected();
+      unawaited(_confirmDeleteSelected());
       return;
     }
     if (event.logicalKey == LogicalKeyboardKey.contextMenu) {
@@ -472,33 +476,35 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final center = box.localToGlobal(box.size.center(Offset.zero));
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
-    showMenu<String>(
-      context: context,
-      position: RelativeRect.fromLTRB(
-        center.dx,
-        center.dy,
-        overlay.size.width - center.dx,
-        overlay.size.height - center.dy,
-      ),
-      items: [
-        const PopupMenuItem(value: 'rename', child: Text('重命名')),
-        const PopupMenuItem(value: 'delete', child: Text('删除')),
-      ],
-    ).then((action) {
-      if (!mounted || action == null) return;
-      switch (action) {
-        case 'rename':
-          final matches = ref
-              .read(historyPaginationProvider)
-              .conversations
-              .where((c) => c.id == conversationId)
-              .toList();
-          if (matches.isEmpty) return;
-          _showRenameDialog(conversation: matches.first);
-        case 'delete':
-          _confirmDeleteSingle(conversationId);
-      }
-    });
+    unawaited(
+      showMenu<String>(
+        context: context,
+        position: RelativeRect.fromLTRB(
+          center.dx,
+          center.dy,
+          overlay.size.width - center.dx,
+          overlay.size.height - center.dy,
+        ),
+        items: [
+          const PopupMenuItem(value: 'rename', child: Text('重命名')),
+          const PopupMenuItem(value: 'delete', child: Text('删除')),
+        ],
+      ).then((action) {
+        if (!mounted || action == null) return;
+        switch (action) {
+          case 'rename':
+            final matches = ref
+                .read(historyPaginationProvider)
+                .conversations
+                .where((c) => c.id == conversationId)
+                .toList();
+            if (matches.isEmpty) return;
+            unawaited(_showRenameDialog(conversation: matches.first));
+          case 'delete':
+            unawaited(_confirmDeleteSingle(conversationId));
+        }
+      }),
+    );
   }
 
   // ── 搜索 ─────────────────────────────────────────────────────────────────
@@ -512,8 +518,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       // 搜索生效改变结果集，先清空选择再查询并同步 location；
       // no-op 判定交给 controller（在途目标优先于 committed 关键词）。
       _prepareForWindowChange();
-      _awaitLoadAndSyncRoute(
-        ref.read(historyPaginationProvider.notifier).setKeyword(nextKeyword),
+      unawaited(
+        _awaitLoadAndSyncRoute(
+          ref.read(historyPaginationProvider.notifier).setKeyword(nextKeyword),
+        ),
       );
     });
   }
@@ -525,8 +533,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   void _handleSearchCleared() {
     _searchDebounceTimer?.cancel();
     _prepareForWindowChange();
-    _awaitLoadAndSyncRoute(
-      ref.read(historyPaginationProvider.notifier).setKeyword(''),
+    unawaited(
+      _awaitLoadAndSyncRoute(
+        ref.read(historyPaginationProvider.notifier).setKeyword(''),
+      ),
     );
   }
 
@@ -550,7 +560,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     if (!mounted) return;
     // 非搜索态由 controller 本地更新标题保留滚动位置；搜索态由 controller
     // 重查匹配集合，两种语义统一经 afterRename 收尾。
-    _awaitLoadAndSyncRoute(
+    await _awaitLoadAndSyncRoute(
       ref
           .read(historyPaginationProvider.notifier)
           .afterRename(conversation.id, nextTitle),
@@ -600,7 +610,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     _clearSelection();
 
     // controller 按数据库真实结果重拉当前窗口并处理页码回退。
-    _awaitLoadAndSyncRoute(
+    await _awaitLoadAndSyncRoute(
       ref.read(historyPaginationProvider.notifier).afterDelete(deletedIds),
     );
   }

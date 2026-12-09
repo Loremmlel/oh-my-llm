@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../domain/models/file_item.dart';
+import 'package:oh_my_llm/features/media/domain/models/file_item.dart';
 
 /// `/api/media/list` 协议列表项的 data 层 DTO。
 ///

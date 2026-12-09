@@ -1,21 +1,19 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
-
-import '../../application/media_browser_controller.dart';
-import '../../application/media_library_session_controller.dart';
-import '../../application/media_resource_provider.dart';
-import '../../application/models/media_library_failure.dart';
-import '../../application/models/media_resource_request.dart';
-import '../../domain/media_file_classification.dart';
-import '../../utils/path_utils.dart';
-import 'image_viewer_page.dart';
-import 'media_video_controller_factory.dart';
-import 'video_player_page.dart';
-import 'video_player_platform_bindings.dart';
+import 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
+import 'package:oh_my_llm/features/media/application/media_library_session_controller.dart';
+import 'package:oh_my_llm/features/media/application/media_resource_provider.dart';
+import 'package:oh_my_llm/features/media/application/models/media_library_failure.dart';
+import 'package:oh_my_llm/features/media/application/models/media_resource_request.dart';
+import 'package:oh_my_llm/features/media/domain/media_file_classification.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/image_viewer_page.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/media_video_controller_factory.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_player_page.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
+import 'package:oh_my_llm/features/media/utils/path_utils.dart';
 
 /// 图片查看的 GoRouter 子路由适配页。
 ///

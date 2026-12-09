@@ -2,14 +2,13 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_contract.dart';
+import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_state.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
-
-import '../../domain/models/chat_conversation.dart';
-import '../../domain/models/chat_message.dart';
-import '../ports/chat_generation_client.dart';
-import '../sessions/chat_sessions_state.dart';
-import 'chat_generation_contract.dart';
-import 'chat_generation_lifecycle.dart';
 
 /// 一次 generation 的完整生命周期 owner（不变量 1：单一 owner）。
 ///
@@ -88,7 +87,7 @@ class ChatGenerationRun {
   /// 之后任何迟到回调均被 [_disposed] / [_outcome] guard 丢弃。
   void dispose() {
     _disposed = true;
-    _subscription?.cancel();
+    unawaited(_subscription?.cancel());
     _retryTimer?.cancel();
     _retryTimer = null;
     if (!_completion.isCompleted) _completion.complete(null);
@@ -294,7 +293,7 @@ class ChatGenerationRun {
     final delay = _computeRetryDelay(command.retryPolicy);
     _retryTimer = Timer(delay, () {
       _retryTimer = null;
-      _serialize(_startNextAttempt);
+      unawaited(_serialize(_startNextAttempt));
     });
   }
 
@@ -343,7 +342,7 @@ class ChatGenerationRun {
     // 生成内容在保存窗口仍可见，host.stop 写终态 conversation 后再清。
     phase = ChatGenerationPhase.stopping;
     _project(streamingReply: _streamingReply);
-    _subscription?.cancel();
+    unawaited(_subscription?.cancel());
     _retryTimer?.cancel();
     _retryTimer = null;
 
@@ -400,7 +399,7 @@ class ChatGenerationRun {
     if (_outcome != null) return;
     _outcome = outcome;
     phase = terminalPhase;
-    _subscription?.cancel();
+    unawaited(_subscription?.cancel());
     _retryTimer?.cancel();
     _retryTimer = null;
     _project(); // terminal snapshot，清 streamingReply

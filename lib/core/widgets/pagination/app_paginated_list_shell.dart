@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
-import 'app_pagination_bar.dart';
-import 'app_pagination_state.dart';
+import 'package:oh_my_llm/core/widgets/pagination/app_pagination_bar.dart';
+import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
 
 /// 正文构建器；获得 shell 持有的 [ScrollController]，caller 只构建列表内容。
 typedef AppPaginatedBodyBuilder = Widget Function(

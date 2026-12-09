@@ -1,13 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 import 'package:oh_my_llm/core/widgets/pagination/app_pagination_state.dart';
-
-import '../domain/models/collection.dart';
-import '../domain/models/favorite_page.dart';
-import 'favorites_controller.dart';
-import 'ports/collections_repository.dart';
-import 'ports/favorites_repository.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_controller.dart';
+import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';
+import 'package:oh_my_llm/features/favorites/application/ports/favorites_repository.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite_page.dart';
 
 /// 路由拥有的收藏分页查询参数。
 typedef FavoritePageQuery = ({String collectionId, int page, int pageSize});

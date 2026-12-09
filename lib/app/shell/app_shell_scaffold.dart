@@ -1,15 +1,15 @@
+import 'dart:async';
+
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
+import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_identity.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
-import 'package:go_router/go_router.dart';
-
-import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
-
-import '../navigation/app_destination.dart';
 
 /// 外层常驻壳通过 InheritedWidget 向下传递壳层布局状态，仅窗口尺寸/断点变化时通知，
 /// 顶层标签切换不触发已保活分支重建。
@@ -123,7 +123,7 @@ class AppShellHost extends StatefulWidget {
       );
       return;
     }
-    context.push(targetLocation);
+    unawaited(context.push(targetLocation));
   }
 
   @override

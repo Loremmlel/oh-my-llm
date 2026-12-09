@@ -1,13 +1,11 @@
-import 'dart:io';
 import 'dart:convert';
-
-import 'package:path_provider/path_provider.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
+import 'dart:io';
 
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
-
-import 'sqlite_replace_all.dart';
-import 'sqlite_json_history.dart';
+import 'package:oh_my_llm/core/persistence/sqlite_json_history.dart';
+import 'package:oh_my_llm/core/persistence/sqlite_replace_all.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 const chatDatabaseFileName = 'chat_history.sqlite';
 

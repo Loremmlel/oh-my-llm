@@ -4,9 +4,9 @@ import 'dart:isolate';
 import 'package:oh_my_llm/core/constants/app_page_sizes.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 
-import '../../application/ports/history_page_query.dart';
-import 'history_reader_protocol.dart';
-import 'sqlite_chat_conversation_repository.dart';
+import 'package:oh_my_llm/features/chat/application/ports/history_page_query.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/history_reader_protocol.dart';
+import 'package:oh_my_llm/features/chat/data/persistence/sqlite_chat_conversation_repository.dart';
 
 /// 历史页 read worker 入口。
 ///
@@ -27,8 +27,8 @@ void historyReaderEntryPoint(HistoryReaderBootstrap bootstrap) {
 
   final repository = SqliteChatConversationRepository(database);
   final commandPort = ReceivePort();
-  late final StreamSubscription subscription;
-  subscription = commandPort.listen((message) {
+  late final StreamSubscription<Object?> subscription;
+  subscription = commandPort.listen((message) async {
     switch (message) {
       case HistoryReaderQuery(:final id, :final request):
         try {
@@ -49,11 +49,10 @@ void historyReaderEntryPoint(HistoryReaderBootstrap bootstrap) {
         }
       case HistoryReaderClose():
         // 当前同步 query 完成后才会处理本命令；先关库再确认 Exit。
-        subscription.cancel().then((_) {
-          commandPort.close();
-          database.close();
-          bootstrap.responsePort.send(const HistoryReaderExit());
-        });
+        await subscription.cancel();
+        commandPort.close();
+        database.close();
+        bootstrap.responsePort.send(const HistoryReaderExit());
     }
   });
   bootstrap.responsePort.send(

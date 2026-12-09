@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'adaptive_grid_geometry.dart';
+import 'package:oh_my_llm/core/widgets/adaptive_grid/adaptive_grid_geometry.dart';
 
 typedef AppAdaptiveGridMainAxisExtentBuilder = double Function(
   BuildContext context,

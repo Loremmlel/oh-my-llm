@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:oh_my_llm/core/http/http_response_writer.dart';
 
-import 'media_http_handler_base.dart';
-import '../../domain/media_file_classification.dart';
+import 'package:oh_my_llm/features/media/data/http/media_http_handler_base.dart';
+import 'package:oh_my_llm/features/media/domain/media_file_classification.dart';
 
 /// 处理 `GET /api/media/image/{path}` 请求的 Handler。
 ///
@@ -15,14 +15,14 @@ class MediaImageHttpHandler extends MediaHttpHandlerBase {
   @override
   Future<void> handleSafe(HttpRequest request, String relativePath) async {
     if (relativePath == '/') {
-      writeJsonError(request.response, HttpStatus.badRequest, '缺少文件路径');
+      await writeJsonError(request.response, HttpStatus.badRequest, '缺少文件路径');
       return;
     }
 
     final resolvedPath = scanner.resolvePath(relativePath);
     final file = File(resolvedPath);
     if (!file.existsSync()) {
-      writeJsonError(request.response, HttpStatus.notFound, '文件不存在');
+      await writeJsonError(request.response, HttpStatus.notFound, '文件不存在');
       return;
     }
 

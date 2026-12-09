@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:oh_my_llm/core/constants/model_display_name.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
 
-import 'chat_image_attachment.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 
 /// 聊天消息的发送角色。
 enum ChatMessageRole {

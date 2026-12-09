@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/media_video_controller_factory.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_playback_state.dart';
 import 'package:video_player/video_player.dart';
-
-import '../../application/models/media_resource.dart';
-import 'media_video_controller_factory.dart';
-import 'video_playback_state.dart';
 
 /// 不可伪造的临时倍速 lease token。
 ///
@@ -68,7 +67,7 @@ class VideoPlaybackController {
     _hideTimer?.cancel();
     _seekControlsVisibleBefore = null;
     _controller?.removeListener(_onControllerUpdate);
-    _controller?.dispose();
+    unawaited(_controller?.dispose());
     _controller = null;
 
     try {
@@ -84,8 +83,8 @@ class VideoPlaybackController {
       // 初始化从底层 controller value 投影真实音量：不为零时同步记忆音量，
       // 为零时保留默认 100%，不把平台初始音量写死为固定值。
       final projectedVolume = ctrl.value.volume.clamp(0.0, 1.0);
-      ctrl.setPlaybackSpeed(state.persistentSpeed);
-      ctrl.play();
+      unawaited(ctrl.setPlaybackSpeed(state.persistentSpeed));
+      unawaited(ctrl.play());
 
       final ended =
           ctrl.value.isCompleted &&
@@ -109,7 +108,7 @@ class VideoPlaybackController {
       if (_disposed) return;
       if (generation != _generation) return;
       _controller?.removeListener(_onControllerUpdate);
-      _controller?.dispose();
+      unawaited(_controller?.dispose());
       _controller = null;
       _emit(
         state.copyWith(
@@ -130,13 +129,13 @@ class VideoPlaybackController {
     _feedbackCleanup = null;
     _activeSpeedLease = null;
     _controller?.removeListener(_onControllerUpdate);
-    _controller?.dispose();
+    unawaited(_controller?.dispose());
     _controller = null;
   }
 
   /// 应用进入后台/暂停：暂停播放并释放临时倍速，防止暂停后残留 3 倍速。
   void onAppLifecyclePaused() {
-    _controller?.pause();
+    unawaited(_controller?.pause());
     _clearActiveSpeedLease();
   }
 
@@ -213,13 +212,13 @@ class VideoPlaybackController {
     if (ctrl == null || !state.isInitialized) return;
 
     if (state.hasEnded) {
-      ctrl.seekTo(Duration.zero);
-      ctrl.play();
+      unawaited(ctrl.seekTo(Duration.zero));
+      unawaited(ctrl.play());
       _emit(state.copyWith(hasEnded: false, isPlaying: true));
     } else if (state.isPlaying) {
-      ctrl.pause();
+      unawaited(ctrl.pause());
     } else {
-      ctrl.play();
+      unawaited(ctrl.play());
     }
     resetHideTimer();
   }
@@ -235,7 +234,7 @@ class VideoPlaybackController {
     );
     // 临时倍速期间只更新常驻值，底层速度保持临时值；lease 结束后再恢复。
     if (_activeSpeedLease == null) {
-      _controller?.setPlaybackSpeed(speed);
+      unawaited(_controller?.setPlaybackSpeed(speed));
     }
     resetHideTimer();
   }
@@ -280,7 +279,7 @@ class VideoPlaybackController {
   }) {
     final clamped = value.clamp(0.0, 1.0);
     if ((clamped - state.volume).abs() > 0.0001) {
-      _controller?.setVolume(clamped);
+      unawaited(_controller?.setVolume(clamped));
     }
     final nextLastNonZero =
         rememberedVolume ?? (clamped > 0.0 ? clamped : state.lastNonZeroVolume);
@@ -302,7 +301,7 @@ class VideoPlaybackController {
     final lease = VideoTemporarySpeedLease._(++_nextLeaseId);
     _activeSpeedLease = lease;
     _emit(state.copyWith(effectiveSpeed: speed));
-    _controller?.setPlaybackSpeed(speed);
+    unawaited(_controller?.setPlaybackSpeed(speed));
     _showFeedback(VideoTemporarySpeedFeedback(speed), autoHide: false);
     return lease;
   }
@@ -321,7 +320,7 @@ class VideoPlaybackController {
     if (_activeSpeedLease == null) return;
     _activeSpeedLease = null;
     _emit(state.copyWith(effectiveSpeed: state.persistentSpeed));
-    _controller?.setPlaybackSpeed(state.persistentSpeed);
+    unawaited(_controller?.setPlaybackSpeed(state.persistentSpeed));
     _clearFeedback();
   }
 
@@ -335,7 +334,7 @@ class VideoPlaybackController {
     final clamped = target < Duration.zero
         ? Duration.zero
         : (target > state.totalDuration ? state.totalDuration : target);
-    ctrl.seekTo(clamped);
+    unawaited(ctrl.seekTo(clamped));
 
     _beginSeekGesture();
     _showFeedback(
@@ -380,7 +379,9 @@ class VideoPlaybackController {
   }
 
   void onSeekEnd() {
-    _controller?.seekTo(Duration(milliseconds: state.dragPositionMs.round()));
+    unawaited(
+      _controller?.seekTo(Duration(milliseconds: state.dragPositionMs.round())),
+    );
     _clearFeedback();
     _emit(state.copyWith(isDragging: false));
     resetHideTimer();

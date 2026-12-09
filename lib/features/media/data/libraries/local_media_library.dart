@@ -1,14 +1,14 @@
 import 'dart:io';
 
-import '../../application/models/media_library_failure.dart';
-import '../../application/models/media_resource.dart';
-import '../../application/models/media_resource_request.dart';
-import '../../application/ports/media_library.dart';
-import '../../domain/media_file_classification.dart';
-import '../../domain/models/file_item.dart';
-import '../scanning/media_directory_scanner.dart';
-import '../scanning/media_thumbnail_cache.dart';
-import '../scanning/media_thumbnail_generator.dart';
+import 'package:oh_my_llm/features/media/application/models/media_library_failure.dart';
+import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
+import 'package:oh_my_llm/features/media/application/models/media_resource_request.dart';
+import 'package:oh_my_llm/features/media/application/ports/media_library.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_cache.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_generator.dart';
+import 'package:oh_my_llm/features/media/domain/media_file_classification.dart';
+import 'package:oh_my_llm/features/media/domain/models/file_item.dart';
 
 /// 直接访问本地文件系统的媒体库实现（Windows 本地浏览专用）。
 ///

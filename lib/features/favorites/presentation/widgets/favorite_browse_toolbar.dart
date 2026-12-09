@@ -4,7 +4,7 @@ import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 
-import '../../domain/models/collection.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
 
 /// 收藏夹导航与批量选择共用一行；窄屏让下拉弹性收缩，大字号或极窄时换行。
 class FavoriteBrowseToolbar extends StatelessWidget {

@@ -1,7 +1,5 @@
 library;
 
-import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
-
 /// 生成通知协调器的跨层集成测试。
 ///
 /// 把真实 Riverpod wiring（[chatGenerationNotificationCoordinatorProvider] 的
@@ -23,11 +21,11 @@ import 'dart:collection';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:oh_my_llm/app/composition/chat_generation_notification_coordinator.dart';
 import 'package:oh_my_llm/app/composition/cross_feature_bindings.dart';
-import 'package:oh_my_llm/app/router/app_router.dart';
 import 'package:oh_my_llm/app/platform/chat_generation_terminal_notification.dart';
+import 'package:oh_my_llm/app/router/app_router.dart';
+import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
 import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
@@ -500,6 +498,6 @@ class FakeForegroundServicePort implements ChatGenerationForegroundServicePort {
 
   @override
   void dispose() {
-    if (!actionsController.isClosed) actionsController.close();
+    if (!actionsController.isClosed) unawaited(actionsController.close());
   }
 }

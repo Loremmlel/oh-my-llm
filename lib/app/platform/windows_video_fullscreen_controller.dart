@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:window_manager/window_manager.dart';
-
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
+import 'package:window_manager/window_manager.dart';
 
 /// 测试化的窗口全屏网关：把 [VideoFullscreenController] 与 window_manager 插件解耦。
 ///

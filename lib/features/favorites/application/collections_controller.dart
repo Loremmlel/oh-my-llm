@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 
-import 'favorites_controller.dart';
-import 'ports/collections_repository.dart';
-import '../domain/models/collection.dart';
-import '../domain/models/favorite_collection_summary.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_controller.dart';
+import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/collection.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite_collection_summary.dart';
 
 /// 收藏夹卡片投影列表（query reader）。
 ///

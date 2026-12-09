@@ -1,8 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../application/worldbooks/world_books_controller.dart';
-import 'widgets/worldbooks/world_book_editor.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/features/settings/application/worldbooks/world_books_controller.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/worldbooks/world_book_editor.dart';
 
 class WorldBookEditorScreen extends ConsumerWidget {
   const WorldBookEditorScreen({this.worldBookId, super.key});

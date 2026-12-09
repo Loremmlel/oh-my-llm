@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/utils/text_formatting.dart';
 
-import '../../../../domain/models/prompts/template_prompt.dart';
-import '../../shared/settings_empty_state.dart';
-import '../../shared/settings_entity_row.dart';
-import '../../shared/settings_helpers.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_entity_row.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
 
 /// 模板提示词列表，负责展示、编辑和删除模板。
 class TemplatePromptsList extends StatelessWidget {
@@ -79,13 +79,11 @@ class _TemplatePromptTile extends StatelessWidget {
       ],
       actions: editDeleteActions(
         onEdit: () => onEditRequested(templatePrompt),
-        onDelete: () {
-          onDelete(templatePrompt.id).then((_) {
-            if (context.mounted) {
-              showSettingsSnackbar(context, '模板提示词已删除');
-            }
-          });
-        },
+        onDelete: () => onDelete(templatePrompt.id).then((_) {
+          if (context.mounted) {
+            showSettingsSnackbar(context, '模板提示词已删除');
+          }
+        }),
       ),
     );
   }

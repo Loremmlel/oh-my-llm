@@ -1,18 +1,17 @@
 import 'dart:convert';
 
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_document.dart';
-
-import '../domain/models/discovery/discovered_server.dart';
-import '../domain/models/session/sync_pairing.dart';
-import '../domain/models/protocol/sync_protocol_failure.dart';
-import '../domain/models/protocol/sync_protocol_message.dart';
-import '../domain/models/session/sync_session.dart';
-import '../domain/models/protocol/sync_types.dart';
-import 'ports/sync_clock.dart';
-import 'ports/sync_client_protocol.dart';
-import 'ports/sync_client_transport.dart';
-import 'ports/sync_crypto.dart';
-import 'ports/sync_pairing_repository.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_client_protocol.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_client_transport.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_crypto.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
+import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_types.dart';
+import 'package:oh_my_llm/features/sync/domain/models/session/sync_pairing.dart';
+import 'package:oh_my_llm/features/sync/domain/models/session/sync_session.dart';
 
 /// 客户端的配对、session 与加密编排；controller 不处理密钥或 wire Map。
 final class SyncClientProtocolCoordinator implements SyncClientProtocol {

@@ -1,16 +1,15 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:oh_my_llm/app/composition/llm_bindings.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_request.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
 import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
-import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
-
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 
-import 'llm_bindings.dart';
-
-List<dynamic> createAgentBindings() => [
+List<Override> createAgentBindings() => [
   agentPresetsProvider.overrideWith(
     (ref) => [
       for (final preset in ref.watch(presetPromptsProvider))

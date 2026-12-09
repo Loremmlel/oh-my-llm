@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/app/composition/agent_bindings.dart';
-import 'package:oh_my_llm/core/http/http_client_provider.dart';
 import 'package:oh_my_llm/core/http/custom_headers_http_client.dart';
 import 'package:oh_my_llm/core/http/custom_headers_provider.dart';
+import 'package:oh_my_llm/core/http/http_client_provider.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';
@@ -16,8 +16,8 @@ import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 
-import '../helpers/fixtures.dart';
 import '../helpers/fake_tool_protocol_http_client.dart';
+import '../helpers/fixtures.dart';
 
 void main() {
   for (final protocol in LlmApiProtocol.values) {

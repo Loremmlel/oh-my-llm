@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 
-import '../../../application/sessions/chat_sessions_controller.dart';
-import '../../../domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// 删除消息前的确认弹窗；有兄弟分支时允许选择当前分支或全部版本。
 class DeleteMessageDialog extends StatelessWidget {

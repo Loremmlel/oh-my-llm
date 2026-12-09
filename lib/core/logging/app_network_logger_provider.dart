@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'network_logger.dart';
+import 'package:oh_my_llm/core/logging/network_logger.dart';
 
 /// 应用级网络日志记录器 Provider。
 ///

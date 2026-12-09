@@ -1,7 +1,7 @@
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_endpoint_resolver.dart';
 
-import '../../domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
 
 typedef LlmProviderEquivalenceKey = ({
   LlmApiProtocol apiProtocol,

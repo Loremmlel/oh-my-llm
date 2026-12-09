@@ -1,8 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 
-import '../pages/video_playback_state.dart';
+import 'package:oh_my_llm/features/media/presentation/pages/video_playback_state.dart';
 
 // ── 时间格式化 ──────────────────────────────────────────────────────
 
@@ -163,15 +165,17 @@ class VideoTopBar extends StatelessWidget {
   /// 确保 Slider 拖拽过程中 UI 实时更新，不会在松手后回弹。
   void _showVolumeDialog(BuildContext context) {
     onInteractionStarted?.call();
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => _VolumeDialogContent(
-        initialVolume: volume,
-        onVolumeChanged: onVolumeChanged,
-      ),
-    ).then((_) {
-      onInteractionEnded?.call();
-    });
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => _VolumeDialogContent(
+          initialVolume: volume,
+          onVolumeChanged: onVolumeChanged,
+        ),
+      ).then((_) {
+        onInteractionEnded?.call();
+      }),
+    );
   }
 }
 

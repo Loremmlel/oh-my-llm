@@ -1,6 +1,6 @@
 import 'dart:isolate';
 
-import '../../application/ports/history_page_query.dart';
+import 'package:oh_my_llm/features/chat/application/ports/history_page_query.dart';
 
 /// read worker 启动消息：主 isolate 提供 response port 与数据库路径。
 final class HistoryReaderBootstrap {

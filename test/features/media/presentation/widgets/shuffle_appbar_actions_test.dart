@@ -1,8 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/features/media/application/media_library_session_controller.dart';
 import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
@@ -11,6 +9,7 @@ import 'package:oh_my_llm/features/media/domain/models/video_item.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/media_route_pages.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
 import 'package:oh_my_llm/features/media/presentation/widgets/shuffle_appbar_actions.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/test_harness.dart';
 import '../../helpers/fake_media_library.dart';

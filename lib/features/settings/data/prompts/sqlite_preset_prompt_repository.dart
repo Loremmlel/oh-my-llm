@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oh_my_llm/core/persistence/sqlite_entity_repository.dart';
 
-import '../../domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 
 final presetPromptRepository = SqliteEntityRepository<PresetPrompt>(
   tableName: 'preset_prompts',

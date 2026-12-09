@@ -6,8 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:image/image.dart' as img;
 import 'package:oh_my_llm/core/llm/llm_input_content.dart';
 
-import '../../application/ports/chat_image_store.dart';
-import '../../domain/models/chat_image_attachment.dart';
+import 'package:oh_my_llm/features/chat/application/ports/chat_image_store.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 
 /// 文件先完整落盘才把引用交给草稿；内容哈希允许消息分支安全复用原图。
 class FileChatImageStore implements ChatImageStore {

@@ -1,13 +1,12 @@
 import 'dart:async';
 
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/composition/llm_bindings.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_context_batch.dart';
@@ -15,8 +14,8 @@ import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_summary_dialog.dart';
 
 import '../../../helpers/async/async_test_signals.dart';
-import '../../../helpers/test_harness.dart';
 import '../../../helpers/fixtures.dart';
+import '../../../helpers/test_harness.dart';
 import '../agent_story_test_helpers.dart';
 import '../agent_test_helpers.dart';
 

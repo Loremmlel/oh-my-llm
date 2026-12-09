@@ -3,13 +3,11 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/fields/number_variable_field.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/fields/select_variable_field.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/template_prompt_language/template_prompt_evaluator.dart';
 import 'package:oh_my_llm/features/settings/domain/template_prompt_language/template_prompt_program.dart';
-
-import 'number_variable_field.dart';
-import 'select_variable_field.dart';
 
 /// 模板变量字段区：按 [program] 声明顺序渲染活跃变量。
 ///

@@ -36,7 +36,7 @@ void main() {
         'role': 'user',
         'content': 'hello',
         'createdAt': '2026-01-01T00:00:00.000',
-        'userMessageSegments': [],
+        'userMessageSegments': <Object?>[],
       };
       final message = ChatMessage.fromJson(json);
 

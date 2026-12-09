@@ -4,8 +4,8 @@ import 'package:flutter/material.dart'
     as legacy
     show Material, MaterialLocalizations, MaterialType;
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 阅读区域单独使用宋体，避免表单和输入框继承长文排版。
 MarkdownStyleSheet readingMarkdownStyle(ThemeData theme, {double? fontSize}) {

@@ -1,16 +1,15 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/id_generator.dart';
-
-import '../../../../application/ports/preset_import_source.dart';
-import '../../../../application/prompts/preset_prompts_controller.dart';
-import '../../../../domain/models/prompts/preset_prompt.dart';
-import '../../../../domain/preset_macros/preset_macro_renderer.dart';
-import '../../../../domain/preset_macros/silly_tavern_preset_import.dart';
-import '../../shared/settings_form_dialog_scaffold.dart';
+import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
+import 'package:oh_my_llm/features/settings/application/ports/preset_import_source.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/preset_macros/preset_macro_renderer.dart';
+import 'package:oh_my_llm/features/settings/domain/preset_macros/silly_tavern_preset_import.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_scaffold.dart';
 
 class SillyTavernImportDialog extends ConsumerStatefulWidget {
   const SillyTavernImportDialog({super.key});

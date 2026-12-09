@@ -5,10 +5,9 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
-
-import '../../domain/media_file_classification.dart';
-import 'media_directory_scanner.dart';
-import 'thumbnail_process_runner.dart';
+import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
+import 'package:oh_my_llm/features/media/data/scanning/thumbnail_process_runner.dart';
+import 'package:oh_my_llm/features/media/domain/media_file_classification.dart';
 
 /// 缩略图生成器。
 ///

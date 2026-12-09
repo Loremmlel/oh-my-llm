@@ -7,7 +7,7 @@ import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/long_text_editing_controller.dart';
 
-import 'settings_form_dialog_state_mixin.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_form_dialog_state_mixin.dart';
 
 /// 世界书、预设与固定顺序编辑共用条目工具栏、列表间距和滚动区域。
 class SettingsEditorList extends StatelessWidget {

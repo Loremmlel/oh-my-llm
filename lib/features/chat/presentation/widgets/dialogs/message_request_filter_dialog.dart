@@ -1,16 +1,14 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
-import 'package:oh_my_llm/core/widgets/app_help_button.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/widgets/adaptive_master_detail_layout.dart';
+import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-
-import '../../../application/sessions/chat_sessions_controller.dart';
-import '../../../domain/chat_word_counter.dart';
-import '../../../domain/models/chat_message.dart';
+import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_word_counter.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 /// 管理当前分支哪些消息会继续参与发送上下文。
 class MessageRequestFilterDialog extends ConsumerStatefulWidget {
@@ -217,12 +215,10 @@ class _MessageRequestFilterDialogState
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            onChanged: (included) {
-              _setMessagesExcluded(
-                messageIds: [message.id],
-                excluded: !included!,
-              );
-            },
+            onChanged: (included) => _setMessagesExcluded(
+              messageIds: [message.id],
+              excluded: !included!,
+            ),
           );
         },
       ),
@@ -310,12 +306,10 @@ class _MessageRequestFilterDialogState
                           _focusedMessageId = message.id;
                         });
                       },
-                      onChanged: (included) {
-                        _setMessagesExcluded(
-                          messageIds: [message.id],
-                          excluded: !included,
-                        );
-                      },
+                      onChanged: (included) => _setMessagesExcluded(
+                        messageIds: [message.id],
+                        excluded: !included,
+                      ),
                     );
                   },
                 ),

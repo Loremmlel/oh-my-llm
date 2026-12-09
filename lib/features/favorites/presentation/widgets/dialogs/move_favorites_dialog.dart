@@ -1,11 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-
-import '../../../application/collections_controller.dart';
-import '../../../application/favorites_browse_preferences_controller.dart';
-import '../../../application/favorites_controller.dart';
-import 'edit_collection_dialog.dart';
+import 'package:oh_my_llm/features/favorites/application/collections_controller.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_browse_preferences_controller.dart';
+import 'package:oh_my_llm/features/favorites/application/favorites_controller.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/dialogs/edit_collection_dialog.dart';
 
 /// 批量移动收藏到目标收藏夹的对话框。
 ///

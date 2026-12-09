@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'network_interface_info.dart';
+import 'package:oh_my_llm/features/sync/domain/models/discovery/network_interface_info.dart';
 
 /// 网络接口工具函数。
 ///

@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:oh_my_llm/core/persistence/sqlite_entity_repository.dart';
 
-import '../../domain/models/prompts/memory_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
 
 final memoryPromptRepository = SqliteEntityRepository<MemoryPrompt>(
   tableName: 'memory_prompts',

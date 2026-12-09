@@ -33,7 +33,9 @@ void main() {
     final client = AnthropicMessagesClient(
       transport: LlmHttpStreamTransport(
         httpClient: _Http((request) {
-          wires.add(jsonDecode((request as http.Request).body));
+          wires.add(
+            jsonDecode((request as http.Request).body) as Map<String, dynamic>,
+          );
           if (wires.length == 2) {
             return [
               {
@@ -84,7 +86,7 @@ void main() {
                 'type': 'tool_use',
                 'id': 'a',
                 'name': 'read',
-                'input': {},
+                'input': <String, Object?>{},
               },
             },
             {
@@ -137,19 +139,20 @@ void main() {
       ]),
     );
     expect(next.content, '已读取');
-    final messages = wires.last['messages'] as List;
-    expect(messages[1]['content'][0], {
+    final messages = (wires.last['messages'] as List)
+        .cast<Map<String, Object?>>();
+    final assistantBlocks = messages[1]['content'] as List;
+    final resultBlocks = (messages[2]['content'] as List)
+        .cast<Map<String, Object?>>();
+    expect(assistantBlocks[0], {
       'type': 'thinking',
       'thinking': '摘要',
       'signature': 'sig',
     });
-    expect(messages[1]['content'][1], {
-      'type': 'redacted_thinking',
-      'data': 'opaque',
-    });
-    expect(messages[2]['content'], hasLength(2));
-    expect(messages[2]['content'][1]['is_error'], true);
-    expect(messages[2]['content'][1]['tool_use_id'], 'b');
+    expect(assistantBlocks[1], {'type': 'redacted_thinking', 'data': 'opaque'});
+    expect(resultBlocks, hasLength(2));
+    expect(resultBlocks[1]['is_error'], true);
+    expect(resultBlocks[1]['tool_use_id'], 'b');
   });
   test('工具块未停止或消息未结束时不能发布调用', () async {
     final client = AnthropicMessagesClient(
@@ -163,7 +166,7 @@ void main() {
                 'type': 'tool_use',
                 'id': 'a',
                 'name': 'read',
-                'input': {},
+                'input': <String, Object?>{},
               },
             },
             {

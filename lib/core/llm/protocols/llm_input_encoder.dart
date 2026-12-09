@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import '../llm_api_protocol.dart';
-import '../llm_content.dart';
-import '../llm_event.dart';
-import '../llm_request.dart';
+import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_content.dart';
+import 'package:oh_my_llm/core/llm/llm_event.dart';
+import 'package:oh_my_llm/core/llm/llm_request.dart';
 
 Never _invalid(String message) =>
     throw LlmException(message, kind: LlmFailureKind.invalidRequest);

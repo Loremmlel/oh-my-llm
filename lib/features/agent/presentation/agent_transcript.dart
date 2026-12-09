@@ -1,20 +1,19 @@
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
-import 'package:oh_my_llm/core/widgets/app_scroll_to_latest_button.dart';
 import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart'
     as smooth_md;
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
-import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
+import 'package:oh_my_llm/core/widgets/app_scroll_to_latest_button.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
-
-import '../domain/agent_models.dart';
-import '../domain/agent_story_state.dart';
-import 'agent_context_dialog.dart';
+import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
+import 'package:oh_my_llm/features/agent/presentation/agent_context_dialog.dart';
 
 String agentRoleLabel(AgentRole role) => switch (role) {
   AgentRole.coordinator => '主 Agent',

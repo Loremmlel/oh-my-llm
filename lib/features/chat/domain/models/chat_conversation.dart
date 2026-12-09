@@ -5,9 +5,9 @@ import 'package:equatable/equatable.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 import 'package:oh_my_llm/core/llm/llm_usage_summary.dart';
 
-import '../chat_message_parent.dart';
-import 'chat_checkpoint.dart';
-import 'chat_message.dart';
+import 'package:oh_my_llm/features/chat/domain/chat_message_parent.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_checkpoint.dart';
+import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 
 const rootConversationParentId = '__root__';
 const noPresetPromptSelectedId = '__no_preset_prompt_selected__';

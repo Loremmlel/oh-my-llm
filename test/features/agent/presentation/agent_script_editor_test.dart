@@ -1,8 +1,10 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_document_editor.dart';
@@ -25,7 +27,9 @@ void main() {
       viewportSize: const Size(390, 844),
       child: const AgentScreen(),
     );
-    showAgentDocumentEditor(tester.element(find.byType(AgentScreen)));
+    unawaited(
+      showAgentDocumentEditor(tester.element(find.byType(AgentScreen))),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<AgentDocumentKind>));
     await tester.pumpAndSettle();
@@ -49,9 +53,11 @@ void main() {
     await tester.pumpAndSettle();
     final saved = store.readDocument('novel', '秋季校园风波')!;
     expect(saved.content, agentScriptExample);
-    showAgentDocumentEditor(
-      tester.element(find.byType(AgentScreen)),
-      document: saved,
+    unawaited(
+      showAgentDocumentEditor(
+        tester.element(find.byType(AgentScreen)),
+        document: saved,
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('剧本备忘'));

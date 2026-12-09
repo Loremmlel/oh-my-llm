@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-
-import 'package:oh_my_llm/core/widgets/transfer_summary_list.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-
-import '../../../application/transfer/settings_transfer_coordinator.dart';
-import '../../../application/transfer/settings_transfer_types.dart';
+import 'package:oh_my_llm/core/widgets/transfer_summary_list.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_types.dart';
 
 /// 配置导入确认对话框。
 ///

@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/settings/data/prompts/sqlite_preset_prompt_repository.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 void main() {
   test('合法 v26 升级保留预设内容与选项，随机头部默认关闭并可保存重开', () async {

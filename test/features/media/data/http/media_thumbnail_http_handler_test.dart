@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
+import 'package:oh_my_llm/features/media/data/http/media_thumbnail_http_handler.dart';
 import 'package:oh_my_llm/features/media/data/scanning/media_directory_scanner.dart';
 import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_cache.dart';
 import 'package:oh_my_llm/features/media/data/scanning/media_thumbnail_generator.dart';
-import 'package:oh_my_llm/features/media/data/http/media_thumbnail_http_handler.dart';
 import 'package:oh_my_llm/features/sync/data/http/sync_http_server.dart';
 
 /// 使用 image 包生成一个有效的 PNG 图片字节数组。
@@ -124,7 +124,7 @@ void main() {
           );
           final response = await http.get(url);
           expect(response.statusCode, 404);
-          final body = jsonDecode(response.body);
+          final body = jsonDecode(response.body) as Map<String, Object?>;
           expect(body['error'], contains('文件不存在'));
         } finally {
           await serverInfo.server.stop();

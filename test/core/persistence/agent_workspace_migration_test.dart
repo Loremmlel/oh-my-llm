@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
   test('完整 v16 工作区顺序迁移至单时间线并清空获授权的测试数据', () {
@@ -30,10 +30,10 @@ void main() {
           {
             'type': 'reasoning',
             'encrypted_content': 'opaque-native-value',
-            'summary': [],
+            'summary': <Object?>[],
           },
         ],
-        'calls': [],
+        'calls': <Object?>[],
       },
     ];
     old.execute('INSERT INTO agent_workspaces VALUES (?, ?, ?)', [
@@ -75,7 +75,7 @@ void main() {
         'error': '',
         'modelCalls': 1,
         'usage': null,
-        'steps': [],
+        'steps': <Object?>[],
       }),
     ]);
     old.close();

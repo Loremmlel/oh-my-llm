@@ -3,9 +3,9 @@ import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 
-import '../../../../domain/models/prompts/preset_prompt.dart';
-import '../../shared/settings_empty_state.dart';
-import '../../shared/settings_table_row.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_table_row.dart';
 
 const _columnFlexes = [4, 4, 2, 3, 5];
 const _systemHelp = '连续的前置 System 合为一条；其余 System 按 User 发送。';

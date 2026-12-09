@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/agent/data/sqlite_agent_store.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
   for (final malformed in [false, true]) {
@@ -32,10 +32,10 @@ void main() {
             {
               'type': 'reasoning',
               'encrypted_content': 'original-native-value',
-              'summary': [],
+              'summary': <Object?>[],
             },
           ],
-          'calls': [],
+          'calls': <Object?>[],
         },
       ];
       final workspace = <String, dynamic>{
@@ -51,9 +51,9 @@ void main() {
           'modelId': 'old-model',
           'preset': '旧规则',
           'presetRoles': ['writer'],
-          'roles': {},
+          'roles': <String, Object?>{},
         },
-        'references': [],
+        'references': <Object?>[],
         'draft': '未发送',
         'history': history,
       };
@@ -71,8 +71,8 @@ void main() {
         'error': '',
         'modelCalls': 1,
         'usage': null,
-        'steps': [],
-        'childHistory': [],
+        'steps': <Object?>[],
+        'childHistory': <Object?>[],
         'inputHistory': history,
       };
       final round = <String, dynamic>{
@@ -86,10 +86,10 @@ void main() {
           'kind': 'document',
           'content': '原文永久保留',
         },
-        'beforeState': {'version': 1, 'revision': 0, 'rows': []},
-        'afterState': {'version': 1, 'revision': 1, 'rows': []},
+        'beforeState': {'version': 1, 'revision': 0, 'rows': <Object?>[]},
+        'afterState': {'version': 1, 'revision': 1, 'rows': <Object?>[]},
         'status': 'committed',
-        'operations': [],
+        'operations': <Object?>[],
       };
       old.execute('INSERT INTO agent_workspaces VALUES (?, ?, ?)', [
         'novel',

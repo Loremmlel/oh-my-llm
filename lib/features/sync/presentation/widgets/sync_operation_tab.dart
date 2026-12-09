@@ -1,14 +1,14 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
-
-import '../../application/ports/settings_sync_facade.dart';
-import '../../application/sync_client_controller.dart';
-import 'sync_import_confirm_dialog.dart';
+import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
+import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
+import 'package:oh_my_llm/features/sync/presentation/widgets/sync_import_confirm_dialog.dart';
 
 /// 同步页面 Tab 2：同步操作，选择同步内容并执行导入。
 class SyncOperationTab extends ConsumerStatefulWidget {
@@ -45,11 +45,13 @@ class _SyncOperationTabState extends ConsumerState<SyncOperationTab>
       if (enteredReceived && next.preparedImport != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (context.mounted) {
-            _showImportDialog(
-              context,
-              ref,
-              next.preparedImport!,
-              next.sourceDeviceName,
+            unawaited(
+              _showImportDialog(
+                context,
+                ref,
+                next.preparedImport!,
+                next.sourceDeviceName,
+              ),
             );
           }
         });

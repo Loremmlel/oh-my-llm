@@ -1,6 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:flutter/services.dart';
 
 /// 紧凑的数字变量输入框，支持上下箭头 +1/-1。
 ///

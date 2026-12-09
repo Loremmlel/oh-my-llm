@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'favorite.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
 
 /// 收藏分页查询结果：当前页条目 + 该过滤条件下的总条数。
 ///

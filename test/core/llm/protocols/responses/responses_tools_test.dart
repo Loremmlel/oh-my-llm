@@ -109,7 +109,9 @@ void main() {
     final client = ResponsesClient(
       transport: LlmHttpStreamTransport(
         httpClient: _Http((request) {
-          wires.add(jsonDecode((request as http.Request).body));
+          wires.add(
+            jsonDecode((request as http.Request).body) as Map<String, dynamic>,
+          );
           if (wires.length == 2) {
             return [
               {'type': 'response.output_text.delta', 'delta': '已读取'},
@@ -198,7 +200,7 @@ void main() {
     expect(wires.last['include'], ['reasoning.encrypted_content']);
     expect((wires.last['input'] as List)[1], reasoning);
     expect((wires.last['input'] as List)[2], call);
-    expect((wires.last['input'] as List)[3]['call_id'], 'call_id');
+    expect(((wires.last['input'] as List)[3] as Map)['call_id'], 'call_id');
   });
 
   for (final terminal in ['response.incomplete', 'EOF']) {

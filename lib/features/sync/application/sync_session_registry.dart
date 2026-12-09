@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import '../domain/models/session/sync_session.dart';
-import 'ports/sync_clock.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
+import 'package:oh_my_llm/features/sync/domain/models/session/sync_session.dart';
 
 /// session 和 replay nonce 都只保存在内存中。
 final class SyncSessionRegistry {

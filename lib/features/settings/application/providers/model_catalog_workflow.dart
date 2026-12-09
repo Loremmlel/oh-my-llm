@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/llm/llm_endpoint_resolver.dart';
 
-import '../../data/providers/model_list_client.dart';
-import '../../domain/models/providers/model_catalog_entry.dart';
+import 'package:oh_my_llm/features/settings/data/providers/model_list_client.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/model_catalog_entry.dart';
 
 /// 模型目录请求输入。
 final class ModelCatalogRequest {

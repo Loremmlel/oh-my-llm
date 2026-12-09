@@ -517,7 +517,8 @@ void main() {
         );
       }
       expect(
-        jsonDecode((request.input.last as LlmToolResult).output)['error'],
+        (jsonDecode((request.input.last as LlmToolResult).output)
+            as Map<String, Object?>)['error'],
         contains('不属于'),
       );
       return agentReply();
@@ -551,7 +552,8 @@ void main() {
         return agentReply(
           calls: [
             agentCall('c', 'collect_subagent', {
-              'task_id': jsonDecode(last.output)['task_id'],
+              'task_id':
+                  (jsonDecode(last.output) as Map<String, Object?>)['task_id'],
               'wait': true,
             }),
           ],

@@ -2,10 +2,9 @@ import 'dart:convert';
 
 import 'package:oh_my_llm/core/http/sse_event_decoder.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
+import 'package:oh_my_llm/core/llm/llm_content.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
-
-import '../../llm_content.dart';
 
 /// 单个 Responses SSE 事件的解析结果。
 ///
@@ -152,7 +151,7 @@ class ResponsesParser {
     if (done) _done.add(index);
   }
 
-  void _recordNative(Map event) {
+  void _recordNative(Map<Object?, Object?> event) {
     final type = event['type'];
     if (type == 'response.refusal.delta') refused = true;
     if (type == 'response.output_item.added' ||
@@ -341,7 +340,7 @@ class ResponsesParser {
   }
 
   /// `response.failed`：从 `response.error` envelope 提取 message/code 后抛异常。
-  Never _throwFailed(Map decoded, String data) {
+  Never _throwFailed(Map<Object?, Object?> decoded, String data) {
     final response = decoded['response'];
     final error = response is Map ? response['error'] : null;
     final message = error is Map ? error['message'] : null;
@@ -361,7 +360,7 @@ class ResponsesParser {
   }
 
   /// `error` 事件：从事件顶层提取 message/code 后抛异常。
-  Never _throwErrorEvent(Map decoded, String data) {
+  Never _throwErrorEvent(Map<Object?, Object?> decoded, String data) {
     final message = decoded['message'];
     final code = decoded['code'];
     throw LlmException(

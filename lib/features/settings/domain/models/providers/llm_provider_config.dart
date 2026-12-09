@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 
-import 'llm_model_config.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 
 /// 服务商下单个模型的配置。
 class LlmProviderModelConfig extends Equatable {

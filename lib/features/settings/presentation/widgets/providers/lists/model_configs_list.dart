@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-
-import '../../../../domain/models/providers/llm_provider_config.dart';
-import '../../shared/settings_empty_state.dart';
-import 'provider_tile.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/providers/lists/provider_tile.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
 
 /// 服务商配置列表，负责展示服务商信息和其下模型。
 class ModelConfigsList extends StatelessWidget {

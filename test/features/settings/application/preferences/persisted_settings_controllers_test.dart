@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/core/persistence/settings_key_value_store.dart';
+import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/custom_headers_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
@@ -15,6 +13,7 @@ import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry
 import 'package:oh_my_llm/features/settings/domain/models/preferences/font_size_settings.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/output_processing_settings.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/trailing_directive_settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<({SharedPreferences preferences, ProviderContainer container})> _boot(
   Map<String, Object> initial,

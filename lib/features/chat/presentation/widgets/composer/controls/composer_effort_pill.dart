@@ -3,7 +3,7 @@ import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
 
-import '../composer_helpers.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/composer_helpers.dart';
 
 class ComposerEffortPill extends StatelessWidget {
   const ComposerEffortPill({

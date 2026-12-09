@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import '../domain/models/video_item.dart';
+import 'package:oh_my_llm/features/media/domain/models/video_item.dart';
 
 /// 按最近抽中的目录降权；只在抽取新视频时推进冷却，回看历史不影响权重。
 class DirectoryWeightedShuffle {

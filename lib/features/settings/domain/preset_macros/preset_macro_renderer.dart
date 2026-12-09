@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 
 class PresetMacroDiagnostic extends Equatable {
   const PresetMacroDiagnostic({

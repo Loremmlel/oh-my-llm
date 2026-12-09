@@ -1,12 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_animations.dart';
 import 'package:oh_my_llm/core/constants/app_breakpoints.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
-
-import '../../../domain/models/preferences/settings_tab.dart';
-import 'draggable_settings_tab_bar.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/settings_tab.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/draggable_settings_tab_bar.dart';
 
 /// 宽屏分类常驻左侧（支持拖拽排序），窄屏标签横向滚动可拖拽；各分类保留自己的滚动与状态。
 class SettingsWorkspace extends StatelessWidget {
@@ -76,9 +75,7 @@ class SettingsWorkspace extends StatelessWidget {
                   buildDefaultDragHandles: false,
                   padding: const EdgeInsets.all(AppSpacing.xs),
                   itemCount: tabs.length,
-                  onReorderStart: (_) {
-                    HapticFeedback.selectionClick();
-                  },
+                  onReorderStart: (_) => HapticFeedback.selectionClick(),
                   onReorderItem: onReorder,
                   proxyDecorator: (child, index, animation) {
                     return AnimatedBuilder(

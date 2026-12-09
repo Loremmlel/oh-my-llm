@@ -6,16 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oh_my_llm/core/providers/notification_bubble_provider.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_data.dart';
 
-import 'ports/settings_sync_facade.dart';
-import 'ports/sync_client_protocol.dart';
-import 'ports/sync_client_transport.dart';
-import 'ports/sync_clock.dart';
-import 'ports/sync_crypto.dart';
-import 'ports/sync_pairing_repository.dart';
-import 'sync_client_protocol_coordinator.dart';
-import '../domain/models/discovery/discovered_server.dart';
-import '../domain/models/protocol/sync_protocol_failure.dart';
-import '../domain/models/protocol/sync_types.dart';
+import 'package:oh_my_llm/features/sync/application/ports/settings_sync_facade.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_client_protocol.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_client_transport.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_clock.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_crypto.dart';
+import 'package:oh_my_llm/features/sync/application/ports/sync_pairing_repository.dart';
+import 'package:oh_my_llm/features/sync/application/sync_client_protocol_coordinator.dart';
+import 'package:oh_my_llm/features/sync/domain/models/discovery/discovered_server.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_types.dart';
 
 enum SyncPhase {
   idle,
@@ -410,7 +410,7 @@ class SyncClientController extends Notifier<SyncClientState> {
 
   int _invalidateDiscovery() {
     _generation++;
-    _discoverySubscription?.cancel();
+    unawaited(_discoverySubscription?.cancel());
     _discoverySubscription = null;
     return _generation;
   }

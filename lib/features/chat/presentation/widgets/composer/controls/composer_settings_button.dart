@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../application/workspace/chat_workspace_composer_state.dart';
+import 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_composer_state.dart';
 
-import '../composer_helpers.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/composer/composer_helpers.dart';
 
 class ComposerSettingsButton extends StatelessWidget {
   const ComposerSettingsButton({

@@ -7,8 +7,8 @@ import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/date_formatting.dart';
 import 'package:oh_my_llm/core/widgets/adaptive_grid/app_adaptive_grid.dart';
 
-import '../../domain/models/favorite_collection_summary.dart';
-import 'favorite_collection_tile.dart';
+import 'package:oh_my_llm/features/favorites/domain/models/favorite_collection_summary.dart';
+import 'package:oh_my_llm/features/favorites/presentation/widgets/favorite_collection_tile.dart';
 
 /// 收藏夹总览的动态网格。
 ///

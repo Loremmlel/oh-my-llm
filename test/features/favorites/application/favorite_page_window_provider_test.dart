@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:oh_my_llm/core/constants/app_reserved_entities.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
@@ -16,6 +14,7 @@ import 'package:oh_my_llm/features/favorites/data/sqlite_collections_repository.
 import 'package:oh_my_llm/features/favorites/data/sqlite_favorites_repository.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/favorite_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// 可切换分页查询失败的仓库，用于验证错误边界不会泄露原始异常。
 class _FlakyFavoritesRepository extends SqliteFavoritesRepository {

@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
@@ -13,31 +12,30 @@ import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
-
-import '../application/preferences/settings_tab_preferences.dart';
-import '../application/prompts/fixed_prompt_sequences_controller.dart';
-import '../application/prompts/memory_prompts_controller.dart';
-import '../application/prompts/preset_prompts_controller.dart';
-import '../application/prompts/template_prompts_controller.dart';
-import '../application/providers/llm_model_configs_controller.dart';
-import '../application/providers/model_catalog_workflow.dart';
-import '../application/transfer/settings_transfer_coordinator.dart';
-import '../application/transfer/settings_transfer_coordinator_provider.dart';
-import '../application/transfer/settings_transfer_types.dart';
-import '../domain/models/preferences/settings_tab.dart';
-import '../domain/models/prompts/fixed_prompt_sequence.dart';
-import '../domain/models/prompts/memory_prompt.dart';
-import '../domain/models/prompts/preset_prompt.dart';
-import '../domain/models/prompts/template_prompt.dart';
-import '../domain/models/providers/llm_provider_config.dart';
-import 'widgets/prompts/forms/silly_tavern_import_dialog.dart';
-import 'widgets/settings_widgets.dart';
-import 'widgets/shared/settings_workspace.dart';
-import 'widgets/tabs/network_settings_tab.dart';
-import 'widgets/tabs/other_settings_tab.dart';
-import 'widgets/tabs/output_processing_tab.dart';
-import 'widgets/transfer/import_confirm_dialog.dart';
-import 'widgets/worldbooks/world_books_tab.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/settings_tab_preferences.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/fixed_prompt_sequences_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/memory_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/prompts/template_prompts_controller.dart';
+import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
+import 'package:oh_my_llm/features/settings/application/providers/model_catalog_workflow.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_coordinator_provider.dart';
+import 'package:oh_my_llm/features/settings/application/transfer/settings_transfer_types.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/settings_tab.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_sequence.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
+import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/silly_tavern_import_dialog.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/settings_widgets.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_workspace.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/tabs/network_settings_tab.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/tabs/other_settings_tab.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/tabs/output_processing_tab.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/transfer/import_confirm_dialog.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/worldbooks/world_books_tab.dart';
 
 SettingsTransferGroup _transferGroupForTab(SettingsTab tab) {
   switch (tab) {
@@ -283,24 +281,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                           provider: provider,
                           initialBatchMode: true,
                         ),
-                    onEditProviderRequested: (provider) {
-                      _showModelProviderDialog(
-                        context,
-                        ref,
-                        initialValue: provider,
-                      );
-                    },
-                    onAddModelRequested: (provider) {
-                      _showModelConfigDialog(context, ref, provider: provider);
-                    },
-                    onEditModelRequested: (provider, model) {
-                      _showModelConfigDialog(
-                        context,
-                        ref,
-                        provider: provider,
-                        initialValue: model,
-                      );
-                    },
+                    onEditProviderRequested: (provider) =>
+                        _showModelProviderDialog(
+                          context,
+                          ref,
+                          initialValue: provider,
+                        ),
+                    onAddModelRequested: (provider) => _showModelConfigDialog(
+                      context,
+                      ref,
+                      provider: provider,
+                    ),
+                    onEditModelRequested: (provider, model) =>
+                        _showModelConfigDialog(
+                          context,
+                          ref,
+                          provider: provider,
+                          initialValue: model,
+                        ),
                   ),
                 ),
               ),
@@ -341,13 +339,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   onCopyToClipboardRequested: (template) {
                     return _copyPresetPromptToClipboard(context, ref, template);
                   },
-                  onEditRequested: (template) {
-                    _showPresetPromptDialog(
-                      context,
-                      ref,
-                      initialValue: template,
-                    );
-                  },
+                  onEditRequested: (template) => _showPresetPromptDialog(
+                    context,
+                    ref,
+                    initialValue: template,
+                  ),
                 ),
               ),
             ],
@@ -413,13 +409,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                   .read(memoryPromptsProvider.notifier)
                                   .deleteById,
                               memoryPrompts: memoryPrompts,
-                              onEditRequested: (memoryPrompt) {
-                                _showMemoryPromptDialog(
-                                  context,
-                                  ref,
-                                  initialValue: memoryPrompt,
-                                );
-                              },
+                              onEditRequested: (memoryPrompt) =>
+                                  _showMemoryPromptDialog(
+                                    context,
+                                    ref,
+                                    initialValue: memoryPrompt,
+                                  ),
                             ),
                           ),
                         if (_promptCategory == null) ...[
@@ -450,13 +445,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                   .read(templatePromptsProvider.notifier)
                                   .deleteById,
                               templatePrompts: templatePrompts,
-                              onEditRequested: (templatePrompt) {
-                                _showTemplatePromptDialog(
-                                  context,
-                                  ref,
-                                  initialValue: templatePrompt,
-                                );
-                              },
+                              onEditRequested: (templatePrompt) =>
+                                  _showTemplatePromptDialog(
+                                    context,
+                                    ref,
+                                    initialValue: templatePrompt,
+                                  ),
                             ),
                           ),
                         if (_promptCategory == null) ...[
@@ -487,13 +481,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                   .read(fixedPromptSequencesProvider.notifier)
                                   .deleteById,
                               sequences: fixedPromptSequences,
-                              onEditRequested: (sequence) {
-                                _showFixedPromptSequenceDialog(
-                                  context,
-                                  ref,
-                                  initialValue: sequence,
-                                );
-                              },
+                              onEditRequested: (sequence) =>
+                                  _showFixedPromptSequenceDialog(
+                                    context,
+                                    ref,
+                                    initialValue: sequence,
+                                  ),
                             ),
                           ),
                       ],
