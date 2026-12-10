@@ -9,7 +9,8 @@ flutter pub get
 New-Item -ItemType Directory -Force logs | Out-Null
 flutter analyze *> logs/analyze.log
 $AnalyzeExit = $LASTEXITCODE; Get-Content -Tail 80 logs/analyze.log; Write-Host "EXIT=$AnalyzeExit"
-dart run tool/check_import_boundaries.dart *> logs/import-boundaries.log
+# 与 CI 一样直接执行脚本，跳过原生依赖的构建钩子。
+dart tool/check_import_boundaries.dart *> logs/import-boundaries.log
 $BoundaryExit = $LASTEXITCODE; Get-Content -Tail 80 logs/import-boundaries.log; Write-Host "EXIT=$BoundaryExit"
 flutter run -d windows
 ```
