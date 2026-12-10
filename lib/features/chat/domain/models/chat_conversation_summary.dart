@@ -36,17 +36,11 @@ class ChatConversationSummary extends Equatable {
 
   /// 列表中展示的预览文本，优先取最新用户消息。
   String get previewText {
-    final normalizedPreview = latestUserMessagePreview.trim();
-    if (normalizedPreview.isNotEmpty) {
-      return normalizedPreview.replaceAll('\n', ' ');
-    }
-
-    final normalizedFirstPreview = firstUserMessagePreview.trim();
-    if (normalizedFirstPreview.isNotEmpty) {
-      return normalizedFirstPreview.replaceAll('\n', ' ');
-    }
-
-    return resolvedTitle;
+    final latest = latestUserMessagePreview.trim();
+    final preview = latest.isEmpty ? firstUserMessagePreview.trim() : latest;
+    if (preview.isEmpty) return resolvedTitle;
+    // 单行省略仍会测量整段字形。仅限制展示用的前缀，按字素截断以保留组合字符。
+    return preview.characters.take(160).toString().replaceAll('\n', ' ');
   }
 
   ChatConversationSummary copyWith({

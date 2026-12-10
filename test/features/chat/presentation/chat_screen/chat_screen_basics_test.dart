@@ -21,7 +21,10 @@ import '../../../../helpers/async/widget_test_animation.dart';
 import '../../../../helpers/fixtures.dart';
 import 'chat_screen_test_helpers.dart';
 
-Map<String, dynamic> _conversationWithTurns(int turnCount) {
+Map<String, dynamic> _conversationWithTurns(
+  int turnCount, {
+  Map<int, String> replies = const {},
+}) {
   final nodes = <ChatMessage>[];
   final selections = <String, String>{};
   var parentId = rootConversationParentId;
@@ -42,7 +45,7 @@ Map<String, dynamic> _conversationWithTurns(int turnCount) {
       ChatMessage(
         id: assistantId,
         role: ChatMessageRole.assistant,
-        content: '第 $index 条回复：${'内容 ' * 20}',
+        content: replies[index] ?? '第 $index 条回复：${'内容 ' * 20}',
         parentId: userId,
         createdAt: createdAt.add(Duration(minutes: index * 2 + 1)),
       ),
@@ -63,6 +66,105 @@ Map<String, dynamic> _conversationWithTurns(int turnCount) {
 }
 
 void main() {
+  testWidgets('从后往前阅读已完成的长回复时，先看到末段，连续上滚可抵达开头', (tester) async {
+    final database = AppDatabase.inMemory();
+    addTearDown(database.close);
+    final reply = [
+      '上轮开头',
+      for (var i = 0; i < 80; i++) '历史段落 $i 这里是稍长的正文',
+      '上轮末尾',
+    ].join('\n\n');
+    final preferences = await TestFixtures.seedPreferences(
+      database: database,
+      models: [TestFixtures.gpt41()],
+      conversations: [
+        _conversationWithTurns(2, replies: {1: reply}),
+      ],
+    );
+    await pumpChatScreen(
+      tester,
+      fakeClient: FakeChatGenerationClient(),
+      preferences: preferences,
+      database: database,
+      size: const Size(900, 620),
+    );
+    await tester.pumpAndSettle();
+    final current = find.textContaining('第 2 条回复', findRichText: true).first;
+    final position = Scrollable.of(tester.element(current)).position;
+    final start = find.text('上轮开头', findRichText: true);
+    final end = find.text('上轮末尾', findRichText: true);
+    position.pointerScroll(-280);
+    await tester.pumpAndSettle();
+    expect(end.hitTestable(), findsOneWidget);
+    expect(start, findsNothing);
+    await tester.scrollUntilVisible(
+      start.hitTestable(),
+      -160,
+      scrollable: find
+          .descendant(
+            of: find.byType(ChatMessagesPanel),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(start.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('长回复按视口展开，快速滚动继续加载，手动到底精确落到最后一段', (tester) async {
+    final database = AppDatabase.inMemory();
+    addTearDown(database.close);
+    final reply = [
+      for (var i = 0; i < 100; i++) '段落 $i 这里是一段正文',
+      '完整回复的末段',
+    ].join('\n\n');
+    final preferences = await TestFixtures.seedPreferences(
+      database: database,
+      models: [TestFixtures.gpt41()],
+      conversations: [
+        _conversationWithTurns(3, replies: {3: reply}),
+      ],
+    );
+    await pumpChatScreen(
+      tester,
+      fakeClient: FakeChatGenerationClient(),
+      preferences: preferences,
+      database: database,
+      size: const Size(900, 620),
+    );
+    await tester.pumpAndSettle();
+    final start = find.text('段落 0 这里是一段正文', findRichText: true);
+    final end = find.text('完整回复的末段', findRichText: true);
+    expect(start.hitTestable(), findsOneWidget);
+    expect(end, findsNothing);
+    final position = Scrollable.of(tester.element(start)).position;
+    final firstExtent = position.maxScrollExtent;
+    position.pointerScroll(1200);
+    await tester.pumpAndSettle();
+    expect(position.maxScrollExtent, greaterThan(firstExtent));
+    expect(
+      find.textContaining('这里是一段正文', findRichText: true).hitTestable(),
+      findsWidgets,
+    );
+    expect(end, findsNothing);
+    await tester.tap(find.byTooltip('滚动到底部'));
+    await tester.pumpAndSettle();
+    expect(end.hitTestable(), findsOneWidget);
+    expect(find.byTooltip('滚动到底部'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('message-anchor-item-1')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('第 1 条问题', findRichText: true).hitTestable(),
+      findsWidgets,
+    );
+    await tester.tap(find.byTooltip('滚动到底部'));
+    await tester.pumpAndSettle();
+    expect(end.hitTestable(), findsOneWidget);
+    expect(find.byTooltip('滚动到底部'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('空会话发送预设解析失败时显示原因并保留草稿，修正后可发送', (tester) async {
     final client = FakeChatGenerationClient()..enqueueChunks(['已收到']);
     await pumpChatScreen(tester, fakeClient: client);

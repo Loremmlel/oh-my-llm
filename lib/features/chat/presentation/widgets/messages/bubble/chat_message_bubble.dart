@@ -14,6 +14,7 @@ import 'package:oh_my_llm/core/widgets/streaming_markdown_view.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/images/chat_image_strip.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble_state.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_reply_markdown.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/user_message_collapse.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_version_navigator.dart';
 
@@ -534,6 +535,13 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
       return _userInputBlock(theme, SelectableText(content, style: bodyStyle));
     }
 
+    if (!widget.message.isStreaming &&
+        content.length >= ChatReplyMarkdown.minLength) {
+      return ChatReplyMarkdown(
+        content: content,
+        showEnd: widget.state.showReplyEnd,
+      );
+    }
     return StreamingMarkdownView(
       content: content,
       isStreaming: widget.message.isStreaming,

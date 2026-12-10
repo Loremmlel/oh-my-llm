@@ -38,12 +38,17 @@ MarkdownStyleSheet readingMarkdownStyle(ThemeData theme, {double? fontSize}) {
 /// SDK 的 `MaterialLocalizations`，并保留过滤非文本占位行的复制行为。
 Widget readingMarkdownContextMenuBuilder(
   BuildContext context,
-  SmoothSelectionRegionState selectableRegionState,
-) {
+  SmoothSelectionRegionState selectableRegionState, {
+  VoidCallback? onSelectAll,
+}) {
   return AdaptiveTextSelectionToolbar.buttonItems(
     anchors: selectableRegionState.contextMenuAnchors,
     buttonItems: selectableRegionState.contextMenuButtonItems
         .map((item) {
+          if (item.type == ContextMenuButtonType.selectAll &&
+              onSelectAll != null) {
+            return item.copyWith(onPressed: onSelectAll);
+          }
           if (item.type == ContextMenuButtonType.copy) {
             final originalOnPressed = item.onPressed;
             return ContextMenuButtonItem(

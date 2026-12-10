@@ -13,6 +13,7 @@ class ChatMessageBubbleState extends Equatable {
     this.inlineErrorMessage,
     this.autoRetryCount = 0,
     this.isEmptyReply = false,
+    this.showReplyEnd = false,
     this.versionInfo,
   });
 
@@ -23,6 +24,7 @@ class ChatMessageBubbleState extends Equatable {
   final String? inlineErrorMessage;
   final int autoRetryCount;
   final bool isEmptyReply;
+  final bool showReplyEnd;
   final MessageVersionInfo? versionInfo;
 
   @override
@@ -34,6 +36,7 @@ class ChatMessageBubbleState extends Equatable {
     inlineErrorMessage,
     autoRetryCount,
     isEmptyReply,
+    showReplyEnd,
     versionInfo,
   ];
 }
