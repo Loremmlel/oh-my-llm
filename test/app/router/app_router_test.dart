@@ -135,7 +135,7 @@ void main() {
     );
     final prefs = await _testPrefs(db);
 
-    final scope1 = await pumpTestAppScope(
+    await pumpTestApp(
       tester,
       preferences: prefs,
       database: db,
@@ -144,15 +144,13 @@ void main() {
         videoPlayerBindingsFactory: _mobileTestBindings,
       ),
     );
-    await tester.pumpWidget(scope1);
-    await tester.pump();
     expect(find.text('重建后的用户消息'), findsOneWidget);
 
     // 卸载旧树（ProviderScope 随树卸载销毁其 container），
     // 证明重建不依赖任何内存对象。
     await tester.pumpWidget(const SizedBox.shrink());
 
-    final scope2 = await pumpTestAppScope(
+    await pumpTestApp(
       tester,
       preferences: prefs,
       database: db,
@@ -161,8 +159,6 @@ void main() {
         videoPlayerBindingsFactory: _mobileTestBindings,
       ),
     );
-    await tester.pumpWidget(scope2);
-    await tester.pump();
 
     expect(find.text('重建后的用户消息'), findsOneWidget);
     expect(find.text('重建后的助手回复'), findsOneWidget);

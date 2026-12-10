@@ -15,6 +15,7 @@ import 'package:oh_my_llm/features/sync/application/network_interface_provider.d
 import 'package:oh_my_llm/features/sync/application/ports/sync_server_transport.dart';
 import 'package:oh_my_llm/features/sync/application/sync_server_controller.dart';
 import 'package:oh_my_llm/features/sync/domain/models/discovery/network_interface_info.dart';
+import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_failure.dart';
 import 'package:oh_my_llm/features/sync/domain/models/protocol/sync_protocol_message.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -303,6 +304,12 @@ void main() {
       );
 
       expect(response.statusCode, HttpStatus.unauthorized);
+      final decoded =
+          SyncProtocolCodec.decode(response.body) as SyncProtocolDecodeSuccess;
+      expect(
+        (decoded.message as SyncProtocolError).failure.code,
+        SyncProtocolErrorCode.sessionInvalid,
+      );
       expect(response.body, isNot(contains('sk-test-key')));
       expect(
         container.read(syncServerControllerProvider).servedRequestCount,

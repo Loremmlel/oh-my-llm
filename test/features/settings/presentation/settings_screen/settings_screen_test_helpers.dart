@@ -3,9 +3,6 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/router/app_router.dart';
-import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
-import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
-import 'package:oh_my_llm/core/logging/network_logger.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/features/settings/data/prompts/sqlite_memory_prompt_repository.dart';
@@ -16,7 +13,6 @@ import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/fixed_prompt_sequence_editor.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/memory_prompt_editor.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/preset_prompt_editor.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/template_prompt_editor.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/providers/forms/model_config_form_dialog.dart';
@@ -82,10 +78,7 @@ Future<AppDatabase> pumpSettingsScreen(
     preferences: preferences,
     database: database,
     viewportSize: size,
-    extraOverrides: [
-      appNetworkLoggerProvider.overrideWithValue(const NoopNetworkLogger()),
-      ...extraOverrides,
-    ],
+    extraOverrides: extraOverrides,
   );
 }
 
@@ -174,25 +167,6 @@ Finder fieldInDialog<T extends Widget>(String label) => find.descendant(
 
 Finder providerNameField() => fieldInDialog<ModelProviderFormDialog>('服务商名称');
 
-/// 服务商对话框中的协议下拉框（DropdownButtonFormField 不是 TextFormField，
-/// 需按泛型控件类型定位）。
-Finder providerProtocolDropdown() => find.descendant(
-  of: find.byType(ModelProviderFormDialog),
-  matching: find.byType(DropdownButtonFormField<LlmApiProtocol>),
-);
-
-/// 在服务商对话框中把协议切换为 [protocol]（菜单项渲染在 Overlay 中，
-/// 需等菜单开合动画结束）。
-Future<void> selectProviderProtocol(
-  WidgetTester tester,
-  LlmApiProtocol protocol,
-) async {
-  await tester.tap(providerProtocolDropdown());
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(protocol.displayName).last);
-  await tester.pumpAndSettle();
-}
-
 Finder providerApiUrlField() =>
     fieldInDialog<ModelProviderFormDialog>('API URL');
 
@@ -233,11 +207,6 @@ Finder templatePromptContentField() =>
 
 Finder templatePromptVariableField(String variableName) =>
     fieldInDialog<TemplatePromptEditor>(variableName);
-
-Finder memoryPromptNameField() => fieldInDialog<MemoryPromptEditor>('名称');
-
-Finder memoryPromptContentField() =>
-    fieldInDialog<MemoryPromptEditor>('记忆总结提示词');
 
 Future<void> createTestProvider(WidgetTester tester) async {
   await tester.tap(find.text('新增服务商'));

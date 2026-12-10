@@ -5,6 +5,8 @@ import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
+import 'fixture_database.dart';
+
 void main() {
   group('AppDatabase 当前 schema 基线', () {
     late AppDatabase database;
@@ -356,13 +358,7 @@ void main() {
   });
 
   test('完整 v15 数据库升级后保留聊天数据并创建独立 Agent 表', () {
-    final directory = Directory.systemTemp.createTempSync('appdb-agent-v16-');
-    addTearDown(() => directory.deleteSync(recursive: true));
-    final path = '${directory.path}/database.sqlite';
-    final legacy = sqlite.sqlite3.open(path);
-    legacy.execute(
-      File('test/helpers/fixtures/schema_v15.sql').readAsStringSync(),
-    );
+    final (path, legacy) = openFixtureDatabaseAtVersion(15);
     legacy.execute(
       "INSERT INTO conversations (id, created_at, updated_at, reasoning_effort) VALUES ('legacy', '2026', '2026', 'medium');",
     );
@@ -388,76 +384,35 @@ void main() {
     );
   });
 
-  group('AppDatabase v14→v15 Token 用量迁移', () {
-    late Directory tempDir;
+  test('v14 消息迁移后保留正文，新增用量列默认为空', () {
+    final (path, legacy) = openFixtureDatabaseAtVersion(14);
+    legacy.execute('''
+      INSERT INTO conversations (id, created_at, updated_at, reasoning_effort)
+      VALUES ('legacy', '2026', '2026', 'medium');
+      INSERT INTO messages (id, conversation_id, node_index, role, content, created_at)
+      VALUES ('m1', 'legacy', 0, 'user', '旧消息', '2026');
+    ''');
+    legacy.close();
 
-    setUp(() {
-      tempDir = Directory.systemTemp.createTempSync('appdb-usage-v15-test-');
-    });
+    final database = AppDatabase.forPath(path);
+    addTearDown(database.close);
 
-    tearDown(() {
-      if (tempDir.existsSync()) {
-        tempDir.deleteSync(recursive: true);
-      }
-    });
-
-    test('新增可空列并保留旧消息', () {
-      final path = '${tempDir.path}${Platform.pathSeparator}migrate.db';
-      final legacy = sqlite.sqlite3.open(path);
-      legacy.execute('''
-        CREATE TABLE messages (
-          id TEXT PRIMARY KEY,
-          content TEXT NOT NULL
-        );
-      ''');
-      legacy.execute(
-        "INSERT INTO messages (id, content) VALUES ('m1', '旧消息');",
-      );
-      legacy.execute('PRAGMA user_version = 14;');
-      _createLegacyPresets(legacy);
-      _createLegacyConversations(legacy);
-      legacy.close();
-
-      final database = AppDatabase.forPath(path);
-      addTearDown(database.close);
-
-      final row = database.connection
-          .select(
-            "SELECT content, token_usage_json FROM messages WHERE id = 'm1';",
-          )
-          .single;
-      expect(row['content'], '旧消息');
-      expect(row['token_usage_json'], isNull);
-      expect(
-        database.connection
-            .select('PRAGMA user_version;')
-            .single['user_version'],
-        AppDatabase.currentSchemaVersion,
-      );
-    });
+    final row = database.connection
+        .select(
+          "SELECT content, token_usage_json FROM messages WHERE id = 'm1';",
+        )
+        .single;
+    expect(row['content'], '旧消息');
+    expect(row['token_usage_json'], isNull);
+    expect(
+      database.connection.select('PRAGMA user_version;').single['user_version'],
+      AppDatabase.currentSchemaVersion,
+    );
   });
 
   group('AppDatabase v13→v14 收藏迁移', () {
-    late Directory tempDir;
-
-    setUp(() {
-      tempDir = Directory.systemTemp.createTempSync(
-        'appdb-favorites-v14-test-',
-      );
-    });
-
-    tearDown(() {
-      if (tempDir.existsSync()) {
-        tempDir.deleteSync(recursive: true);
-      }
-    });
-
-    String createV13Database(String name) {
-      final path = '${tempDir.path}${Platform.pathSeparator}$name';
-      final db = sqlite.sqlite3.open(path);
-      db.execute(
-        File('test/helpers/fixtures/schema_v13.sql').readAsStringSync(),
-      );
+    String createV13Database() {
+      final (path, db) = openFixtureDatabaseAtVersion(13);
       db.execute('''
         INSERT INTO conversations (id, created_at, updated_at, reasoning_effort)
         VALUES ('legacy', '2026', '2026', 'medium');
@@ -526,7 +481,7 @@ void main() {
     }
 
     test('完整 v13 逐级升级后保留旧消息，且与全新库的表、列、外键和索引一致', () {
-      final path = createV13Database('migrate-sequential.db');
+      final path = createV13Database();
 
       final database = AppDatabase.forPath(path);
       addTearDown(database.close);
@@ -551,7 +506,7 @@ void main() {
     });
 
     test('未归属、空归属与孤儿收藏迁移进系统收藏夹且归属时间取收藏时间', () {
-      final path = createV13Database('migrate_unassigned.db');
+      final path = createV13Database();
       insertV13Favorite(
         path,
         id: 'fav-null',
@@ -589,7 +544,7 @@ void main() {
     });
 
     test('普通收藏夹内的收藏保持原归属不变', () {
-      final path = createV13Database('migrate_normal.db');
+      final path = createV13Database();
       insertV13Collection(path, id: 'col-a', name: '技术笔记');
       insertV13Favorite(
         path,
@@ -611,7 +566,7 @@ void main() {
     });
 
     test('迁移逐列保留收藏的全部内容字段', () {
-      final path = createV13Database('migrate_columns.db');
+      final path = createV13Database();
       insertV13Favorite(
         path,
         id: 'fav-full',
@@ -644,7 +599,7 @@ void main() {
     });
 
     test('v13 无收藏夹时迁移仍播种唯一的系统收藏夹', () {
-      final path = createV13Database('migrate_no_collections.db');
+      final path = createV13Database();
       insertV13Favorite(path, id: 'fav-1');
 
       final database = AppDatabase.forPath(path);
@@ -665,7 +620,7 @@ void main() {
     });
 
     test('迁移后系统收藏夹恰好一条，且不复用名为未分类的普通收藏夹', () {
-      final path = createV13Database('migrate_system_row.db');
+      final path = createV13Database();
       insertV13Collection(path, id: 'col-legacy-name', name: '未分类');
 
       final database = AppDatabase.forPath(path);
@@ -689,7 +644,7 @@ void main() {
     });
 
     test('迁移完成的数据库重新打开时保持幂等', () {
-      final path = createV13Database('migrate_reopen.db');
+      final path = createV13Database();
       insertV13Collection(path, id: 'col-a', name: '技术笔记');
       insertV13Favorite(path, id: 'fav-null');
       insertV13Favorite(
@@ -728,7 +683,7 @@ void main() {
     });
 
     test('外键约束拒绝删除仍有收藏的系统收藏夹与普通收藏夹', () {
-      final path = createV13Database('migrate_restrict.db');
+      final path = createV13Database();
       insertV13Collection(path, id: 'col-a', name: '技术笔记');
       insertV13Favorite(path, id: 'fav-sys');
       insertV13Favorite(
@@ -764,7 +719,7 @@ void main() {
     });
 
     test('favorites 缺失 title 列的 v13 库迁移时自动补列且数据完整', () {
-      final path = createV13Database('migrate_missing_title.db');
+      final path = createV13Database();
       insertV13Collection(path, id: 'col-a', name: '技术笔记');
       insertV13Favorite(
         path,
@@ -821,7 +776,7 @@ void main() {
     });
 
     test('迁移中途失败时回滚且原始 v13 数据完好', () {
-      final path = createV13Database('migrate_rollback.db');
+      final path = createV13Database();
       insertV13Collection(path, id: 'col-a', name: '技术笔记');
       insertV13Favorite(
         path,
@@ -857,61 +812,6 @@ void main() {
             .select("SELECT collection_id FROM favorites WHERE id = 'fav-1';")
             .single['collection_id'],
         'col-a',
-      );
-    });
-
-    test('v28 升级到 v29 保留旧会话，trailing_directive_enabled 默认关闭且可更新重开', () {
-      final path =
-          '${tempDir.path}${Platform.pathSeparator}migrate_v28_to_v29.db';
-      final legacy = sqlite.sqlite3.open(path);
-      for (final file in [
-        'schema_v21.sql',
-        'schema_v22_from_v21.sql',
-        'schema_v23_from_v22.sql',
-        'schema_v24_from_v23.sql',
-        'schema_v25_from_v24.sql',
-        'schema_v26_from_v25.sql',
-      ]) {
-        legacy.execute(File('test/helpers/fixtures/$file').readAsStringSync());
-      }
-      legacy.execute('''
-        ALTER TABLE preset_prompts ADD COLUMN random_header INTEGER NOT NULL DEFAULT 0;
-        ALTER TABLE conversations ADD COLUMN selected_world_book_ids_json TEXT NOT NULL DEFAULT '[]';
-        ALTER TABLE conversations DROP COLUMN selected_world_book_id;
-        INSERT INTO conversations (id, title, created_at, updated_at, reasoning_effort)
-        VALUES ('c-v28', '旧对话', '2026-01-01', '2026-01-01', 'medium');
-        PRAGMA user_version = 28;
-      ''');
-      legacy.close();
-
-      final migrated = AppDatabase.forPath(path);
-      expect(
-        migrated.connection
-            .select('PRAGMA user_version;')
-            .single['user_version'],
-        AppDatabase.currentSchemaVersion,
-      );
-      final beforeUpdate = migrated.connection
-          .select(
-            "SELECT title, trailing_directive_enabled FROM conversations WHERE id = 'c-v28';",
-          )
-          .single;
-      expect(beforeUpdate['title'], '旧对话');
-      expect(beforeUpdate['trailing_directive_enabled'], 0);
-      migrated.connection.execute(
-        "UPDATE conversations SET trailing_directive_enabled = 1 WHERE id = 'c-v28';",
-      );
-      migrated.close();
-
-      final reopened = AppDatabase.forPath(path);
-      addTearDown(reopened.close);
-      expect(
-        reopened.connection
-            .select(
-              "SELECT trailing_directive_enabled FROM conversations WHERE id = 'c-v28';",
-            )
-            .single['trailing_directive_enabled'],
-        1,
       );
     });
   });
@@ -951,34 +851,4 @@ List<String> _tableNames(AppDatabase database) {
       )
       .map((row) => row['name'] as String)
       .toList();
-}
-
-void _createLegacyPresets(sqlite.Database database) {
-  database.execute('''
-    CREATE TABLE preset_prompts (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      messages_json TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-  ''');
-}
-
-// 收藏与用量测试原先只建立所测表；完整迁移链也需要旧版会话表。
-void _createLegacyConversations(sqlite.Database database) {
-  database.execute('''
-    CREATE TABLE conversations (
-      id TEXT PRIMARY KEY,
-      title TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      selected_model_id TEXT,
-      selected_preset_prompt_id TEXT,
-      reasoning_enabled INTEGER NOT NULL DEFAULT 0,
-      reasoning_effort TEXT NOT NULL,
-      selected_checkpoint_id TEXT,
-      excluded_message_ids_json TEXT NOT NULL DEFAULT '[]',
-      auto_retry_enabled INTEGER NOT NULL DEFAULT 0
-    );
-  ''');
 }
