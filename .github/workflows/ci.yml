@@ -95,8 +95,17 @@ jobs:
       # 运行 Flutter 测试，保留完整日志和真实退出码
       - name: test
         run: |
+          # 原生分片在加载每个文件后才筛选用例。按 Git 路径顺序轮流分配，避免重复加载。
+          mapfile -d '' -t files < <(git ls-files -z 'test/*_test.dart')
+          shard_files=()
+          for ((i = ${{ matrix.shard }}; i < ${#files[@]}; i += ${{ strategy.job-total }})); do
+            shard_files+=("${files[i]}")
+          done
+          (( ${#shard_files[@]} > 0 ))
+          printf 'TEST_FILE=%s\n' "${shard_files[@]}"
+
           set +e
-          flutter test --no-pub --reporter compact --total-shards=4 --shard-index=${{ matrix.shard }} > fltest.log 2>&1
+          flutter test --no-pub --reporter compact "${shard_files[@]}" > fltest.log 2>&1
           CODE=$?
           set -e
           echo "EXIT=$CODE" >> fltest.log
