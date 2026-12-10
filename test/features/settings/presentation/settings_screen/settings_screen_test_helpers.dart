@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/router/app_router.dart';
 import 'package:oh_my_llm/core/llm/llm_api_protocol.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';
@@ -15,8 +15,6 @@ import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
-import 'package:oh_my_llm/features/settings/presentation/prompt_editor_screens.dart';
-import 'package:oh_my_llm/features/settings/presentation/settings_screen.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/fixed_prompt_sequence_editor.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/memory_prompt_editor.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/prompts/forms/preset_prompt_editor.dart';
@@ -73,55 +71,9 @@ Future<AppDatabase> pumpSettingsScreen(
     },
   );
 
-  final router = GoRouter(
+  final router = createAppRouter(
     initialLocation: '/settings',
-    routes: [
-      GoRoute(
-        path: '/settings',
-        builder: (_, _) => const SettingsScreen(),
-        routes: [
-          GoRoute(
-            path: 'presets/new',
-            builder: (_, _) => const PresetEditorScreen(),
-          ),
-          GoRoute(
-            path: 'presets/:presetId',
-            builder: (_, state) =>
-                PresetEditorScreen(presetId: state.pathParameters['presetId']),
-          ),
-          GoRoute(
-            path: 'memory-prompts/new',
-            builder: (_, _) => const MemoryPromptEditorScreen(),
-          ),
-          GoRoute(
-            path: 'memory-prompts/:promptId',
-            builder: (_, state) => MemoryPromptEditorScreen(
-              promptId: state.pathParameters['promptId'],
-            ),
-          ),
-          GoRoute(
-            path: 'template-prompts/new',
-            builder: (_, _) => const TemplatePromptEditorScreen(),
-          ),
-          GoRoute(
-            path: 'template-prompts/:promptId',
-            builder: (_, state) => TemplatePromptEditorScreen(
-              promptId: state.pathParameters['promptId'],
-            ),
-          ),
-          GoRoute(
-            path: 'fixed-sequences/new',
-            builder: (_, _) => const FixedPromptSequenceEditorScreen(),
-          ),
-          GoRoute(
-            path: 'fixed-sequences/:sequenceId',
-            builder: (_, state) => FixedPromptSequenceEditorScreen(
-              sequenceId: state.pathParameters['sequenceId'],
-            ),
-          ),
-        ],
-      ),
-    ],
+    videoPlayerBindingsFactory: () => throw StateError('设置页测试不播放视频'),
   );
   addTearDown(router.dispose);
   return pumpTestApp(

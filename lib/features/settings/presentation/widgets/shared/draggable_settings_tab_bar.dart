@@ -94,7 +94,7 @@ class _DraggableSettingsTabBarState extends State<DraggableSettingsTabBar> {
       if (context != null) {
         Scrollable.ensureVisible(
           context,
-          duration: const Duration(milliseconds: 200),
+          duration: AppAnimations.shortMovement,
           curve: Curves.easeOut,
           alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         );

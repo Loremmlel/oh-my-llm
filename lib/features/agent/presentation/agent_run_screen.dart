@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 import 'package:oh_my_llm/features/agent/domain/agent_story_state.dart';
@@ -18,7 +19,9 @@ class AgentRunScreen extends ConsumerWidget {
   final String workspaceId, runId;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(agentWorkspaceProvider);
+    final state = ref.watch(
+      agentWorkspaceProvider.select((s) => (runs: s.runs, busy: s.busy)),
+    );
     AgentRunRecord? record;
     AgentWorkspace? workspace;
     AgentStoryRound? round;
@@ -39,7 +42,7 @@ class AgentRunScreen extends ConsumerWidget {
         context.pop();
       } else if (record?.parentId case final parent?) {
         context.goNamed(
-          'agentRun',
+          AppRouteName.agentRun,
           pathParameters: {'workspaceId': workspaceId, 'runId': parent},
         );
       } else {
@@ -97,15 +100,22 @@ class AgentRunScreen extends ConsumerWidget {
           const Divider(height: 1),
           Expanded(
             child: current == null
-                ? Center(child: Text(error ?? '找不到此工作区的执行记录。'))
+                ? AppEmptyState(
+                    icon: Icons.description_outlined,
+                    title: error ?? '找不到此工作区的执行记录。',
+                  )
                 : AgentTranscript(
                     records: [current],
                     allRuns: {
-                      for (final r
-                          in ref
-                              .read(agentWorkspaceProvider.notifier)
-                              .runsFor(current))
-                        r.id: r,
+                      // 当前时间线已包含整棵树，只有历史深链需要从存储补读后代。
+                      if (!state.runs.any(
+                        (r) => r.id == runId && r.workspaceId == workspaceId,
+                      ))
+                        for (final r
+                            in ref
+                                .read(agentWorkspaceProvider.notifier)
+                                .runsFor(current))
+                          r.id: r,
                       for (final r in state.runs.where(
                         (r) => r.workspaceId == current.workspaceId,
                       ))

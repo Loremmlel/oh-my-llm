@@ -19,6 +19,7 @@ ChatWorkspaceComposerState _composerState({
   double? cacheHitRate,
   bool isCollapsed = false,
   bool supportsReasoning = false,
+  bool reasoningEnabled = false,
   bool trailingDirectiveEnabled = false,
   bool hasTrailingDirectiveContent = false,
 }) => ChatWorkspaceComposerState(
@@ -31,7 +32,7 @@ ChatWorkspaceComposerState _composerState({
     selectedTemplatePrompt: null,
     fixedPromptSequences: [],
     isComposerCollapsed: isCollapsed,
-    reasoningEnabled: false,
+    reasoningEnabled: reasoningEnabled,
     reasoningEffort: ReasoningEffort.low,
     supportsReasoning: supportsReasoning,
     autoRetryEnabled: false,
@@ -62,6 +63,7 @@ ChatWorkspaceComposerBindings _bindings({
   Future<void> Function()? onOpenMessageFilter,
   VoidCallback? onToggleComposerCollapsed,
   ValueChanged<bool>? onTrailingDirectiveEnabledChanged,
+  ValueChanged<bool>? onReasoningEnabledChanged,
 }) => ChatWorkspaceComposerBindings(
   messageController: controller,
   messageFocusNode: focusNode,
@@ -71,6 +73,7 @@ ChatWorkspaceComposerBindings _bindings({
   onTemplatePromptSelected: (_) {},
   onToggleComposerCollapsed: onToggleComposerCollapsed ?? () {},
   onTrailingDirectiveEnabledChanged: onTrailingDirectiveEnabledChanged,
+  onReasoningEnabledChanged: onReasoningEnabledChanged,
   onOpenFixedPromptSequenceRunner: () async {},
   onOpenMessageFilter: onOpenMessageFilter ?? () async {},
 );
@@ -93,10 +96,13 @@ Future<void> _pumpComposer(
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
-  // ChatComposerCard 已是 ConsumerWidget（消费模板编译 provider），
-  // 直接挂载需包一层 ProviderScope；本测试不选模板，无需任何 override。
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [
+        chatWorkspaceComposerReadModelProvider.overrideWithValue(
+          state.readModel,
+        ),
+      ],
       child: MaterialApp(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
@@ -243,6 +249,20 @@ void main() {
       bindings: _bindings(
         controller: controller,
         focusNode: focusNode,
+        onReasoningEnabledChanged: (enabled) {
+          final container = ProviderScope.containerOf(
+            tester.element(find.byType(ChatComposerCard)),
+            listen: false,
+          );
+          container.updateOverrides([
+            chatWorkspaceComposerReadModelProvider.overrideWithValue(
+              _composerState(
+                supportsReasoning: true,
+                reasoningEnabled: enabled,
+              ).readModel,
+            ),
+          ]);
+        },
         onOpenMessageFilter: () async {
           filterOpened = true;
         },

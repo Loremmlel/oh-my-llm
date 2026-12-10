@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/memory_prompt.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_entity_row.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
 
@@ -21,7 +21,8 @@ class MemoryPromptsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (memoryPrompts.isEmpty) {
-      return const SettingsEmptyState(
+      return const AppEmptyState(
+        minHeight: 200,
         icon: Icons.memory_rounded,
         title: '还没有记忆总结提示词',
         description: '添加后，聊天页创建检查点时就可以按不同场景选择不同的总结风格。',
@@ -68,7 +69,7 @@ class _MemoryPromptTile extends StatelessWidget {
         onEdit: () => onEditRequested(memoryPrompt),
         onDelete: () => onDelete(memoryPrompt.id).then((_) {
           if (context.mounted) {
-            showSettingsSnackbar(context, '记忆总结提示词已删除');
+            context.showBubble('记忆总结提示词已删除');
           }
         }),
       ),

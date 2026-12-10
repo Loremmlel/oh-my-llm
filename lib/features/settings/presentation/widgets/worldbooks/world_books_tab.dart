@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/navigation/app_destination.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
+import 'package:oh_my_llm/core/widgets/settings_section_card.dart';
 import 'package:oh_my_llm/features/settings/application/worldbooks/world_books_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/worldbooks/world_book.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_entity_row.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
 
 class WorldBooksTab extends ConsumerWidget {
   const WorldBooksTab({super.key});
@@ -20,12 +23,18 @@ class WorldBooksTab extends ConsumerWidget {
           title: '世界书',
           description: '在对话侧栏选择一本世界书。启用条目按顺序全量注入，位置固定在预设前置消息之后、对话内容之前。新对话默认不选。',
           action: FilledButton.icon(
-            onPressed: () => context.push('/settings/worldbooks/new'),
+            onPressed: () => context.pushNamed(
+              AppRouteName.worldBookEditor,
+              pathParameters: {'id': 'new'},
+            ),
             icon: const Icon(Icons.add),
             label: const Text('新增世界书'),
           ),
           child: books.isEmpty
-              ? const Text('还没有世界书，点击“新增世界书”开始编辑。')
+              ? const AppEmptyState(
+                  icon: Icons.menu_book_outlined,
+                  title: '还没有世界书，点击“新增世界书”开始编辑。',
+                )
               : Column(
                   children: [
                     for (final book in books)
@@ -79,19 +88,16 @@ class _WorldBookRowState extends ConsumerState<_WorldBookRow> {
       Text(
         '${widget.book.entries.length} 个条目 · ${widget.book.entries.where((entry) => entry.enabled).length} 个启用',
       ),
-      if (_error != null)
-        Text(
-          _error!,
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
-        ),
+      if (_error != null) AppInlineNotice.error(message: _error!),
     ],
     actions: [
       IconButton(
         tooltip: '编辑 ${widget.book.name}',
         onPressed: _deleting
             ? null
-            : () => context.push(
-                '/settings/worldbooks/${Uri.encodeComponent(widget.book.id)}',
+            : () => context.pushNamed(
+                AppRouteName.worldBookEditor,
+                pathParameters: {'id': widget.book.id},
               ),
         icon: const Icon(Icons.edit_outlined),
       ),

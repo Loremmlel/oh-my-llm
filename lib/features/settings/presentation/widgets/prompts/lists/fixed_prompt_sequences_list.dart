@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-
 import 'package:oh_my_llm/core/utils/app_utils.dart';
-
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_sequence.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_entity_row.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
 
@@ -23,7 +22,8 @@ class FixedPromptSequencesList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (sequences.isEmpty) {
-      return const SettingsEmptyState(
+      return const AppEmptyState(
+        minHeight: 200,
         icon: Icons.playlist_play_rounded,
         title: '还没有固定顺序提示词',
         description: '添加后，聊天页就可以按步骤填入或发送这些预设的用户提示词。',
@@ -83,7 +83,7 @@ class _FixedPromptSequenceTile extends StatelessWidget {
         onEdit: () => onEditRequested(sequence),
         onDelete: () => onDelete(sequence.id).then((_) {
           if (context.mounted) {
-            showSettingsSnackbar(context, '固定顺序提示词已删除');
+            context.showBubble('固定顺序提示词已删除');
           }
         }),
       ),

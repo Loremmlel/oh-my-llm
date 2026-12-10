@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/app_import_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/transfer_summary_list.dart';
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_import_batch.dart';
 import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
@@ -32,116 +31,25 @@ class _ImportConfirmDialogState extends State<ImportConfirmDialog> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    // 导入期间阻止 system Back 与 barrier tap 关闭对话框；执行完成或失败后
-    // 恢复可关闭状态，避免异步写入失去结果落点。
-    final dialog = PopScope<void>(
-      canPop: !_isImporting,
-      child: _buildAlertDialog(context),
-    );
-    return AppDialogActions(
-      onSubmit:
-          _isImporting || (_batch.containsSensitive && !_sensitiveAcknowledged)
-          ? null
-          : _handleImport,
-      child: dialog,
-    );
-  }
-
-  Widget _buildAlertDialog(BuildContext context) {
-    final summaries = [
+  Widget build(BuildContext context) => AppImportConfirmDialog(
+    title: '检测到配置导入数据',
+    introduction: [const Text('剪贴板中包含本应用的配置数据，是否导入？')],
+    summaries: [
       for (final item in _batch.summaryItems)
         TransferSummaryViewItem(
           label: item.label,
           trailingText: item.trailingText,
         ),
-    ];
-
-    return AlertDialog(
-      title: const Text('检测到配置导入数据'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('剪贴板中包含本应用的配置数据，是否导入？'),
-            if (_batch.containsSensitive) ...[
-              const SizedBox(height: 12),
-              _buildSensitiveWarning(context),
-            ],
-            const SizedBox(height: 12),
-            TransferSummaryList(items: summaries),
-            const SizedBox(height: 12),
-            Text(
-              '以下为待导入的配置摘要，导入后不影响未列出的本地配置。',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            if (_statusMessage != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _statusMessage!,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.error),
-              ),
-              for (final detail in _statusDetails)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(detail),
-                ),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _isImporting
-              ? null
-              : () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          onPressed:
-              _isImporting ||
-                  (_batch.containsSensitive && !_sensitiveAcknowledged)
-              ? null
-              : _handleImport,
-          child: Text(_isImporting ? '导入中...' : '导入'),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSensitiveWarning(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(AppRadii.sm),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('包含敏感凭据'),
-          const SizedBox(height: 4),
-          const Text('服务商 API Key 或自定义 Header 值可能包含 token。'),
-          Row(
-            children: [
-              Checkbox(
-                value: _sensitiveAcknowledged,
-                onChanged: _isImporting
-                    ? null
-                    : (value) => setState(
-                        () => _sensitiveAcknowledged = value ?? false,
-                      ),
-              ),
-              const Expanded(child: Text('我确认导入这些敏感内容')),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+    ],
+    summaryNote: '以下为待导入的配置摘要，导入后不影响未列出的本地配置。',
+    busy: _isImporting,
+    sensitive: _batch.containsSensitive,
+    acknowledged: _sensitiveAcknowledged,
+    onAcknowledged: (v) => setState(() => _sensitiveAcknowledged = v),
+    onSubmit: _handleImport,
+    statusMessage: _statusMessage,
+    details: _statusDetails,
+  );
 
   Future<void> _handleImport() async {
     if (_isImporting || (_batch.containsSensitive && !_sensitiveAcknowledged)) {

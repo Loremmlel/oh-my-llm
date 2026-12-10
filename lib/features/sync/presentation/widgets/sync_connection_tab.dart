@@ -5,9 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_section_card.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/app_text_input_dialog.dart';
+import 'package:oh_my_llm/core/widgets/settings_section_card.dart';
 import 'package:oh_my_llm/features/sync/application/broadcast_prefix_length_provider.dart';
 import 'package:oh_my_llm/features/sync/application/network_interface_provider.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
@@ -195,12 +196,7 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
       case SyncPhase.received:
         return const SizedBox.shrink();
       case SyncPhase.error:
-        return Text(
-          state.errorMessage ?? '发生未知错误',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.error,
-          ),
-        );
+        return AppInlineNotice.error(message: state.errorMessage ?? '发生未知错误');
     }
   }
 
@@ -242,7 +238,7 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
       runSpacing: AppSpacing.xs,
       children: [
         FilledButton(
-          onPressed: () => _showPairingDialog(state),
+          onPressed: () => _showPairingDialog(),
           child: Text(state.isPaired ? '重新输入配对码' : '输入配对码'),
         ),
         OutlinedButton(
@@ -257,41 +253,21 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
     );
   }
 
-  Future<void> _showPairingDialog(SyncClientState state) async {
-    final controller = TextEditingController();
+  Future<void> _showPairingDialog() async {
     final code = await showDialog<String>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AppDialogActions(
-        onSubmit: () => Navigator.pop(context, controller.text),
-        child: AlertDialog(
-          title: const Text('配对此设备'),
-          content: AppTextField(
-            controller: controller,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => Navigator.pop(context, controller.text),
-            decoration: const InputDecoration(labelText: '输入服务端本地显示的配对码'),
-            maxLength: 4,
-            textCapitalization: TextCapitalization.characters,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]')),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, controller.text),
-              child: const Text('配对'),
-            ),
-          ],
-        ),
+      builder: (_) => AppTextInputDialog(
+        title: '配对此设备',
+        decoration: const InputDecoration(labelText: '输入服务端本地显示的配对码'),
+        confirmLabel: '配对',
+        maxLength: 4,
+        textCapitalization: TextCapitalization.characters,
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]')),
+        ],
       ),
     );
-    controller.dispose();
     if (code == null || !mounted) return;
     await ref.read(syncClientControllerProvider.notifier).pairWithCode(code);
   }
@@ -436,12 +412,7 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
             ),
           ] else ...[
             if (serverState.lastError != null) ...[
-              Text(
-                serverState.lastError!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
+              AppInlineNotice.error(message: serverState.lastError!),
               const SizedBox(height: 12),
             ],
             FilledButton.icon(

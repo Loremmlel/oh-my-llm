@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
@@ -34,7 +35,19 @@ class _SummaryManagerState extends ConsumerState<_SummaryManager> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(agentWorkspaceProvider);
+    final state = ref.watch(
+      agentWorkspaceProvider.select(
+        (s) => (
+          storyRounds: s.storyRounds,
+          summaryRun: s.runs
+              .where((r) => r.role == AgentRole.summarizer)
+              .firstOrNull,
+          busy: s.busy,
+          latestRound: s.latestRound,
+          error: s.error,
+        ),
+      ),
+    );
     final controller = ref.read(agentWorkspaceProvider.notifier);
     final batch = controller.contextBatch;
     final rounds = state.storyRounds.reversed
@@ -42,9 +55,7 @@ class _SummaryManagerState extends ConsumerState<_SummaryManager> {
         .toList();
     final hidden = batch?.active == true ? batch!.roundIds.toSet() : <String>{};
     final available = rounds.where((r) => !hidden.contains(r.id)).toList();
-    final summaryRun = state.runs
-        .where((r) => r.role == AgentRole.summarizer)
-        .firstOrNull;
+    final summaryRun = state.summaryRun;
     final enabled =
         !state.busy &&
         state.latestRound?.status != AgentStoryRoundStatus.pending;
@@ -115,12 +126,7 @@ class _SummaryManagerState extends ConsumerState<_SummaryManager> {
               if (state.error.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: Text(
-                    state.error,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
+                  child: AppInlineNotice.error(message: state.error),
                 ),
               if (summaryRun != null) ...[
                 const Divider(),
@@ -245,13 +251,9 @@ class _SummaryEditorState extends ConsumerState<_SummaryEditor> {
 
   Future<void> _close() async {
     if (_text.hasTextChanges) {
-      final discard = await showDialog<bool>(
-        context: context,
-        builder: (_) => const AppConfirmDialog(
-          title: '放弃未保存的修改？',
-          message: '已保存的摘要不受影响。',
-          confirmLabel: '放弃修改',
-        ),
+      final discard = await confirmDiscardChanges(
+        context,
+        message: '已保存的摘要不受影响。',
       );
       if (discard != true || !mounted) return;
     }
@@ -274,51 +276,45 @@ class _SummaryEditorState extends ConsumerState<_SummaryEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(agentWorkspaceProvider);
-    final dialog = PopScope<void>(
-      canPop: _allowClose,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_close());
-      },
-      child: AlertDialog(
-        title: Text('编辑摘要 · ${widget.label}'),
-        content: SizedBox(
-          width: AppContentWidths.readable,
-          height: 400,
-          child: Column(
-            children: [
-              Expanded(
-                child: AppTextField(
-                  controller: _text,
-                  expands: true,
-                  minLines: null,
-                  maxLines: null,
-                  textAlignVertical: TextAlignVertical.top,
-                  decoration: const InputDecoration(
-                    labelText: '摘要',
-                    alignLabelWithHint: true,
-                  ),
+    final state = ref.watch(
+      agentWorkspaceProvider.select((s) => (error: s.error, busy: s.busy)),
+    );
+    final dialog = AlertDialog(
+      title: Text('编辑摘要 · ${widget.label}'),
+      content: SizedBox(
+        width: AppContentWidths.readable,
+        height: 400,
+        child: Column(
+          children: [
+            Expanded(
+              child: AppTextField(
+                controller: _text,
+                expands: true,
+                minLines: null,
+                maxLines: null,
+                textAlignVertical: TextAlignVertical.top,
+                decoration: const InputDecoration(
+                  labelText: '摘要',
+                  alignLabelWithHint: true,
                 ),
               ),
-              if (state.error.isNotEmpty)
-                Text(
-                  state.error,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-            ],
-          ),
+            ),
+            if (state.error.isNotEmpty)
+              AppInlineNotice.error(message: state.error),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: _close, child: const Text('取消')),
-          FilledButton(
-            onPressed: state.busy ? null : _save,
-            child: const Text('保存'),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(onPressed: _close, child: const Text('取消')),
+        FilledButton(
+          onPressed: state.busy ? null : _save,
+          child: const Text('保存'),
+        ),
+      ],
     );
-    return AppDialogActions(
-      onCancel: _close,
+    return AppFormGuard(
+      canPop: _allowClose,
+      onRequestLeave: _close,
       onSubmit: state.busy ? null : _save,
       child: dialog,
     );

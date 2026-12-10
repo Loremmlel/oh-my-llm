@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:oh_my_llm/core/widgets/dialogs/rename_conversation_dialog.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/app_text_input_dialog.dart';
 
 void main() {
   testWidgets('重命名按手机键盘完成后返回去除空白的标题', (tester) async {
@@ -14,8 +14,11 @@ void main() {
               onPressed: () async {
                 result = await showDialog<String>(
                   context: context,
-                  builder: (_) =>
-                      const RenameConversationDialog(initialTitle: '旧标题'),
+                  builder: (_) => const AppTextInputDialog(
+                    title: '重命名会话',
+                    decoration: InputDecoration(labelText: '会话标题'),
+                    initialValue: '旧标题',
+                  ),
                 );
               },
               child: const Text('打开重命名'),

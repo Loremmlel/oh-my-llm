@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
 import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
@@ -62,7 +64,7 @@ class _ProviderTileState extends ConsumerState<ProviderTile> {
     for (final model in provider.models) {
       await defaults.clearRememberedModelIdIfMatches(model.id);
     }
-    if (mounted) showSettingsSnackbar(context, '服务商已删除');
+    if (mounted) context.showBubble('服务商已删除');
   }
 
   @override
@@ -193,7 +195,10 @@ class _ProviderTileState extends ConsumerState<ProviderTile> {
                 if (provider.models.isEmpty)
                   const Padding(
                     padding: EdgeInsets.all(AppSpacing.md),
-                    child: Text('还没有模型，点击“新增模型”开始配置。'),
+                    child: AppEmptyState(
+                      icon: Icons.hub_outlined,
+                      title: '还没有模型，点击“新增模型”开始配置。',
+                    ),
                   ),
                 if (!compact && provider.models.isNotEmpty)
                   const SettingsTableRow(

@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
-import 'package:oh_my_llm/core/constants/app_constants.dart';
+import 'package:oh_my_llm/app/shell/app_shell_branch.dart';
+import 'package:oh_my_llm/app/shell/shell_navigation_frame.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
-import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
+
+export 'package:oh_my_llm/app/shell/app_shell_branch.dart'
+    show AppStatefulBranchContainer;
 
 /// 外层常驻壳通过 InheritedWidget 向下传递壳层布局状态，仅窗口尺寸/断点变化时通知，
 /// 顶层标签切换不触发已保活分支重建。
@@ -33,26 +35,6 @@ class _AppShellHostScope extends InheritedWidget {
       shellWidth != oldWidget.shellWidth ||
       isCompact != oldWidget.isCompact ||
       spacious != oldWidget.spacious;
-}
-
-/// 单个保活分支的活跃状态作用域，仅在自身切入/切出时通知该分支内的返回拦截器。
-class _AppShellBranchActiveScope extends InheritedWidget {
-  const _AppShellBranchActiveScope({
-    required this.isActive,
-    required super.child,
-  });
-
-  final bool isActive;
-
-  static bool isActiveOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<_AppShellBranchActiveScope>()
-          ?.isActive ??
-      true;
-
-  @override
-  bool updateShouldNotify(_AppShellBranchActiveScope oldWidget) =>
-      isActive != oldWidget.isActive;
 }
 
 /// 对话页临时返回目标作用域，仅对话分支的返回拦截器依赖，变化时不触发页面重建。
@@ -191,90 +173,17 @@ class _AppShellHostState extends State<AppShellHost> {
           ),
         );
 
-        return Scaffold(
-          bottomNavigationBar: isCompact
-              ? _CompactNavigationBar(
-                  currentDestination: widget.currentDestination,
-                  onDestinationSelected: _selectDestination,
-                )
-              : null,
-          body: Row(
-            children: [
-              if (!isCompact) ...[
-                _DesktopNavigationRail(
-                  currentDestination: widget.currentDestination,
-                  spacious: spacious,
-                  auxiliary: spacious ? widget.auxiliary : null,
-                  activeAuxiliaryDestination: spacious
-                      ? widget.activeAuxiliaryDestination
-                      : null,
-                  auxiliaryBuilders: spacious
-                      ? widget.auxiliaryBuilders
-                      : const {},
-                  onDestinationSelected: _selectDestination,
-                ),
-                const VerticalDivider(width: 1),
-              ],
-              Expanded(child: scopedChild),
-            ],
-          ),
+        return ShellNavigationFrame(
+          destination: widget.currentDestination,
+          compact: isCompact,
+          spacious: spacious,
+          auxiliary: widget.auxiliary,
+          activeAuxiliaryDestination: widget.activeAuxiliaryDestination,
+          auxiliaryBuilders: widget.auxiliaryBuilders,
+          onSelected: _selectDestination,
+          body: scopedChild,
         );
       },
-    );
-  }
-}
-
-/// 顶层保活分支容器：保留所有已访问页面的滚动与状态，同时对非活跃分支做焦点、语义、
-/// 指针与动画隔离，并在切换分支时播放零 `saveLayer` 的底色遮罩揭示动画。
-class AppStatefulBranchContainer extends StatelessWidget {
-  const AppStatefulBranchContainer({
-    required this.currentIndex,
-    required this.children,
-    super.key,
-  });
-
-  final int currentIndex;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppSurfaceReveal(
-      surfaceColor: Theme.of(context).scaffoldBackgroundColor,
-      revealKey: currentIndex,
-      child: IndexedStack(
-        index: currentIndex,
-        children: [
-          for (var i = 0; i < children.length; i++)
-            _KeepAliveBranchSlot(active: i == currentIndex, child: children[i]),
-        ],
-      ),
-    );
-  }
-}
-
-class _KeepAliveBranchSlot extends StatelessWidget {
-  const _KeepAliveBranchSlot({required this.active, required this.child});
-
-  final bool active;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return _AppShellBranchActiveScope(
-      isActive: active,
-      child: IgnorePointer(
-        ignoring: !active,
-        child: ExcludeSemantics(
-          excluding: !active,
-          child: ExcludeFocus(
-            excluding: !active,
-            child: TickerMode(
-              enabled: active,
-              child: RepaintBoundary(child: child),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -365,46 +274,28 @@ class AppShellScaffold extends StatelessWidget {
           showEndDrawer: showEndDrawer,
         );
 
-        return Scaffold(
+        return ShellNavigationFrame(
+          destination: currentDestination,
+          compact: isCompact,
+          spacious: spacious,
           appBar: spacious ? null : appBar,
           endDrawer: showEndDrawer ? endDrawer : null,
-          // Android 边缘返回手势与抽屉右缘拖拽抢占同一块屏幕边缘：禁用
-          // open drag，把右缘让回系统 Back。抽屉仍可由图标打开，由
-          // barrier 点击或系统返回关闭。
-          endDrawerEnableOpenDragGesture: false,
-          bottomNavigationBar: isCompact
-              ? _CompactNavigationBar(currentDestination: currentDestination)
-              : null,
-          body: Row(
-            children: [
-              if (!isCompact) ...[
-                _DesktopNavigationRail(
-                  currentDestination: currentDestination,
-                  spacious: spacious,
-                  auxiliary: spacious && hasWorkspaceSidebar ? endDrawer : null,
-                ),
-                const VerticalDivider(width: 1),
-              ],
-              Expanded(
-                child: spacious
-                    ? Column(
-                        children: [
-                          appBar,
-                          Expanded(child: body),
-                        ],
-                      )
-                    : body,
-              ),
-            ],
-          ),
+          auxiliary: hasWorkspaceSidebar ? endDrawer : null,
+          body: spacious
+              ? Column(
+                  children: [
+                    appBar,
+                    Expanded(child: body),
+                  ],
+                )
+              : body,
         );
       },
     );
   }
 
   bool get _hasWorkspaceSidebar =>
-      currentDestination == AppDestination.chat ||
-      currentDestination == AppDestination.agent;
+      workspaceSidebarBuilders.containsKey(currentDestination);
 
   bool _shouldShowEndDrawer({
     required bool isCompact,
@@ -467,7 +358,7 @@ class _ShellBackGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isActiveBranch = _AppShellBranchActiveScope.isActiveOf(context);
+    final isActiveBranch = ShellBranchActiveScope.isActiveOf(context);
     final backScope = currentDestination == AppDestination.chat
         ? _AppShellBackScope.maybeOf(context)
         : null;
@@ -505,52 +396,6 @@ class _ShellBackGuard extends StatelessWidget {
   }
 }
 
-/// 紧凑窗口使用的底部导航栏，在常驻壳内保持静止并播放原生选中指示器动画。
-class _CompactNavigationBar extends StatelessWidget {
-  const _CompactNavigationBar({
-    required this.currentDestination,
-    this.onDestinationSelected,
-  });
-
-  final AppDestination currentDestination;
-  final ValueChanged<AppDestination>? onDestinationSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-        ),
-      ),
-      child: NavigationBar(
-        height: 60,
-        selectedIndex: currentDestination.index,
-        onDestinationSelected: (index) {
-          final destination = AppDestination.values[index];
-          if (destination == currentDestination) {
-            return;
-          }
-
-          if (onDestinationSelected case final select?) {
-            select(destination);
-          } else {
-            context.go(destination.path);
-          }
-        },
-        destinations: [
-          for (final destination in AppDestination.values)
-            NavigationDestination(
-              icon: Icon(destination.icon),
-              selectedIcon: Icon(destination.selectedIcon),
-              label: destination.label,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// 构建打开 endDrawer 的按钮；仅在当前布局提供抽屉时使用。
 ///
 /// 用 Builder 就近取 ScaffoldState，避免依赖 body 内部的 context。
@@ -564,239 +409,4 @@ Widget _buildDrawerButton() {
       );
     },
   );
-}
-
-/// 供 [AppShellHost] 与独立 [AppShellScaffold] 在桌面端使用的导航栏。
-class _DesktopNavigationRail extends StatelessWidget {
-  const _DesktopNavigationRail({
-    required this.currentDestination,
-    required this.spacious,
-    this.auxiliary,
-    this.activeAuxiliaryDestination,
-    this.auxiliaryBuilders = const {},
-    this.onDestinationSelected,
-  });
-
-  final Widget? auxiliary;
-  final AppDestination? activeAuxiliaryDestination;
-  final Map<AppDestination, WidgetBuilder> auxiliaryBuilders;
-  final ValueChanged<AppDestination>? onDestinationSelected;
-  final bool spacious;
-  final AppDestination currentDestination;
-
-  /// 构建侧边导航栏，并在入口变化时跳转到对应页面。
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final primaryItems = [
-      for (final destination in AppDestination.values.where(
-        (destination) =>
-            destination != AppDestination.settings &&
-            destination != AppDestination.sync,
-      ))
-        _navigationItem(context, destination),
-    ];
-
-    return SizedBox(
-      width: spacious ? AppContentWidths.workspaceSidebar : 68,
-      child: Material(
-        color: theme.colorScheme.surfaceContainer,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (spacious)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      AppIdentity.displayName,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontSize: 28,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Flexible(
-                      child: Text(
-                        AppIdentity.latinName,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            if (spacious)
-              ...primaryItems
-            else
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Column(children: primaryItems),
-                ),
-              ),
-            if (spacious) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Expanded(
-                child: auxiliaryBuilders.isNotEmpty
-                    ? _KeepAliveAuxiliarySlot(
-                        activeDestination: activeAuxiliaryDestination,
-                        builders: auxiliaryBuilders,
-                        surfaceColor: theme.colorScheme.surfaceContainer,
-                      )
-                    : AppSurfaceReveal(
-                        surfaceColor: theme.colorScheme.surfaceContainer,
-                        revealKey: auxiliary != null
-                            ? currentDestination
-                            : null,
-                        slideOffsetY: 4,
-                        child: auxiliary ?? const SizedBox.shrink(),
-                      ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-            for (final destination in const [
-              AppDestination.settings,
-              AppDestination.sync,
-            ])
-              _navigationItem(context, destination),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _navigationItem(BuildContext context, AppDestination destination) {
-    final theme = Theme.of(context);
-    final selected = destination == currentDestination;
-    final iconWidget = AnimatedSwitcher(
-      duration: AppAnimations.quickTransition,
-      switchInCurve: AppAnimations.standardCurve,
-      switchOutCurve: Curves.easeInCubic,
-      child: Icon(
-        selected ? destination.selectedIcon : destination.icon,
-        key: ValueKey(selected),
-        size: 22,
-        color: selected
-            ? theme.colorScheme.onSurface
-            : theme.colorScheme.onSurfaceVariant,
-      ),
-    );
-
-    final selectionColor = theme.uiColors.selection;
-    final item = AnimatedContainer(
-      duration: AppAnimations.quickTransition,
-      curve: AppAnimations.standardCurve,
-      decoration: BoxDecoration(
-        // 同色零透明终点，避免从 Colors.transparent (纯黑) 插值时发灰闪暗。
-        color: selected ? selectionColor : selectionColor.withValues(alpha: 0),
-        borderRadius: BorderRadius.circular(AppRadii.sm),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: ListTile(
-          dense: true,
-          minTileHeight: 48,
-          contentPadding: spacious ? null : EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.sm),
-          ),
-          selected: selected,
-          selectedTileColor: Colors.transparent,
-          leading: spacious ? iconWidget : null,
-          title: spacious
-              ? AnimatedDefaultTextStyle(
-                  duration: AppAnimations.quickTransition,
-                  curve: AppAnimations.standardCurve,
-                  style: (theme.textTheme.bodyMedium ?? const TextStyle())
-                      .copyWith(
-                        color: theme.colorScheme.onSurface,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
-                  child: Text(destination.label),
-                )
-              : iconWidget,
-          onTap: () {
-            if (selected) return;
-            if (onDestinationSelected case final select?) {
-              select(destination);
-            } else {
-              context.go(destination.path);
-            }
-          },
-        ),
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 2,
-      ),
-      child: spacious ? item : Tooltip(message: destination.label, child: item),
-    );
-  }
-}
-
-/// 宽屏侧栏辅助区保活槽位：按需懒挂载并在切走后保留会话/作品列表滚动与搜索状态。
-class _KeepAliveAuxiliarySlot extends StatefulWidget {
-  const _KeepAliveAuxiliarySlot({
-    required this.activeDestination,
-    required this.builders,
-    required this.surfaceColor,
-  });
-
-  final AppDestination? activeDestination;
-  final Map<AppDestination, WidgetBuilder> builders;
-  final Color surfaceColor;
-
-  @override
-  State<_KeepAliveAuxiliarySlot> createState() =>
-      _KeepAliveAuxiliarySlotState();
-}
-
-class _KeepAliveAuxiliarySlotState extends State<_KeepAliveAuxiliarySlot> {
-  final Set<AppDestination> _builtDestinations = <AppDestination>{};
-
-  @override
-  Widget build(BuildContext context) {
-    final active = widget.activeDestination;
-    if (active != null && widget.builders.containsKey(active)) {
-      _builtDestinations.add(active);
-    }
-    final destinations = widget.builders.keys.toList(growable: false);
-    final activeSlotIndex = active == null
-        ? 0
-        : destinations.indexOf(active) + 1;
-    final resolvedIndex = activeSlotIndex < 0 ? 0 : activeSlotIndex;
-
-    return AppSurfaceReveal(
-      surfaceColor: widget.surfaceColor,
-      revealKey: resolvedIndex == 0 ? null : active,
-      slideOffsetY: 4,
-      child: IndexedStack(
-        index: resolvedIndex,
-        children: [
-          const SizedBox.shrink(),
-          for (var i = 0; i < destinations.length; i++)
-            _KeepAliveBranchSlot(
-              active: resolvedIndex == i + 1,
-              child: _builtDestinations.contains(destinations[i])
-                  ? widget.builders[destinations[i]]!(context)
-                  : const SizedBox.shrink(),
-            ),
-        ],
-      ),
-    );
-  }
 }

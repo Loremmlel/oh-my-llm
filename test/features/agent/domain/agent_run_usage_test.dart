@@ -1,8 +1,37 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oh_my_llm/core/llm/llm_usage.dart';
-import 'package:oh_my_llm/features/agent/domain/agent_run_usage.dart';
+import 'package:oh_my_llm/features/agent/domain/agent_models.dart';
 
 void main() {
+  test('主任务汇总写作与审稿两级后代的用量，重复引用不重复计数', () {
+    AgentRunRecord run(
+      AgentRole role, {
+      AgentRole? parent,
+      required int input,
+    }) => AgentRunRecord(
+      id: role.name,
+      parentId: parent?.name,
+      role: role,
+      workspaceId: 'novel',
+      startedAt: DateTime(2026),
+      prompt: '',
+      status: AgentRunStatus.completed,
+      usage: AgentRunUsage(modelCalls: 1, tokens: LlmUsage(inputTokens: input)),
+    );
+    final root = run(AgentRole.coordinator, input: 10);
+    final writer = run(AgentRole.writer, parent: root.role, input: 20);
+    final reviewer = run(AgentRole.reviewer, parent: writer.role, input: 40);
+    final usage = aggregateRunUsage(root, {
+      root.id: [writer],
+      writer.id: [reviewer],
+      reviewer.id: [root],
+    });
+    expect(
+      usage,
+      const AgentRunUsage(modelCalls: 3, tokens: LlmUsage(inputTokens: 70)),
+    );
+  });
+
   test('多次调用累计所有已报告字段，未报告字段保持未知', () {
     final first = const AgentRunUsage().startCall().addResponse(
       const LlmUsage(inputTokens: 100, outputTokens: 10, cachedInputTokens: 40),

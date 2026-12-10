@@ -6,13 +6,14 @@ import 'package:oh_my_llm/app/composition/video_player_platform_bindings_factory
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/router/app_material_route.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
-import 'package:oh_my_llm/features/agent/presentation/agent_navigation_drawer.dart';
+import 'package:oh_my_llm/app/shell/shell_navigation_frame.dart'
+    show workspaceSidebarBuilders;
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_run_screen.dart';
 import 'package:oh_my_llm/features/agent/presentation/agent_screen.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_assistant_message_editor_screen.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_image_preview_page.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/sidebar/chat_navigation_drawer.dart';
 import 'package:oh_my_llm/features/favorites/presentation/favorite_collection_items_screen.dart';
 import 'package:oh_my_llm/features/favorites/presentation/favorite_collections_screen.dart';
 import 'package:oh_my_llm/features/favorites/presentation/favorite_detail_screen.dart';
@@ -57,20 +58,27 @@ GoRouter createAppRouter({
   };
 
   AppDestination? resolveActiveAuxiliary(GoRouterState state) {
-    final path = state.uri.path;
-    if (path == AppDestination.chat.path) {
-      return AppDestination.chat;
-    }
-    if (path == AppDestination.agent.path) {
-      return AppDestination.agent;
-    }
-    return null;
+    return workspaceSidebarBuilders.keys
+        .where((d) => d.path == state.uri.path)
+        .firstOrNull;
   }
 
-  final auxiliaryBuilders = <AppDestination, WidgetBuilder>{
-    AppDestination.chat: (_) => const ChatWorkspaceSidebar(),
-    AppDestination.agent: (_) => const AgentNavigationDrawer(),
-  };
+  GoRoute settingsEditor(
+    String path,
+    String name,
+    Widget Function(String?) editor,
+  ) => appMaterialRoute(
+    parentNavigatorKey: rootNavigatorKey,
+    path: '$path/:id',
+    name: name,
+    builder: (_, state) {
+      final id = state.pathParameters['id']!;
+      return KeyedSubtree(
+        key: ValueKey(id),
+        child: editor(id == 'new' ? null : id),
+      );
+    },
+  );
 
   return GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -79,6 +87,7 @@ GoRouter createAppRouter({
       appMaterialRoute(
         parentNavigatorKey: rootNavigatorKey,
         path: '/chat/images/:imageId',
+        name: AppRouteName.chatImage,
         builder: (context, state) =>
             ChatImagePreviewPage(imageId: state.pathParameters['imageId']!),
       ),
@@ -94,7 +103,7 @@ GoRouter createAppRouter({
           return AppShellHost(
             currentDestination: currentDestination,
             activeAuxiliaryDestination: resolveActiveAuxiliary(state),
-            auxiliaryBuilders: auxiliaryBuilders,
+            auxiliaryBuilders: workspaceSidebarBuilders,
             onDestinationSelected: (destination) =>
                 navigationShell.goBranch(destination.index),
             child: navigationShell,
@@ -160,7 +169,7 @@ GoRouter createAppRouter({
                 routes: [
                   appMaterialRoute(
                     path: 'workspaces/:workspaceId/runs/:runId',
-                    name: 'agentRun',
+                    name: AppRouteName.agentRun,
                     builder: (context, state) => AgentRunScreen(
                       workspaceId: state.pathParameters['workspaceId']!,
                       runId: state.pathParameters['runId']!,
@@ -214,65 +223,30 @@ GoRouter createAppRouter({
                 name: AppDestination.settings.name,
                 builder: (context, state) => const SettingsScreen(),
                 routes: [
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'presets/new',
-                    builder: (context, state) => const PresetEditorScreen(),
+                  settingsEditor(
+                    'presets',
+                    AppRouteName.presetEditor,
+                    (id) => PresetEditorScreen(presetId: id),
                   ),
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'presets/:presetId',
-                    builder: (context, state) => PresetEditorScreen(
-                      presetId: state.pathParameters['presetId'],
-                    ),
+                  settingsEditor(
+                    'worldbooks',
+                    AppRouteName.worldBookEditor,
+                    (id) => WorldBookEditorScreen(worldBookId: id),
                   ),
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'worldbooks/new',
-                    builder: (_, _) => const WorldBookEditorScreen(),
+                  settingsEditor(
+                    'memory-prompts',
+                    AppRouteName.memoryPromptEditor,
+                    (id) => MemoryPromptEditorScreen(promptId: id),
                   ),
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'worldbooks/:worldBookId',
-                    builder: (_, state) => WorldBookEditorScreen(
-                      worldBookId: state.pathParameters['worldBookId'],
-                    ),
+                  settingsEditor(
+                    'template-prompts',
+                    AppRouteName.templatePromptEditor,
+                    (id) => TemplatePromptEditorScreen(promptId: id),
                   ),
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'memory-prompts/new',
-                    builder: (_, _) => const MemoryPromptEditorScreen(),
-                  ),
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'memory-prompts/:promptId',
-                    builder: (_, state) => MemoryPromptEditorScreen(
-                      promptId: state.pathParameters['promptId'],
-                    ),
-                  ),
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'template-prompts/new',
-                    builder: (_, _) => const TemplatePromptEditorScreen(),
-                  ),
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'template-prompts/:promptId',
-                    builder: (_, state) => TemplatePromptEditorScreen(
-                      promptId: state.pathParameters['promptId'],
-                    ),
-                  ),
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'fixed-sequences/new',
-                    builder: (_, _) => const FixedPromptSequenceEditorScreen(),
-                  ),
-                  appMaterialRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: 'fixed-sequences/:sequenceId',
-                    builder: (_, state) => FixedPromptSequenceEditorScreen(
-                      sequenceId: state.pathParameters['sequenceId'],
-                    ),
+                  settingsEditor(
+                    'fixed-sequences',
+                    AppRouteName.fixedSequenceEditor,
+                    (id) => FixedPromptSequenceEditorScreen(sequenceId: id),
                   ),
                 ],
               ),
@@ -315,7 +289,19 @@ GoRouter createAppRouter({
       ),
     ],
     errorBuilder: (context, state) {
-      return Scaffold(body: Center(child: Text('未找到页面：${state.uri}')));
+      return Scaffold(
+        body: Center(
+          child: AppEmptyState(
+            icon: Icons.link_off_rounded,
+            title: '未找到页面',
+            description: state.uri.toString(),
+            action: FilledButton(
+              onPressed: () => context.go(AppDestination.chat.path),
+              child: const Text('返回首页'),
+            ),
+          ),
+        ),
+      );
     },
   );
 }

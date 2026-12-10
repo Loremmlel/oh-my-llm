@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-
 import 'package:oh_my_llm/core/utils/app_utils.dart';
-
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_entity_row.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_helpers.dart';
 
@@ -23,7 +22,8 @@ class TemplatePromptsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (templatePrompts.isEmpty) {
-      return const SettingsEmptyState(
+      return const AppEmptyState(
+        minHeight: 200,
         icon: Icons.dynamic_form_outlined,
         title: '还没有模板提示词',
         description: '添加后，聊天页就可以临时选择模板，并把正文与变量值注入进去。',
@@ -81,7 +81,7 @@ class _TemplatePromptTile extends StatelessWidget {
         onEdit: () => onEditRequested(templatePrompt),
         onDelete: () => onDelete(templatePrompt.id).then((_) {
           if (context.mounted) {
-            showSettingsSnackbar(context, '模板提示词已删除');
+            context.showBubble('模板提示词已删除');
           }
         }),
       ),

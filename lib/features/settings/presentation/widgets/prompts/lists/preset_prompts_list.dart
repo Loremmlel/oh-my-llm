@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
@@ -38,7 +39,7 @@ class PresetPromptsList extends ConsumerWidget {
       await ref
           .read(chatDefaultsProvider.notifier)
           .clearRememberedPresetPromptIdIfMatches(template.id);
-      if (context.mounted) showSettingsSnackbar(context, '预设 Prompt 已删除');
+      if (context.mounted) context.showBubble('预设 Prompt 已删除');
     },
   );
 }

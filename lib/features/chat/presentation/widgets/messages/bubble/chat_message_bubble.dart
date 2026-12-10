@@ -1,21 +1,19 @@
 import 'dart:async';
-
 import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
+import 'package:oh_my_llm/core/utils/chat_word_counter.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
-import 'package:oh_my_llm/features/chat/domain/chat_word_counter.dart';
+import 'package:oh_my_llm/core/widgets/reasoning_panel.dart';
+import 'package:oh_my_llm/core/widgets/streaming_markdown_view.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/images/chat_image_strip.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_inline_empty_reply_card.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_inline_error_card.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble_state.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/reasoning_panel.dart';
-import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/streaming_markdown_view.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/user_message_collapse.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_version_navigator.dart';
 
@@ -242,11 +240,11 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
                         viewState.inlineErrorMessage!.trim().isNotEmpty) ...[
                       const SizedBox(height: 8),
                       if (viewState.isEmptyReply)
-                        ChatInlineEmptyReplyCard(
+                        AppInlineNotice.warning(
                           message: viewState.inlineErrorMessage!.trim(),
                         )
                       else
-                        ChatInlineErrorCard(
+                        AppInlineNotice.error(
                           message: viewState.inlineErrorMessage!.trim(),
                         ),
                     ],
@@ -457,10 +455,7 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
     );
     final label = '回复：${_contentCounter.count} 字';
 
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: Text(label, style: style),
-    );
+    return Text(label, style: style);
   }
 
   /// 构建检查点使用提示行。
@@ -468,10 +463,7 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
     final style = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: Text('使用检查点：$checkpointTitle', style: style),
-    );
+    return Text('使用检查点：$checkpointTitle', style: style);
   }
 
   Widget _buildRequestExclusionChip(ThemeData theme, String messageId) {

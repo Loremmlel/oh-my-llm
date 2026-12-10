@@ -14,12 +14,7 @@ import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_p
 import 'package:oh_my_llm/features/chat/application/composer/chat_composer_command.dart';
 import 'package:oh_my_llm/features/chat/application/composer/composer_collapsed_controller.dart';
 import 'package:oh_my_llm/features/chat/application/composer/composer_draft_controller.dart';
-import 'package:oh_my_llm/features/chat/application/composer/template_prompt_compilation_provider.dart';
-import 'package:oh_my_llm/features/chat/application/composer/templated_user_message_builder.dart';
 import 'package:oh_my_llm/features/chat/application/favorites/chat_favorites_facade.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_image_source.dart';
-import 'package:oh_my_llm/features/chat/application/ports/chat_image_store.dart';
-import 'package:oh_my_llm/features/chat/application/requests/chat_context_preview.dart';
 import 'package:oh_my_llm/features/chat/application/requests/chat_image_input_policy.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_message_tree.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
@@ -27,16 +22,16 @@ import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_image_attachment.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_context_dialog.dart';
+import 'package:oh_my_llm/features/chat/presentation/chat_image_import_controller.dart';
+import 'package:oh_my_llm/features/chat/presentation/chat_message_edit_transaction.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_scroll_controller.dart';
+import 'package:oh_my_llm/features/chat/presentation/chat_template_controllers.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/widgets.dart';
-import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/template_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/fixed_prompt_sequence.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
-import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_model_config.dart';
-import 'package:oh_my_llm/features/settings/domain/template_prompt_language/template_prompt_evaluator.dart';
 
 /// 聊天页入口，负责把会话状态、输入框和侧栏组合成完整页面。
 class ChatScreen extends ConsumerStatefulWidget {
@@ -55,15 +50,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   late final LongTextEditingController _messageController;
   late final FocusNode _messageFocusNode;
   late final ChatScrollController _scroll;
-  final Map<String, LongTextEditingController> _templateVariableControllers =
-      {};
-
-  /// 模板变量字段当前绑定的模板 ID（变量名 -> templateId），用于判断是否需要重绑。
-  final Map<String, String> _templateVariableTemplateIds = {};
-
-  /// 模板变量字段当前的 listener（变量名 -> listener），重绑前先解绑旧的。
-  final Map<String, VoidCallback> _templateVariableListeners = {};
-
   String? _selectedFixedPromptSequenceId;
   int _selectedFixedPromptStepIndex = 0;
 
@@ -71,122 +57,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// 期间抑制 listener 回写，避免 build/恢复时把 input 值写回 provider。
   bool _isApplyingComposerDraft = false;
 
-  /// stale select 归一化写回是否已有 post-frame 回调排队，防止一帧内重复
-  /// 调度。回调开始即清除：若本次因会话/草稿变化跳过写回，下一帧可再次
-  /// 排队，属预期重试语义，不是「只调度一次」的保证。
-  bool _staleSelectWritebackPending = false;
-
-  String? _editingMessageId;
-
-  /// 会话级草稿在进入编辑前的快照，取消编辑时投影回 controllers 恢复。
-  /// 编辑事务为页面瞬态：取消/切换/销毁即丢弃，从不写回会话级草稿。
-  ComposerDraft? _preEditDraft;
-
-  /// 进入编辑前的折叠状态，取消编辑时恢复（绝不放进会话级 ComposerDraft）。
-  bool _preEditCollapsed = false;
-
-  /// 页面本地编辑草稿：编辑期间 body/模板/变量的唯一来源，独立于会话级 draft。
-  ComposerDraft? _editingDraft;
-  int _imageOperation = 0;
-  bool _isImportingImages = false;
-  String? _imageError;
-
-  void _invalidateImageOperation() {
-    _imageOperation++;
-    _isImportingImages = false;
-    _imageError = null;
-  }
-
+  late final _templates = ChatTemplateControllers(
+    ref,
+    onChanged: _onTemplateVariableChanged,
+    isEditing: () => _edit.messageId != null,
+  );
+  late final _edit = ChatMessageEditTransaction(ref);
+  late final _images = ChatImageImportController(
+    ref,
+    currentDraft: _currentImageDraft,
+    setImages: _setImages,
+    refresh: () => setState(() {}),
+    focusAfterImport: (clipboard) {
+      if (clipboard || !AppBreakpoints.isCompactShell(context)) {
+        _messageFocusNode.requestFocus();
+      }
+    },
+  );
   ComposerDraft _currentImageDraft() =>
-      _editingDraft ?? _restoreDraftFor(ref.read(activeConversationIdProvider));
+      _edit.draft ?? _restoreDraftFor(ref.read(activeConversationIdProvider));
 
   void _setImages(List<ChatImageAttachment> images) {
     final draft = _currentImageDraft().copyWith(images: images);
-    if (_editingMessageId != null) {
-      setState(() => _editingDraft = draft);
+    if (_edit.messageId != null) {
+      setState(() => _edit.draft = draft);
     } else {
       ref
           .read(composerDraftProvider.notifier)
           .replaceDraft(ref.read(activeConversationIdProvider), draft);
-    }
-  }
-
-  Future<bool> _importImages({bool clipboard = false}) async {
-    if (_isImportingImages) return true;
-    bool supportsImages() =>
-        ref
-            .read(chatWorkspaceComposerReadModelProvider)
-            .selectedModel
-            ?.supportsImageInput ??
-        false;
-    if (!clipboard && !supportsImages()) {
-      setState(() => _imageError = unsupportedChatImageInputMessage);
-      return true;
-    }
-    final operation = ++_imageOperation;
-    final conversationId = ref.read(activeConversationIdProvider);
-    final editId = _editingMessageId;
-    bool current() =>
-        mounted &&
-        operation == _imageOperation &&
-        conversationId == ref.read(activeConversationIdProvider) &&
-        editId == _editingMessageId;
-    setState(() {
-      _isImportingImages = true;
-      _imageError = null;
-    });
-    try {
-      final source = ref.read(chatImageSourceProvider);
-      final List<SelectedChatImage> selected;
-      if (clipboard) {
-        final image = await source.readClipboardImage();
-        if (image == null) return false;
-        selected = [image];
-      } else {
-        selected = await source.pickImages();
-      }
-      if (!current() || selected.isEmpty) return true;
-      if (!supportsImages()) {
-        throw const FormatException(unsupportedChatImageInputMessage);
-      }
-      if (selected.length + _currentImageDraft().images.length >
-          ChatImageAttachment.maxPerMessage) {
-        throw const FormatException('每条消息最多添加 8 张图片，请先移除部分图片');
-      }
-      final store = ref.read(chatImageStoreProvider);
-      final imported = <ChatImageAttachment>[];
-      for (final image in selected) {
-        imported.add(await store.importImage(image.bytes, name: image.name));
-        if (!current()) return true;
-      }
-      if (!supportsImages()) {
-        throw const FormatException(unsupportedChatImageInputMessage);
-      }
-      // 重新添加同一图片可能修复缺失文件，让已显示的错误缩略图也重新读取。
-      for (final image in imported) {
-        ref.invalidate(chatImageBytesProvider(image.id));
-      }
-      final merged = {
-        for (final image in [..._currentImageDraft().images, ...imported])
-          image.id: image,
-      };
-      _setImages(merged.values.toList());
-      // 移动端从相册选图后不主动拉起软键盘，避免遮挡刚添加的图片预览条。
-      if (clipboard || (mounted && !AppBreakpoints.isCompactShell(context))) {
-        _messageFocusNode.requestFocus();
-      }
-      return true;
-    } catch (error) {
-      if (current()) {
-        setState(
-          () => _imageError = error is FormatException
-              ? error.message
-              : '无法添加图片，请重新选择或粘贴。',
-        );
-      }
-      return true;
-    } finally {
-      if (current()) setState(() => _isImportingImages = false);
     }
   }
 
@@ -205,16 +103,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   Future<void> _pasteIntoComposer() async {
     final before = _messageController.value;
-    final operation = _imageOperation + 1;
+    final operation = _images.generation + 1;
     final conversationId = ref.read(activeConversationIdProvider);
-    final editId = _editingMessageId;
-    if (await _importImages(clipboard: true)) return;
+    final editId = _edit.messageId;
+    if (await _images.importImages(clipboard: true)) return;
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     // 异步读取期间切换会话、编辑或继续输入，不把旧剪贴板结果插入新草稿。
     if (!mounted ||
-        operation != _imageOperation ||
+        operation != _images.generation ||
         ref.read(activeConversationIdProvider) != conversationId ||
-        _editingMessageId != editId ||
+        _edit.messageId != editId ||
         _messageController.value != before ||
         data?.text == null) {
       return;
@@ -240,19 +138,83 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _scroll.handleVisibleItemsChanged,
     );
     _messageController.addListener(_onBodyChanged);
+    ref.listenManual(activeBaseConversationProvider, (_, conversation) {
+      final activeMessages = conversation.messages;
+      final userMessages = activeMessages
+          .where((m) => m.role == ChatMessageRole.user)
+          .toList(growable: false);
+      final pendingScrollId = ref
+          .read(chatSessionsProvider)
+          .pendingScrollToMessageId;
+      // 先读取旧视口是否位于底部，再替换消息元数据；这样 canonical 尾节点
+      // 新增时可以一次性定位，而流式正文覆盖因 ID 不变不会追底。
+      _scroll.scheduleConversationScroll(
+        conversationId: conversation.id,
+        lastMessageId: activeMessages.isEmpty ? null : activeMessages.last.id,
+        skipJumpToBottom: pendingScrollId != null,
+      );
+      _scroll.cacheVisibleMessageMetadata(activeMessages, userMessages);
+    }, fireImmediately: true);
+    ref.listenManual(
+      chatSessionsProvider.select((s) => s.pendingScrollToMessageId),
+      (_, pendingScrollId) {
+        if (pendingScrollId != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            if (!mounted) return;
+            await _scroll.scrollToMessage(pendingScrollId);
+            if (!mounted) return;
+            if (ref.read(chatSessionsProvider).pendingScrollToMessageId ==
+                pendingScrollId) {
+              ref
+                  .read(chatSessionsProvider.notifier)
+                  .clearPendingScrollToMessageId();
+            }
+          });
+        }
+      },
+      fireImmediately: true,
+    );
+    ref.listenManual(templatePromptsProvider, (_, templates) {
+      final draft = _currentImageDraft();
+      _templates.sync(
+        resolveSelectedTemplatePrompt(
+          templates,
+          draft.selectedTemplatePromptId,
+        ),
+        draft: draft,
+      );
+    });
+    ref.listenManual(
+      chatWorkspaceComposerReadModelProvider.select(
+        (s) => s.selectedTemplatePrompt,
+      ),
+      (_, template) {
+        if (_edit.messageId == null) {
+          _templates.sync(template, draft: _currentImageDraft());
+        }
+      },
+      fireImmediately: true,
+    );
     // 会话切换时丢弃页面编辑事务（旧会话 session draft 保持原值），再把目标
     // draft 投影到 page controllers。fireImmediately 统一首次挂载与会话切换为
     // 一个路径；controller 赋值需在首帧后（避免帧内副作用），用带 mounted 与
     // conversationId 校验的 post-frame 调度。
     ref.listenManual<String>(activeConversationIdProvider, (prev, next) {
       // 切换即丢弃编辑事务；旧会话的 session draft 从未被编辑写入，保持原值。
-      setState(() {
-        _invalidateImageOperation();
-        _editingMessageId = null;
-        _editingDraft = null;
-        _preEditDraft = null;
-        _preEditCollapsed = false;
-      });
+      if (prev != null) {
+        setState(() {
+          _images.invalidate();
+          _edit.clear();
+        });
+      }
+      final draft = _restoreDraftFor(next);
+      _templates.sync(
+        resolveSelectedTemplatePrompt(
+          ref.read(templatePromptsProvider),
+          draft.selectedTemplatePromptId,
+        ),
+        draft: draft,
+      );
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final currentId = ref.read(activeConversationIdProvider);
@@ -280,9 +242,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _messageController.removeListener(_onBodyChanged);
     _messageFocusNode.dispose();
     _messageController.dispose();
-    for (final controller in _templateVariableControllers.values) {
-      controller.dispose();
-    }
+    _templates.dispose();
     _scroll.itemPositionsListener.itemPositions.removeListener(
       _scroll.handleVisibleItemsChanged,
     );
@@ -321,23 +281,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ref.read(templatePromptsProvider),
       effectiveDraft.selectedTemplatePromptId,
     );
-    _syncTemplateVariableControllers(template, draft: effectiveDraft);
+    _templates.sync(template, draft: effectiveDraft);
     _isApplyingComposerDraft = false;
   }
 
   void _onBodyChanged() {
     if (_isApplyingComposerDraft) return;
-    if (_editingMessageId != null) {
+    if (_edit.messageId != null) {
       // 编辑中只写页面本地草稿，绝不污染会话级 draft。
-      setState(() {
-        _editingDraft = (_editingDraft ?? ComposerDraft.empty).copyWith(
-          body: _messageController.textForSave(),
-        );
-      });
+      _edit.draft = (_edit.draft ?? ComposerDraft.empty).copyWith(
+        body: _messageController.textForSave(),
+      );
       return;
     }
-    final conversationId = _activeConversationIdOrNull();
-    if (conversationId == null) return;
+    final conversationId = ref.read(activeConversationIdProvider);
+    if (conversationId.isEmpty) return;
     ref
         .read(composerDraftProvider.notifier)
         .setBody(conversationId, _messageController.textForSave());
@@ -368,10 +326,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final isBusy = composerReadModel.isBusy;
     final selectedModel = composerReadModel.selectedModel;
     final supportsReasoning = composerReadModel.supportsReasoning;
-    final activeMessages = conversation.messages;
-    final userMessages = activeMessages
-        .where((message) => message.role == ChatMessageRole.user)
-        .toList(growable: false);
     // 预设 Prompt 只用于动作区/对话框（检查点、发送），不属于 read-model，
     // 仍在页面按 build 快照解析，避免回调触发时使用与 build 时不同的预设。
     final presetPrompts = ref.watch(presetPromptsProvider);
@@ -380,26 +334,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       conversation.selectedPresetPromptId,
     );
     // 页面编辑草稿为空时用会话级草稿；编辑中覆盖模板选择由 compose 完成。
-    final editingDraft = _editingDraft ?? ComposerDraft.empty;
+    final editingDraft = _edit.draft ?? ComposerDraft.empty;
     final imageInputBlocked = isChatImageInputBlocked(
       supportsImageInput: selectedModel?.supportsImageInput ?? false,
       conversation: conversation,
-      draftImages: _editingDraft?.images ?? draftImages,
-      editingMessageId: _editingMessageId,
+      draftImages: _edit.draft?.images ?? draftImages,
+      editingMessageId: _edit.messageId,
     );
     final composerState = ChatWorkspaceComposerState.compose(
       readModel: composerReadModel,
       editingDraft: editingDraft,
-      isEditingMessage: _editingMessageId != null,
+      isEditingMessage: _edit.messageId != null,
       templatePrompts: composerReadModel.templatePrompts,
-      images: _editingDraft?.images ?? draftImages,
-      isImportingImages: _isImportingImages,
+      images: _edit.draft?.images ?? draftImages,
+      isImportingImages: _images.busy,
       imageError: imageInputBlocked
           ? unsupportedChatImageInputMessage
-          : _imageError == unsupportedChatImageInputMessage &&
+          : _images.errorMessage == unsupportedChatImageInputMessage &&
                 (selectedModel?.supportsImageInput ?? false)
           ? null
-          : _imageError,
+          : _images.errorMessage,
       imageInputBlocked: imageInputBlocked,
     );
     final workspaceBindings = _buildWorkspaceBindings(
@@ -408,43 +362,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       selectedPresetPrompt: selectedPresetPrompt,
     );
 
-    // 模板变量输入框跟随 effective（编辑时被覆盖的）模板与对应草稿同步：
-    // 编辑中读页面草稿，否则读会话级草稿，避免编辑期间的变量写入污染会话级 draft。
-    _syncTemplateVariableControllers(
-      composerState.selectedTemplatePrompt,
-      draft:
-          _editingDraft ??
-          ref
-              .read(composerDraftProvider.notifier)
-              .draftFor(activeConversationId),
-    );
-    final pendingScrollId = ref.watch(
-      chatSessionsProvider.select((state) => state.pendingScrollToMessageId),
-    );
-    // 先读取旧视口是否位于底部，再替换消息元数据；这样 canonical 尾节点
-    // 新增时可以一次性定位，而流式正文覆盖因 ID 不变不会追底。
-    _scroll.scheduleConversationScroll(
-      conversationId: conversation.id,
-      lastMessageId: activeMessages.isEmpty ? null : activeMessages.last.id,
-      skipJumpToBottom: pendingScrollId != null,
-    );
-    _scroll.cacheVisibleMessageMetadata(activeMessages, userMessages);
-
-    if (pendingScrollId != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
-        await _scroll.scrollToMessage(pendingScrollId);
-        if (!mounted) return;
-        ref.read(chatSessionsProvider.notifier).clearPendingScrollToMessageId();
-      });
-    }
-
     return AppShellScaffold(
       currentDestination: AppDestination.chat,
       title: conversation.resolvedTitle,
       // 显式消息编辑事务是页面本地返回目标：系统返回先取消编辑恢复草稿，
       // 而不是把编辑中的会话交还系统退出。普通 composer 草稿不拦返回。
-      hasLocalBackTarget: _editingMessageId != null,
+      hasLocalBackTarget: _edit.messageId != null,
       onLocalBack: _cancelEditMode,
       endDrawerOnWide: true,
       endDrawer: ChatWorkspaceSidebar(
@@ -539,89 +462,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  Future<void> _showCurrentContext() async {
-    final sessions = ref.read(chatSessionsProvider);
-    final controller = ref.read(chatSessionsProvider.notifier);
-    final conversation = sessions.activeConversation;
-    final preset = controller.resolvePresetPrompt(conversation);
-    ChatContextDialog view;
-    if (ref.read(isChatBusyProvider)) {
-      final request = controller.currentRequest;
-      view = ChatContextDialog(
-        conversationTitle: conversation.resolvedTitle,
-        presetName: request?.presetName ?? preset?.name ?? '',
-        status: request == null ? '本次请求 · 准备中（重新打开可刷新）' : '本次请求 · 已准备',
-        messages: request?.messages ?? const [],
-        diagnostics: request?.contextDiagnostics ?? const [],
-      );
-    } else {
-      try {
-        if (_isImportingImages) throw StateError('图片仍在处理中，请完成后再查看');
-        final draft = _currentImageDraft();
-        final template = resolveSelectedTemplatePrompt(
-          ref.read(templatePromptsProvider),
-          draft.selectedTemplatePromptId,
+  Future<void> _showCurrentContext() {
+    final preview = ref
+        .read(chatComposerCommandProvider)
+        .preview(
+          draft: _currentImageDraft(),
+          editingMessageId: _edit.messageId,
+          importingImages: _images.busy,
         );
-        final built = buildTemplatedUserMessage(
-          body: draft.body,
-          templatePrompt: template,
-          compilation: template == null
-              ? null
-              : ref.read(templatePromptCompilationProvider(template)),
-          variableValues: _resolveTemplatePromptValues(template, draft),
-        );
-        if (built is! TemplatedUserMessageBuildSuccess) {
-          throw StateError('输入模板或变量尚未填写完整');
-        }
-        final preview = previewChatContext(
-          worldBooks: controller.resolveConversationWorldBooks(conversation),
-          conversation: conversation,
-          presetPrompt: preset,
-          body: built.message.content,
-          images: draft.images,
-          editingMessageId: _editingMessageId,
-          trailingDirective: ref.read(trailingDirectiveSettingsProvider),
-        );
-        final hasInput =
-            built.message.content.trim().isNotEmpty || draft.images.isNotEmpty;
-        final model = controller.resolveModelConfig(conversation);
-        final imagesBlocked = isChatImageInputBlocked(
-          supportsImageInput: model?.supportsImageInput ?? false,
-          conversation: conversation,
-          draftImages: draft.images,
-          editingMessageId: _editingMessageId,
-        );
-        view = ChatContextDialog(
-          conversationTitle: conversation.resolvedTitle,
-          presetName: preset?.name ?? '',
-          status: preview.hasErrors
-              ? '无法完成预览'
-              : _editingMessageId != null
-              ? '请求预览 · 编辑后的输入'
-              : hasInput
-              ? '请求预览 · 包含未发送草稿'
-              : '上下文预览 · 未加入新输入',
-          messages: preview.messages,
-          diagnostics: preview.preset.diagnostics,
-          note: !hasInput
-              ? '未加入新输入，“最新输入前”条目暂放在有效历史末尾。lastUserMessage 仅引用其中最后一条用户正文，没有则为空。'
-              : null,
-          error: preview.hasErrors
-              ? preview.errorText
-              : imagesBlocked
-              ? unsupportedChatImageInputMessage
-              : null,
-        );
-      } catch (error) {
-        view = ChatContextDialog(
-          conversationTitle: conversation.resolvedTitle,
-          presetName: preset?.name ?? '',
-          status: '无法完成预览',
-          error: '$error',
-        );
-      }
-    }
-    await showDialog<void>(context: context, builder: (_) => view);
+    return showDialog<void>(
+      context: context,
+      builder: (_) => ChatContextDialog(preview: preview),
+    );
   }
 
   Widget _buildBody({
@@ -698,15 +550,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
       composer: ChatWorkspaceComposerBindings(
         onAddImages: () async {
-          await _importImages();
+          await _images.importImages();
         },
         onRemoveImage: (id) => _setImages(
           _currentImageDraft().images.where((image) => image.id != id).toList(),
         ),
-        onDismissImageError: () => setState(() => _imageError = null),
+        onDismissImageError: () => setState(() => _images.errorMessage = null),
         messageController: _messageController,
         messageFocusNode: _messageFocusNode,
-        templateVariableControllers: _templateVariableControllers,
+        templateVariableControllers: _templates.controllers,
         onProviderSelected: (providerId) =>
             ref.read(chatComposerCommandProvider).selectProvider(providerId),
         onModelSelected: (modelId) =>
@@ -757,7 +609,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 await _showStopStreamingDialog(context);
               }
             : null,
-        onCancelEdit: _editingMessageId != null ? _cancelEditMode : null,
+        onCancelEdit: _edit.messageId != null ? _cancelEditMode : null,
       ),
       scroll: ChatWorkspaceScrollBindings(
         activeAnchorMessageIdListenable: _scroll.activeAnchorMessageIdNotifier,
@@ -770,156 +622,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  // ── Panels ─────────────────────────────────────────────────────────────────
-
-  void _syncTemplateVariableControllers(
-    TemplatePrompt? template, {
-    required ComposerDraft draft,
-  }) {
-    // 经唯一编译缓存边界编译，字段与发送共用同一份程序；编译无效时程序为 null。
-    final program = template == null
-        ? null
-        : ref.read(templatePromptCompilationProvider(template)).program;
-    // 控制器按「整个新模板定义」存活：只在整个定义中消失的变量才 dispose。
-    // 隐藏分支的变量不删除不重建，否则切回原分支时草稿值会丢失。
-    final allNames =
-        program?.inputVariables.map((v) => v.name).toSet() ?? const <String>{};
-    final removedNames = _templateVariableControllers.keys
-        .where((name) => !allNames.contains(name))
-        .toList(growable: false);
-    for (final name in removedNames) {
-      _templateVariableControllers.remove(name)?.dispose();
-      _templateVariableListeners.remove(name);
-      _templateVariableTemplateIds.remove(name);
-    }
-
-    if (program == null) {
-      return;
-    }
-
-    final conversationId = _activeConversationIdOrNull();
-    final templateId = template!.id;
-    final staleSelectNames = <String>[];
-    for (final variable in program.inputVariables) {
-      // 已存在也必须按当前会话 draft 重赋值，不能因 key 存在直接 continue，
-      // 否则同名模板变量会跨会话泄漏。
-      final savedValue = conversationId == null
-          ? null
-          : draft.templateVariableValuesByTemplateId[templateId]?[variable
-                .name];
-      // 归一化：空输入回落配置默认值；select 值不在选项列表回落默认值。
-      // 非法数字文本不静默替换，用户要看到并修复。
-      final resolved = normalizeTemplatePromptVariableDraftValue(
-        variable,
-        savedValue,
-      );
-      if (variable.isSelect && savedValue != null && resolved != savedValue) {
-        staleSelectNames.add(variable.name);
-      }
-      final existing = _templateVariableControllers[variable.name];
-      if (existing == null) {
-        final controller = LongTextEditingController(text: resolved);
-        _bindTemplateVariableListener(templateId, variable.name, controller);
-        _templateVariableControllers[variable.name] = controller;
-      } else {
-        if (existing.textForSave() != resolved) {
-          _isApplyingComposerDraft = true;
-          existing.loadText(resolved);
-          _isApplyingComposerDraft = false;
-        }
-        // 同名变量可能来自不同模板：模板切换后必须重绑 listener 捕获当前
-        // templateId，否则输入仍写进旧模板名下、发送时被静默替换为默认值。
-        _bindTemplateVariableListener(templateId, variable.name, existing);
-      }
-    }
-
-    // stale select 值必须写回草稿（持久归一化），但 build 中不得写 Provider：
-    // 恰好调度一次 post-frame 回调，在回调里重读当前会话/草稿并校验原值仍
-    // 匹配后再写回。
-    if (staleSelectNames.isNotEmpty && !_staleSelectWritebackPending) {
-      _staleSelectWritebackPending = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _staleSelectWritebackPending = false;
-        if (!mounted) {
-          return;
-        }
-        _writeBackStaleSelectValues(templateId, staleSelectNames);
-      });
-    }
-  }
-
-  /// stale select 归一化写回：post-frame 重读当前会话/模板草稿，校验原始值
-  /// 与编辑事务仍匹配后才调用 [ComposerDraftController.replaceTemplateVariables]。
-  ///
-  /// 编辑事务期间绝不写会话级草稿：编辑中的归一化由 [_buildEditingDraft] 完成，
-  /// 因此编辑中同步到的是已归一化的页面草稿，不会走到这里。
-  void _writeBackStaleSelectValues(
-    String templateId,
-    List<String> variableNames,
-  ) {
-    if (_editingMessageId != null) {
-      return;
-    }
-    final conversationId = _activeConversationIdOrNull();
-    if (conversationId == null) {
-      return;
-    }
-    final template = resolveSelectedTemplatePrompt(
-      ref.read(templatePromptsProvider),
-      templateId,
-    );
-    final program = template == null
-        ? null
-        : ref.read(templatePromptCompilationProvider(template)).program;
-    if (program == null) {
-      return;
-    }
-    final currentDraft = ref
-        .read(composerDraftProvider.notifier)
-        .draftFor(conversationId);
-    final values = <String, String>{};
-    for (final variable in program.inputVariables) {
-      if (!variableNames.contains(variable.name)) {
-        continue;
-      }
-      final saved = currentDraft
-          .templateVariableValuesByTemplateId[templateId]?[variable.name];
-      final resolved = normalizeTemplatePromptVariableDraftValue(
-        variable,
-        saved,
-      );
-      // 原值仍存在且仍失效才写回，避免覆盖用户此间的新输入。
-      if (saved != null && resolved != saved) {
-        values[variable.name] = resolved;
-      }
-    }
-    if (values.isEmpty) {
-      return;
-    }
-    ref
-        .read(composerDraftProvider.notifier)
-        .replaceTemplateVariables(conversationId, templateId, values);
-  }
-
-  /// 绑定/重绑模板变量字段的 listener：同一变量名切到新模板时先解绑旧
-  /// listener 再绑定当前 templateId，避免输入写进错误模板名下。
-  void _bindTemplateVariableListener(
-    String templateId,
-    String variableName,
-    LongTextEditingController controller,
-  ) {
-    if (_templateVariableTemplateIds[variableName] == templateId) return;
-    final previous = _templateVariableListeners[variableName];
-    if (previous != null) {
-      controller.removeListener(previous);
-    }
-    void listener() =>
-        _onTemplateVariableChanged(templateId, variableName, controller);
-    controller.addListener(listener);
-    _templateVariableListeners[variableName] = listener;
-    _templateVariableTemplateIds[variableName] = templateId;
-  }
-
   /// 模板变量输入的统一入口：编辑中写页面本地草稿，否则写会话级 draft。
   void _onTemplateVariableChanged(
     String templateId,
@@ -927,12 +629,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     LongTextEditingController controller,
   ) {
     if (_isApplyingComposerDraft) return;
-    if (_editingMessageId != null) {
-      _updateEditingTemplateVariable(
-        templateId,
-        variableName,
-        controller.textForSave(),
-      );
+    if (_edit.messageId != null) {
+      _edit.setVariable(templateId, variableName, controller.textForSave());
       return;
     }
     final cid = _activeConversationIdOrNull();
@@ -952,18 +650,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ref.read(templatePromptsProvider),
       templatePromptId,
     );
-    if (_editingMessageId != null) {
+    if (_edit.messageId != null) {
       // 编辑中只改页面本地草稿，不写会话级 draft。
       setState(() {
-        _editingDraft = (_editingDraft ?? ComposerDraft.empty).copyWith(
+        _edit.draft = (_edit.draft ?? ComposerDraft.empty).copyWith(
           selectedTemplatePromptId: templatePromptId,
           clearTemplateSelection: templatePromptId == null,
         );
       });
-      _syncTemplateVariableControllers(
-        template,
-        draft: _editingDraft ?? ComposerDraft.empty,
-      );
+      _templates.sync(template, draft: _edit.draft ?? ComposerDraft.empty);
       return;
     }
     final conversationId = _activeConversationIdOrNull();
@@ -971,7 +666,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     ref
         .read(chatComposerCommandProvider)
         .selectTemplate(conversationId, templatePromptId);
-    _syncTemplateVariableControllers(
+    _templates.sync(
       template,
       draft: ref.read(composerDraftProvider.notifier).draftFor(conversationId),
     );
@@ -979,52 +674,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _toggleComposerCollapsed() {
     // 编辑中且当前展开时禁止折叠，避免输入区被收起后看不到编辑内容。
-    if (_editingMessageId != null && !ref.read(composerCollapsedProvider)) {
+    if (_edit.messageId != null && !ref.read(composerCollapsedProvider)) {
       return;
     }
     ref.read(composerCollapsedProvider.notifier).toggle();
-  }
-
-  /// 编辑中更新页面本地草稿的模板变量值（controller listener 的编辑分支）。
-  void _updateEditingTemplateVariable(
-    String templateId,
-    String variableName,
-    String value,
-  ) {
-    setState(() {
-      final current = _editingDraft ?? ComposerDraft.empty;
-      final currentById = Map<String, Map<String, String>>.from(
-        current.templateVariableValuesByTemplateId,
-      );
-      final templateVars = Map<String, String>.from(
-        currentById[templateId] ?? const <String, String>{},
-      );
-      templateVars[variableName] = value;
-      currentById[templateId] = Map<String, String>.unmodifiable(templateVars);
-      _editingDraft = current.copyWith(
-        templateVariableValuesByTemplateId: currentById,
-      );
-    });
-  }
-
-  /// 从草稿解析发送时的模板变量值：与字段绑定共用同一归一化规则——
-  /// 空输入回落配置默认值；select 值不在选项列表回落配置默认值。
-  Map<String, String> _resolveTemplatePromptValues(
-    TemplatePrompt? templatePrompt,
-    ComposerDraft draft,
-  ) {
-    if (templatePrompt == null) {
-      return const {};
-    }
-    final saved =
-        draft.templateVariableValuesByTemplateId[templatePrompt.id] ?? const {};
-    return {
-      for (final variable in templatePrompt.inputVariables)
-        variable.name: normalizeTemplatePromptVariableDraftValue(
-          variable,
-          saved[variable.name],
-        ),
-    };
   }
 
   // ── Edit Mode ──────────────────────────────────────────────────────────────
@@ -1035,96 +688,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .read(composerDraftProvider.notifier)
         .draftFor(conversation.id);
     setState(() {
-      _preEditDraft = currentDraft;
-      _invalidateImageOperation();
-      _preEditCollapsed = ref.read(composerCollapsedProvider);
-      _editingMessageId = message.id;
-      _editingDraft = _buildEditingDraft(message, currentDraft);
+      _images.invalidate();
+      _edit.enter(message, currentDraft);
     });
-    _applyDraftToControllers(_editingDraft ?? ComposerDraft.empty);
+    _applyDraftToControllers(_edit.draft ?? ComposerDraft.empty);
     _messageFocusNode.requestFocus();
   }
 
-  /// 从目标 user message 的 segments/模板构造页面本地编辑草稿。
-  ComposerDraft _buildEditingDraft(
-    ChatMessage message,
-    ComposerDraft currentDraft,
-  ) {
-    final segments = message.userMessageSegments;
-    final bodyText = segments.isNotEmpty
-        ? segments
-              .where((s) => s.kind == UserMessageSegmentKind.body)
-              .map((s) => s.text)
-              .join()
-        : message.content;
-    final templateVariables = <String, Map<String, String>>{};
-    final templateId = message.templatePromptId;
-    if (templateId != null && message.templateVariableValues.isNotEmpty) {
-      // 编辑恢复时按当前模板定义归一化：select 值已不在选项列表则回落配置
-      // 默认值，使编辑草稿与提交都使用当前默认，而不是保留已失效的历史值。
-      final template = resolveSelectedTemplatePrompt(
-        ref.read(templatePromptsProvider),
-        templateId,
-      );
-      final program = template == null
-          ? null
-          : ref.read(templatePromptCompilationProvider(template)).program;
-      final variablesByName = <String, TemplatePromptVariable>{
-        if (program != null)
-          for (final variable in program.inputVariables)
-            variable.name: variable,
-      };
-      templateVariables[templateId] = Map.unmodifiable({
-        for (final entry in message.templateVariableValues.entries)
-          entry.key: (() {
-            final variable = variablesByName[entry.key];
-            if (variable == null) {
-              return entry.value;
-            }
-            return normalizeTemplatePromptVariableDraftValue(
-              variable,
-              entry.value,
-            );
-          })(),
-      });
-    }
-    return ComposerDraft(
-      body: bodyText,
-      images: message.images,
-      selectedTemplatePromptId: templateId,
-      templateVariableValuesByTemplateId: templateVariables,
-    );
-  }
-
   void _cancelEditMode() {
-    final preEditDraft = _preEditDraft;
+    final preEditDraft = _edit.originalDraft;
+    final collapsed = _edit.originalCollapsed;
     setState(() {
-      _invalidateImageOperation();
-      _editingMessageId = null;
-      _editingDraft = null;
-      _preEditDraft = null;
+      _images.invalidate();
+      _edit.clear();
     });
     // 会话级草稿从未被编辑写入，故只把快照投影回 controllers，不执行写回。
     if (preEditDraft != null) {
       _applyDraftToControllers(preEditDraft);
     }
-    ref
-        .read(composerCollapsedProvider.notifier)
-        .setCollapsed(_preEditCollapsed);
-    _preEditCollapsed = false;
+    ref.read(composerCollapsedProvider.notifier).setCollapsed(collapsed);
   }
 
   /// 发送/提交编辑：构造 intent 委托 command，只有 accepted 才清输入、退编辑并
   /// await completion；rejected 原样保留输入内容与编辑 banner。
   Future<void> _handleSendPressed(ChatWorkspaceComposerState composer) async {
-    if (_isImportingImages ||
+    if (_images.busy ||
         (_messageController.value.composing.isValid &&
             !_messageController.value.composing.isCollapsed)) {
       return;
     }
     final conversation = ref.read(activeChatConversationProvider);
-    final editingDraft = _editingMessageId != null
-        ? (_editingDraft ?? ComposerDraft.empty)
+    final editingDraft = _edit.messageId != null
+        ? (_edit.draft ?? ComposerDraft.empty)
         : null;
     final body = editingDraft?.body ?? _messageController.textForSave();
     final templatePrompt = editingDraft != null
@@ -1140,8 +735,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       images: _currentImageDraft().images,
       templatePrompt: templatePrompt,
       variableValues: editingDraft != null
-          ? _resolveTemplatePromptValues(templatePrompt, editingDraft)
-          : _resolveTemplatePromptValues(
+          ? resolveTemplatePromptValues(templatePrompt, editingDraft)
+          : resolveTemplatePromptValues(
               templatePrompt,
               ref
                   .read(composerDraftProvider.notifier)
@@ -1154,17 +749,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
       reasoningEnabled: composer.readModel.reasoningEnabled,
       reasoningEffort: composer.readModel.reasoningEffort,
-      editingMessageId: _editingMessageId,
+      editingMessageId: _edit.messageId,
     );
     final result = ref.read(chatComposerCommandProvider).dispatch(intent);
     if (result is ChatComposerAccepted) {
-      _invalidateImageOperation();
+      _images.invalidate();
       _messageController.clear();
       if (result.wasEdit) {
         setState(() {
-          _editingMessageId = null;
-          _editingDraft = null;
-          _preEditDraft = null;
+          _edit.clear();
         });
       }
       await result.completion;
@@ -1267,14 +860,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     ChatMessage assistantMessage,
     ChatConversation conversation,
   ) async {
-    // 收藏 toggle 的准备/移除/新增编排直接调用跨 feature facade，
-    // 不再经薄 command 转发层。
     final facade = ref.read(chatFavoritesFacadeProvider);
-    final snapshot = facade.snapshotFor({assistantMessage.content});
-    final existing = snapshot.findByAssistantContent(assistantMessage.content);
-    if (existing != null) {
-      // 已收藏：直接移除，并提供撤销入口。
-      facade.remove(existing.id);
+    final prepared = facade.toggleOrPrepare(conversation, assistantMessage);
+    if (prepared.removed case final existing?) {
       ref
           .read(notificationBubblesProvider.notifier)
           .show(
@@ -1290,25 +878,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     // 默认归属最近有效收藏夹（失效回退系统"未分类"），不再产生 null sentinel；
     // Add dialog 以该值为初始选择，用户确认后仍可改选。
-    final draft = ChatFavoriteDraft(
-      userMessageContent: resolveFavoriteUserContent(
-        conversation,
-        assistantMessage,
-      ),
-      assistantContent: assistantMessage.content,
-      assistantReasoningContent: assistantMessage.reasoningContent,
-      assistantModelDisplayName:
-          assistantMessage.resolvedAssistantModelDisplayName,
-      collectionId: snapshot.defaultCollectionId,
-      sourceAssistantMessageId: assistantMessage.id,
-      sourceConversationId: conversation.id,
-      sourceConversationTitle: conversation.resolvedTitle,
-    );
-
+    final draft = prepared.draft;
     final selectedCollectionId = await showDialog<String>(
       context: context,
       builder: (context) => AddToFavoritesDialog(
-        collections: snapshot.collections,
+        collections: prepared.collections,
         // draft 的 collectionId 即最近有效收藏夹（缺省系统夹），
         // 作为对话框预选项；确认后仍可改选。
         initialCollectionId: draft.collectionId,
@@ -1336,10 +910,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final nextTitle = await showDialog<String>(
       context: context,
       builder: (context) {
-        return RenameConversationDialog(
-          initialTitle: initialTitle,
+        return AppTextInputDialog(
+          validator: AppTextInputDialog.requireTitle,
+          initialValue: initialTitle,
           title: '修改对话标题',
-          labelText: '对话标题',
+          decoration: const InputDecoration(labelText: '对话标题'),
         );
       },
     );
@@ -1376,7 +951,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
-        return const StopStreamingConfirmDialog();
+        return const AppConfirmDialog(
+          title: '终止本次回答？',
+          message: '会保留当前已经生成的内容，并立即停止后续回复。',
+          confirmLabel: '终止回答',
+          cancelLabel: '继续生成',
+        );
       },
     );
 

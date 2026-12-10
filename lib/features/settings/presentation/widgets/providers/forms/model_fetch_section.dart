@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/app_search_field.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/features/settings/application/providers/model_catalog_workflow.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
@@ -339,32 +341,16 @@ class ModelFetchSectionState extends State<ModelFetchSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppTextField(
+        AppSearchField(
           controller: _searchController,
-          textInputAction: TextInputAction.search,
-          autocorrect: false,
-          enableSuggestions: false,
           onChanged: _updateSearch,
-          decoration: InputDecoration(
-            labelText: '搜索模型 ID',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: '清除搜索',
-                    icon: const Icon(Icons.clear),
-                    onPressed: () {
-                      _searchController.clear();
-                      _updateSearch('');
-                    },
-                  ),
-          ),
+          labelText: '搜索模型 ID',
         ),
         const SizedBox(height: AppSpacing.sm),
         if (_filteredEntries.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: Text('没有匹配的模型')),
+            child: AppEmptyState(icon: Icons.search, title: '没有匹配的模型'),
           ),
       ],
     );

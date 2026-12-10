@@ -61,7 +61,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
     _pageController = PageController(initialPage: widget.initialIndex);
     _zoomAnimationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 200),
+      duration: AppAnimations.shortMovement,
     );
     // 初始化当前页为非缩放状态
     _pageZoomStates[widget.initialIndex] = false;
@@ -132,7 +132,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
           // 与 Android 系统返回的 dismiss 一致；不用 arrow_back 的层级
           // 导航 Up 语义，避免与子路由 push/pop 的方向感混淆。
           Positioned(
-            top: MediaQuery.of(context).padding.top + 8,
+            top: MediaQuery.paddingOf(context).top + 8,
             left: 8,
             child: IconButton(
               icon: const Icon(Icons.close, color: Colors.white),
@@ -143,7 +143,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
           // 页面计数器
           if (widget.imageRequests.length > 1)
             Positioned(
-              top: MediaQuery.of(context).padding.top + 16,
+              top: MediaQuery.paddingOf(context).top + 16,
               right: 16,
               child: Container(
                 padding: const EdgeInsets.symmetric(

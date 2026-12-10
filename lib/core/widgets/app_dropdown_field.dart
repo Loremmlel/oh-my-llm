@@ -37,6 +37,14 @@ class AppDropdownField<T> extends StatefulWidget {
 }
 
 class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
+  final _textWidths = <String, double>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _textWidths.clear();
+  }
+
   var _fieldKey = GlobalKey<FormFieldState<T>>();
   final _focus = FocusNode();
 
@@ -53,6 +61,14 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
   @override
   void didUpdateWidget(AppDropdownField<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.items != widget.items) {
+      final labels = {
+        for (final item in widget.items) _text(item.child),
+        widget.decoration.labelText,
+        widget.decoration.hintText,
+      };
+      _textWidths.removeWhere((label, _) => !labels.contains(label));
+    }
     final selected = _fieldKey.currentState?.value;
     if (selected != null &&
         !widget.items.any((item) => item.value == selected)) {
@@ -67,13 +83,15 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
     _ => null,
   };
 
-  double _measurePreferredWidth(BuildContext context, ThemeData theme) {
+  double _measurePreferredWidth(ThemeData theme) {
+    final direction = Directionality.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
     final style = theme.textTheme.titleMedium;
     final padding =
         (widget.decoration.contentPadding ??
                 theme.inputDecorationTheme.contentPadding ??
                 const EdgeInsets.symmetric(horizontal: AppSpacing.sm))
-            .resolve(Directionality.of(context));
+            .resolve(direction);
     // 箭头、字段内边距和帮助按钮都需要独立空间，不能挤掉选中值。
     final chromeWidth =
         padding.horizontal +
@@ -89,14 +107,18 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
       for (final item in widget.items) _text(item.child),
     ]) {
       if (text == null) continue;
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
-      preferredWidth = math.max(preferredWidth, painter.width + chromeWidth);
-      painter.dispose();
+      final width = _textWidths.putIfAbsent(text, () {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        return width;
+      });
+      preferredWidth = math.max(preferredWidth, width + chromeWidth);
       if (preferredWidth >= AppContentWidths.shortField) break;
     }
     if (widget.items.any((item) => _text(item.child) == null)) {
@@ -118,7 +140,7 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
                 constraints.maxWidth,
                 math.min(
                   AppContentWidths.shortField,
-                  _measurePreferredWidth(context, theme).ceilToDouble(),
+                  _measurePreferredWidth(theme).ceilToDouble(),
                 ),
               );
         return Align(

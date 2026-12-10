@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_constants.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 import 'package:oh_my_llm/features/favorites/application/collections_controller.dart';
 import 'package:oh_my_llm/features/favorites/application/favorites_clock_provider.dart';
@@ -122,9 +123,9 @@ class _DeleteCollectionDialogState
                 onChanged: (value) => setState(() => _disposition = value!),
                 child: Column(
                   children: [
-                    RadioListTile<_CollectionDeleteDisposition>(
+                    const RadioListTile<_CollectionDeleteDisposition>(
                       value: _CollectionDeleteDisposition.move,
-                      title: const Text('移入其他收藏夹'),
+                      title: Text('移入其他收藏夹'),
                     ),
                     if (_disposition == _CollectionDeleteDisposition.move)
                       Padding(
@@ -172,10 +173,7 @@ class _DeleteCollectionDialogState
               if (_errorMessage != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    _errorMessage!,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
+                  child: AppInlineNotice.error(message: _errorMessage!),
                 ),
             ],
           ),

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/features/sync/application/broadcast_prefix_length_provider.dart';
@@ -43,11 +42,7 @@ class InterfaceSelector extends ConsumerWidget {
       ),
       data: (interfaces) {
         if (interfaces.isEmpty) {
-          return AppInlineNotice(
-            message: '未检测到可用网络接口，将使用全局广播',
-            color: Theme.of(context).uiColors.warning,
-            icon: Icons.warning_amber_rounded,
-          );
+          return const AppInlineNotice.warning(message: '未检测到可用网络接口，将使用全局广播');
         }
 
         final selectedIndex = ref.watch(selectedInterfaceIndexProvider);

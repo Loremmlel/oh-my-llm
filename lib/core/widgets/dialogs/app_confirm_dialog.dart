@@ -58,3 +58,20 @@ class AppConfirmDialog extends StatelessWidget {
     );
   }
 }
+
+Future<bool> confirmDiscardChanges(
+  BuildContext context, {
+  required String message,
+  String title = '放弃未保存的修改？',
+  bool isDestructive = false,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => AppConfirmDialog(
+        title: title,
+        message: message,
+        confirmLabel: '放弃修改',
+        isDestructive: isDestructive,
+      ),
+    ) ==
+    true;

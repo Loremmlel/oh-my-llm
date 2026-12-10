@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
 import 'package:oh_my_llm/features/settings/application/providers/llm_model_configs_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/providers/llm_provider_config.dart';
@@ -83,7 +85,7 @@ class _ProviderModelTileState extends ConsumerState<ProviderModelTile> {
               .read(llmProviderConfigsProvider.notifier)
               .deleteModel(providerId: provider.id, modelId: model.id);
           await defaults.clearRememberedModelIdIfMatches(model.id);
-          if (context.mounted) showSettingsSnackbar(context, '模型已删除');
+          if (context.mounted) context.showBubble('模型已删除');
         }
       },
       itemBuilder: (context) => [
@@ -198,10 +200,7 @@ class _ProviderModelTileState extends ConsumerState<ProviderModelTile> {
               if (_error != null)
                 Semantics(
                   liveRegion: true,
-                  child: Text(
-                    _error!,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
+                  child: AppInlineNotice.error(message: _error!),
                 ),
             ],
           );
@@ -226,10 +225,7 @@ class _ProviderModelTileState extends ConsumerState<ProviderModelTile> {
               if (_error != null)
                 Semantics(
                   liveRegion: true,
-                  child: Text(
-                    _error!,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
+                  child: AppInlineNotice.error(message: _error!),
                 ),
             ],
           ),

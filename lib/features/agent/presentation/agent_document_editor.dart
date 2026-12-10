@@ -6,6 +6,7 @@ import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
 import 'package:oh_my_llm/core/widgets/app_field_group.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
@@ -68,13 +69,9 @@ class _DocumentEditorState extends ConsumerState<_DocumentEditor> {
 
   Future<void> _close() async {
     if (_dirty) {
-      final discard = await showDialog<bool>(
-        context: context,
-        builder: (_) => const AppConfirmDialog(
-          title: '放弃未保存的修改？',
-          message: '已保存的文档不受影响。',
-          confirmLabel: '放弃修改',
-        ),
+      final discard = await confirmDiscardChanges(
+        context,
+        message: '已保存的文档不受影响。',
       );
       if (discard != true || !mounted) return;
     }
@@ -102,112 +99,104 @@ class _DocumentEditorState extends ConsumerState<_DocumentEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(agentWorkspaceProvider);
-    final controller = ref.read(agentWorkspaceProvider.notifier);
-    final dialog = PopScope<void>(
-      canPop: _allowClose,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_close());
-      },
-      child: AlertDialog(
-        title: AppHelpTitle(
-          title: widget.document == null ? '新建文档' : '编辑文档',
-          message: _kind == AgentDocumentKind.script
-              ? '开头用 --- 包围 name、description；名称取自 name。元信息在下次主任务末尾追加，全文按需读取并保留。\n\n$agentScriptExample'
-              : '保存后覆盖当前内容，下次运行采用。人物卡正文保存作者设定。',
-        ),
-        content: SizedBox(
-          width: AppContentWidths.readable,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppFieldGroup(
-                children: [
-                  if (_kind != AgentDocumentKind.script)
-                    AppTextField(
-                      controller: _name,
-                      readOnly: widget.document != null,
-                      decoration: const InputDecoration(labelText: '文档名'),
-                    ),
-                  AppDropdownField<AgentDocumentKind>(
-                    key: ValueKey('kind/$_kind'),
-                    initialValue: _kind,
-                    decoration: const InputDecoration(labelText: '资料类型'),
-                    isExpanded: true,
-                    borderRadius: BorderRadius.circular(AppRadii.sm),
-                    items: [
-                      for (final kind in AgentDocumentKind.values)
-                        DropdownMenuItem(
-                          value: kind,
-                          child: Text(agentDocumentKindLabel(kind)),
-                        ),
-                    ],
-                    onChanged: state.busy
-                        ? null
-                        : (kind) {
-                            if (kind != null) setState(() => _kind = kind);
-                          },
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Expanded(
-                child: AppTextField(
-                  controller: _content,
-                  expands: true,
-                  minLines: null,
-                  maxLines: null,
-                  textAlignVertical: TextAlignVertical.top,
-                  decoration: InputDecoration(
-                    labelText: _kind == AgentDocumentKind.characterCard
-                        ? '作者设定'
-                        : '正文',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-              ),
-              if (state.error.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: Text(
-                    state.error,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        actions: [
-          if (_kind == AgentDocumentKind.script && widget.document != null)
-            TextButton(
-              onPressed: () {
-                final progress = controller.scriptProgressFor(widget.document!);
-                showDialog<void>(
-                  context: context,
-                  builder: (_) => DetailDisplayDialog(
-                    title: const Text('本作品剧本备忘'),
-                    child: SelectableText(
-                      progress == null
-                          ? '当前内容尚无备忘。主 Agent 读取剧本后可记录时间起点、未兑现约定与完成依据；进度随作品保留，压缩后仍会提供有效备忘。'
-                          : '${progress.status.label}\n\n${progress.notes}\n\n来源正文：${progress.sourceRoundIds.isEmpty ? '无（仅计划）' : progress.sourceRoundIds.join('、')}',
-                    ),
-                  ),
-                );
-              },
-              child: const Text('剧本备忘'),
-            ),
-          TextButton(onPressed: _close, child: const Text('取消')),
-          FilledButton(
-            onPressed: state.busy ? null : _save,
-            child: const Text('保存'),
-          ),
-        ],
-      ),
+    final state = ref.watch(
+      agentWorkspaceProvider.select((s) => (busy: s.busy, error: s.error)),
     );
-    return AppDialogActions(
-      onCancel: _close,
+    final controller = ref.read(agentWorkspaceProvider.notifier);
+    final dialog = AlertDialog(
+      title: AppHelpTitle(
+        title: widget.document == null ? '新建文档' : '编辑文档',
+        message: _kind == AgentDocumentKind.script
+            ? '开头用 --- 包围 name、description；名称取自 name。元信息在下次主任务末尾追加，全文按需读取并保留。\n\n$agentScriptExample'
+            : '保存后覆盖当前内容，下次运行采用。人物卡正文保存作者设定。',
+      ),
+      content: SizedBox(
+        width: AppContentWidths.readable,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppFieldGroup(
+              children: [
+                if (_kind != AgentDocumentKind.script)
+                  AppTextField(
+                    controller: _name,
+                    readOnly: widget.document != null,
+                    decoration: const InputDecoration(labelText: '文档名'),
+                  ),
+                AppDropdownField<AgentDocumentKind>(
+                  key: ValueKey('kind/$_kind'),
+                  initialValue: _kind,
+                  decoration: const InputDecoration(labelText: '资料类型'),
+                  isExpanded: true,
+                  borderRadius: BorderRadius.circular(AppRadii.sm),
+                  items: [
+                    for (final kind in AgentDocumentKind.values)
+                      DropdownMenuItem(
+                        value: kind,
+                        child: Text(agentDocumentKindLabel(kind)),
+                      ),
+                  ],
+                  onChanged: state.busy
+                      ? null
+                      : (kind) {
+                          if (kind != null) setState(() => _kind = kind);
+                        },
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(
+              child: AppTextField(
+                controller: _content,
+                expands: true,
+                minLines: null,
+                maxLines: null,
+                textAlignVertical: TextAlignVertical.top,
+                decoration: InputDecoration(
+                  labelText: _kind == AgentDocumentKind.characterCard
+                      ? '作者设定'
+                      : '正文',
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ),
+            if (state.error.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: AppInlineNotice.error(message: state.error),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        if (_kind == AgentDocumentKind.script && widget.document != null)
+          TextButton(
+            onPressed: () {
+              final progress = controller.scriptProgressFor(widget.document!);
+              showDialog<void>(
+                context: context,
+                builder: (_) => DetailDisplayDialog(
+                  title: const Text('本作品剧本备忘'),
+                  child: SelectableText(
+                    progress == null
+                        ? '当前内容尚无备忘。主 Agent 读取剧本后可记录时间起点、未兑现约定与完成依据；进度随作品保留，压缩后仍会提供有效备忘。'
+                        : '${progress.status.label}\n\n${progress.notes}\n\n来源正文：${progress.sourceRoundIds.isEmpty ? '无（仅计划）' : progress.sourceRoundIds.join('、')}',
+                  ),
+                ),
+              );
+            },
+            child: const Text('剧本备忘'),
+          ),
+        TextButton(onPressed: _close, child: const Text('取消')),
+        FilledButton(
+          onPressed: state.busy ? null : _save,
+          child: const Text('保存'),
+        ),
+      ],
+    );
+    return AppFormGuard(
+      canPop: _allowClose,
+      onRequestLeave: _close,
       onSubmit: state.busy ? null : _save,
       child: dialog,
     );

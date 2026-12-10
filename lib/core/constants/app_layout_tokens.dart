@@ -44,6 +44,9 @@ final class AppInteractionSizes {
 final class AppAnimations {
   const AppAnimations._();
 
+  static const Duration shortMovement = Duration(milliseconds: 200);
+  static const Duration fadeTransition = Duration(milliseconds: 300);
+
   /// 快速 UI 过渡：配色高亮、图标旋转、选中态、按钮显隐等。
   static const Duration quickTransition = Duration(milliseconds: 167);
 

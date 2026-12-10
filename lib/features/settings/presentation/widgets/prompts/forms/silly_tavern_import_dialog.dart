@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/utils/app_utils.dart';
 import 'package:oh_my_llm/core/widgets/app_dropdown_field.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/features/settings/application/ports/preset_import_source.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
@@ -121,10 +122,7 @@ class _SillyTavernImportDialogState
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-              child: SelectableText(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
+              child: AppInlineNotice.error(message: _error!),
             ),
           if (source != null && plan != null) ...[
             const SizedBox(height: AppSpacing.md),

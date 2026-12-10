@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 
 class _SettingsFormDialogScope extends InheritedWidget {
@@ -122,76 +123,67 @@ class _SettingsFormDialogScaffoldState
     // 路由回到可正常关闭状态。独立页面同时支持未保存修改拦截。
     return _SettingsFormDialogScope(
       onResetScrollToTop: _resetScrollToTop,
-      child: AppDialogActions(
+      child: AppFormGuard(
         onSubmit: (widget.isSaving || !widget.submitEnabled)
             ? null
             : widget.onSubmit,
-        child: PopScope<void>(
-          canPop: !widget.isSaving && (!widget.fullPage || widget.canPopPage),
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop && !widget.isSaving) {
-              widget.onRequestLeave?.call();
-            }
-          },
-          child: widget.fullPage
-              ? Scaffold(
-                  // 正文内部的滚动视口也必须避让键盘，否则滚到末尾仍会被遮住。
-                  resizeToAvoidBottomInset: true,
-                  appBar: AppBar(
-                    title: widget.helpText == null
-                        ? Text(widget.title)
-                        : AppHelpTitle(
-                            title: widget.title,
-                            message: widget.helpText!,
-                          ),
-                    actions: [
-                      TextButton(
-                        onPressed: widget.isSaving
+        canPop: !widget.isSaving && (!widget.fullPage || widget.canPopPage),
+        onRequestLeave: widget.isSaving ? null : widget.onRequestLeave,
+        child: widget.fullPage
+            ? Scaffold(
+                // 正文内部的滚动视口也必须避让键盘，否则滚到末尾仍会被遮住。
+                resizeToAvoidBottomInset: true,
+                appBar: AppBar(
+                  title: widget.helpText == null
+                      ? Text(widget.title)
+                      : AppHelpTitle(
+                          title: widget.title,
+                          message: widget.helpText!,
+                        ),
+                  actions: [
+                    TextButton(
+                      onPressed: widget.isSaving
+                          ? null
+                          : () => Navigator.of(context).maybePop(),
+                      child: const Text('取消'),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: FilledButton(
+                        onPressed: (widget.isSaving || !widget.submitEnabled)
                             ? null
-                            : () => Navigator.of(context).maybePop(),
-                        child: const Text('取消'),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 16),
-                        child: FilledButton(
-                          onPressed: (widget.isSaving || !widget.submitEnabled)
-                              ? null
-                              : widget.onSubmit,
-                          child: Text(
-                            widget.isSaving
-                                ? widget.savingLabel
-                                : widget.submitLabel,
-                          ),
+                            : widget.onSubmit,
+                        child: Text(
+                          widget.isSaving
+                              ? widget.savingLabel
+                              : widget.submitLabel,
                         ),
                       ),
-                    ],
-                  ),
-                  body: SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (widget.errorText != null)
-                            _buildErrorBanner(context),
-                          Expanded(child: LayoutBuilder(builder: _buildForm)),
-                        ],
-                      ),
+                    ),
+                  ],
+                ),
+                body: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.errorText != null)
+                          _buildErrorBanner(context),
+                        Expanded(child: LayoutBuilder(builder: _buildForm)),
+                      ],
                     ),
                   ),
-                )
-              : _buildAlertDialog(context),
-        ),
+                ),
+              )
+            : _buildAlertDialog(context),
       ),
     );
   }
 
   Widget _buildErrorBanner(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      widget.errorText!,
-      style: TextStyle(color: Theme.of(context).colorScheme.error),
-    ),
+    child: AppInlineNotice.error(message: widget.errorText!),
   );
 
   Widget _buildAlertDialog(BuildContext context) {

@@ -225,7 +225,9 @@ class _MediaRootDirectoryConfigurationState
 
   @override
   Widget build(BuildContext context) {
-    final running = ref.watch(syncServerControllerProvider).isRunning;
+    final running = ref.watch(
+      syncServerControllerProvider.select((s) => s.isRunning),
+    );
     return AppTextField(
       controller: _controller,
       readOnly: true,

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/utils/app_utils.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
+import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
 import 'package:oh_my_llm/features/favorites/domain/models/favorite.dart';
 
 /// 收藏夹分页列表中的单行条目。
@@ -50,142 +50,133 @@ class FavoriteListItem extends StatelessWidget {
     final titleText = favorite.displayTitle;
     final previewText = favorite.assistantContent.trim();
 
-    return AnimatedContainer(
-      duration: AppAnimations.quickTransition,
-      curve: AppAnimations.standardCurve,
-      decoration: BoxDecoration(
-        color: selected
-            ? theme.uiColors.selection
-            : theme.uiColors.selection.withValues(alpha: 0),
-        border: Border(
-          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
-        ),
+    return AppSelectableSurface(
+      selected: selected,
+      border: Border(
+        bottom: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: selectionMode ? onSelectToggle : onTap,
-          onLongPress: selectionMode ? null : onSelectToggle,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide =
-                    constraints.maxWidth /
-                        MediaQuery.textScalerOf(context).scale(1) >=
-                    AppBreakpoints.contentMasterDetail;
-                final metaColor = theme.colorScheme.onSurfaceVariant;
+      child: InkWell(
+        onTap: selectionMode ? onSelectToggle : onTap,
+        onLongPress: selectionMode ? null : onSelectToggle,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide =
+                  constraints.maxWidth /
+                      MediaQuery.textScalerOf(context).scale(1) >=
+                  AppBreakpoints.contentMasterDetail;
+              final metaColor = theme.colorScheme.onSurfaceVariant;
 
-                final modelMeta = _MetaLabel(
-                  icon: Icons.smart_toy_outlined,
-                  text: favorite.assistantModelDisplayName,
-                );
-                final timeMeta = _MetaLabel(
-                  icon: Icons.schedule_rounded,
-                  text: formatDateTime(favorite.createdAt),
-                );
-                final sourceTitle =
-                    favorite.sourceConversationTitle?.trim() ?? '';
-                final sourceMeta = _MetaLabel(
-                  icon: Icons.chat_bubble_outline,
-                  text: sourceTitle.isEmpty ? '来源未命名' : sourceTitle,
-                );
-                final metadata = Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if ((favorite.sourceConversationId ?? '').isNotEmpty)
-                      sourceMeta,
-                    modelMeta,
-                    timeMeta,
-                  ],
-                );
-                final actions = Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
+              final modelMeta = _MetaLabel(
+                icon: Icons.smart_toy_outlined,
+                text: favorite.assistantModelDisplayName,
+              );
+              final timeMeta = _MetaLabel(
+                icon: Icons.schedule_rounded,
+                text: formatDateTime(favorite.createdAt),
+              );
+              final sourceTitle =
+                  favorite.sourceConversationTitle?.trim() ?? '';
+              final sourceMeta = _MetaLabel(
+                icon: Icons.chat_bubble_outline,
+                text: sourceTitle.isEmpty ? '来源未命名' : sourceTitle,
+              );
+              final metadata = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if ((favorite.sourceConversationId ?? '').isNotEmpty)
+                    sourceMeta,
+                  modelMeta,
+                  timeMeta,
+                ],
+              );
+              final actions = Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: onTap,
+                    icon: const Icon(Icons.article_outlined, size: 18),
+                    label: const Text('查看全文'),
+                  ),
+                  if (onSourceRequested != null)
                     TextButton.icon(
-                      onPressed: onTap,
-                      icon: const Icon(Icons.article_outlined, size: 18),
-                      label: const Text('查看全文'),
+                      onPressed: onSourceRequested,
+                      icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                      label: const Text('查看来源对话'),
                     ),
-                    if (onSourceRequested != null)
-                      TextButton.icon(
-                        onPressed: onSourceRequested,
-                        icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                        label: const Text('查看来源对话'),
-                      ),
-                    _RowOverflowMenu(
-                      onSelectRequested: onSelectToggle,
-                      onMoveRequested: onMoveRequested,
-                      onDeleteRequested: onDeleteRequested,
-                    ),
-                  ],
-                );
+                  _RowOverflowMenu(
+                    onSelectRequested: onSelectToggle,
+                    onMoveRequested: onMoveRequested,
+                    onDeleteRequested: onDeleteRequested,
+                  ),
+                ],
+              );
 
-                final summary = Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+              final summary = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titleText,
+                    style: theme.textTheme.titleMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (previewText.isNotEmpty) ...[
+                    const SizedBox(height: 4),
                     Text(
-                      titleText,
-                      style: theme.textTheme.titleMedium,
+                      previewText,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: metaColor,
+                        fontFamily: 'Noto Serif SC',
+                        fontFamilyFallback: const ['Noto Sans SC'],
+                        height: 1.7,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (previewText.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        previewText,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: metaColor,
-                          fontFamily: 'Noto Serif SC',
-                          fontFamilyFallback: const ['Noto Sans SC'],
-                          height: 1.7,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    // 窄侧：模型与时间并入摘要下方一行；宽侧由右侧元信息列承担。
-                    if (!isWide) ...[
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          if ((favorite.sourceConversationId ?? '').isNotEmpty)
-                            sourceMeta,
-                          modelMeta,
-                          timeMeta,
-                        ],
-                      ),
-                    ],
-                    if (!isWide && !selectionMode) actions,
                   ],
-                );
+                  // 窄侧：模型与时间并入摘要下方一行；宽侧由右侧元信息列承担。
+                  if (!isWide) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      children: [
+                        if ((favorite.sourceConversationId ?? '').isNotEmpty)
+                          sourceMeta,
+                        modelMeta,
+                        timeMeta,
+                      ],
+                    ),
+                  ],
+                  if (!isWide && !selectionMode) actions,
+                ],
+              );
 
-                return Row(
-                  children: [
-                    if (selectionMode)
-                      AppEntranceTransition(
-                        offset: const Offset(-6, 0),
-                        child: Checkbox(
-                          value: selected,
-                          onChanged: (_) => onSelectToggle(),
-                          semanticLabel: '选择$titleText',
-                        ),
+              return Row(
+                children: [
+                  if (selectionMode)
+                    AppEntranceTransition(
+                      offset: const Offset(-6, 0),
+                      child: Checkbox(
+                        value: selected,
+                        onChanged: (_) => onSelectToggle(),
+                        semanticLabel: '选择$titleText',
                       ),
-                    Expanded(child: summary),
-                    if (isWide) ...[
-                      const SizedBox(width: AppSpacing.lg),
-                      SizedBox(width: 208, child: metadata),
-                    ],
-                    if (isWide && !selectionMode) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      actions,
-                    ],
+                    ),
+                  Expanded(child: summary),
+                  if (isWide) ...[
+                    const SizedBox(width: AppSpacing.lg),
+                    SizedBox(width: 208, child: metadata),
                   ],
-                );
-              },
-            ),
+                  if (isWide && !selectionMode) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    actions,
+                  ],
+                ],
+              );
+            },
           ),
         ),
       ),

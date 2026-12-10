@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
@@ -46,14 +47,10 @@ class _ChatAssistantMessageEditorScreenState
   Future<void> _confirmLeave() async {
     if (_saving || _confirmingLeave) return;
     _confirmingLeave = true;
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (_) => const AppConfirmDialog(
-        title: '放弃未保存的修改？',
-        message: '返回后，本次对助手消息的修改将丢失。',
-        confirmLabel: '放弃修改',
-        isDestructive: true,
-      ),
+    final discard = await confirmDiscardChanges(
+      context,
+      message: '返回后，本次对助手消息的修改将丢失。',
+      isDestructive: true,
     );
     _confirmingLeave = false;
     if (mounted && discard == true) context.pop();
@@ -91,54 +88,53 @@ class _ChatAssistantMessageEditorScreenState
     if (_original == null) {
       return Scaffold(
         appBar: AppBar(title: title),
-        body: const Center(child: Text('助手消息不存在')),
+        body: const AppEmptyState(
+          icon: Icons.chat_bubble_outline,
+          title: '助手消息不存在',
+        ),
       );
     }
 
     final canSave = !_saving && !ref.watch(isChatBusyProvider);
     return ListenableBuilder(
       listenable: _content,
-      builder: (context, child) => PopScope<void>(
+      builder: (context, child) => AppFormGuard(
         canPop: !_saving && !_content.hasTextChanges,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) unawaited(_confirmLeave());
-        },
+        onRequestLeave: _confirmLeave,
+        onSubmit: canSave ? _save : null,
         child: child!,
       ),
-      child: AppDialogActions(
-        onSubmit: canSave ? _save : null,
-        child: Scaffold(
-          appBar: AppBar(
-            title: title,
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.md),
-                child: FilledButton(
-                  onPressed: canSave ? _save : null,
-                  child: Text(_saving ? '保存中…' : '保存'),
-                ),
+      child: Scaffold(
+        appBar: AppBar(
+          title: title,
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.md),
+              child: FilledButton(
+                onPressed: canSave ? _save : null,
+                child: Text(_saving ? '保存中…' : '保存'),
               ),
-            ],
-          ),
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppContentWidths.form,
-                  ),
-                  child: AppTextField(
-                    controller: _content,
-                    readOnly: _saving,
-                    expands: true,
-                    maxLines: null,
-                    textAlignVertical: TextAlignVertical.top,
-                    keyboardType: TextInputType.multiline,
-                    decoration: InputDecoration(
-                      labelText: '正文',
-                      errorText: _error,
-                    ),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppContentWidths.form,
+                ),
+                child: AppTextField(
+                  controller: _content,
+                  readOnly: _saving,
+                  expands: true,
+                  maxLines: null,
+                  textAlignVertical: TextAlignVertical.top,
+                  keyboardType: TextInputType.multiline,
+                  decoration: InputDecoration(
+                    labelText: '正文',
+                    errorText: _error,
                   ),
                 ),
               ),

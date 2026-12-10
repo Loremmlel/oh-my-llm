@@ -17,7 +17,7 @@
 - 编辑助手消息使用独立页面，只加载和保存正文。SQLite 按原消息 ID 更新正文，不触发模型请求或改动消息树。
 - 树操作集中在 [chat_message_tree.dart](application/sessions/chat_message_tree.dart)：resolveMessageTreeState、appendNodeToTree、replaceAssistantMessageInTree、removeNodeFromTree。
 - 推理与正文在三处保持分离：ChatMessage 的 content / reasoningContent 分别 JSON 序列化；SQLite 的 `content TEXT NOT NULL` / `reasoning_content TEXT NOT NULL DEFAULT ''`；UI 的 ReasoningPanel 仅非空时独立显示。
-- 聊天错误嵌入 assistant 气泡的 `ChatInlineErrorCard` / `ChatInlineEmptyReplyCard`；不使用 showSnackBar 或错误 Dialog，showDialog 仅用于删除、重命名、序列选择等确认操作。
+- 聊天错误嵌入 assistant 气泡的 `AppInlineNotice.error` / `AppInlineNotice.warning`；不使用 showSnackBar 或错误 Dialog，showDialog 仅用于删除、重命名、序列选择等确认操作。
 - 未手动命名时标题取首条用户消息的 `normalizedContent.characters.take(15)`；`hasCustomTitle` 判断 title 非 null 且 trim 后非空。手动命名后历史列表不显示预览。历史搜索只匹配标题与用户消息，不匹配 assistant 回复。
 
 ## 请求准备与文本政策

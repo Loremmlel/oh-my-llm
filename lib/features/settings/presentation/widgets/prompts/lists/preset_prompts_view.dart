@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_help_button.dart';
-
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/preset_prompt.dart';
-import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_empty_state.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/settings_table_row.dart';
 
 const _columnFlexes = [4, 4, 2, 3, 5];
@@ -28,7 +28,8 @@ class PresetPromptsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (templates.isEmpty) {
-      return const SettingsEmptyState(
+      return const AppEmptyState(
+        minHeight: 200,
         icon: Icons.notes_rounded,
         title: '还没有预设 Prompt',
         description: '新增预设后即可在聊天中使用。',
@@ -235,10 +236,7 @@ class _PresetPromptRowState extends State<PresetPromptRow> {
             liveRegion: true,
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.xs),
-              child: Text(
-                _error!,
-                style: TextStyle(color: theme.colorScheme.error),
-              ),
+              child: AppInlineNotice.error(message: _error!),
             ),
           ),
       ],

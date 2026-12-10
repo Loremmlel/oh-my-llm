@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_data.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_provider.dart';
@@ -59,14 +60,13 @@ class _NotificationBubbleStackState
     if (_displayed.isEmpty) return const SizedBox.shrink();
 
     // 在 build 顶部一次获取 MediaQuery，避免后续多次树遍历。
-    final mq = MediaQuery.of(context);
-    final topPadding = mq.padding.top + 8;
+    final topPadding = MediaQuery.paddingOf(context).top + 8;
 
     return Positioned(
       top: topPadding,
       right: 8,
       child: SizedBox(
-        width: _bubbleWidth(mq.size.width),
+        width: _bubbleWidth(MediaQuery.sizeOf(context).width),
         child: AnimatedList(
           key: _listKey,
           shrinkWrap: true,
@@ -103,7 +103,7 @@ class _NotificationBubbleStackState
         listState.removeItem(
           i,
           (context, animation) => _buildRemoveItem(oldList[i], animation),
-          duration: const Duration(milliseconds: 200),
+          duration: AppAnimations.shortMovement,
         );
       }
     }
@@ -111,7 +111,7 @@ class _NotificationBubbleStackState
     // 正序插入。
     for (var i = 0; i < newIds.length; i += 1) {
       if (!oldIdSet.contains(newIds[i])) {
-        listState.insertItem(i, duration: const Duration(milliseconds: 300));
+        listState.insertItem(i, duration: AppAnimations.fadeTransition);
       }
     }
   }

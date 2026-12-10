@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/utils/app_utils.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/fixed_prompt_sequences_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/memory_prompts_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/preset_prompts_controller.dart';
@@ -24,7 +25,10 @@ Widget _buildEntityEditorRoute<T>({
   if (entityId != null && entity == null) {
     return Scaffold(
       appBar: AppBar(title: Text('$targetName不存在')),
-      body: Center(child: Text('该$targetName可能已被删除，请返回$listName列表。')),
+      body: AppEmptyState(
+        icon: Icons.description_outlined,
+        title: '该$targetName可能已被删除，请返回$listName列表。',
+      ),
     );
   }
   return builder(entity);

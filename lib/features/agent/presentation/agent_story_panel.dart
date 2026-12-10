@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart'
-    as smooth_md;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
@@ -15,13 +14,17 @@ class AgentStoryActions extends ConsumerWidget {
   const AgentStoryActions({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(agentWorkspaceProvider);
+    final state = ref.watch(
+      agentWorkspaceProvider.select(
+        (s) => (latestRound: s.latestRound, busy: s.busy),
+      ),
+    );
     final round = state.latestRound;
     if (round == null) return const SizedBox.shrink();
     final controller = ref.read(agentWorkspaceProvider.notifier);
     final pending = round.status == AgentStoryRoundStatus.pending;
     Future<void> withdraw() async {
-      final draft = state.workspace!.draft;
+      final draft = ref.read(agentWorkspaceProvider).workspace!.draft;
       if (draft.isNotEmpty && draft != round.beforeWorkspace.draft) {
         final confirmed = await showDialog<bool>(
           context: context,
@@ -93,7 +96,15 @@ class AgentStoryPanel extends ConsumerWidget {
   const AgentStoryPanel({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(agentWorkspaceProvider);
+    final state = ref.watch(
+      agentWorkspaceProvider.select(
+        (s) => (
+          storyRounds: s.storyRounds,
+          storyState: s.storyState,
+          workspaceId: s.workspace?.id,
+        ),
+      ),
+    );
     final rounds = state.storyRounds;
     final prose = rounds
         .where(
@@ -120,7 +131,7 @@ class AgentStoryPanel extends ConsumerWidget {
                 ),
               for (final table in AgentStateTable.values)
                 _StateTable(
-                  key: ValueKey('${state.workspace?.id}/${table.name}'),
+                  key: ValueKey('${state.workspaceId}/${table.name}'),
                   table: table,
                   rows: state.storyState.rows
                       .where((r) => r.table == table)
@@ -134,7 +145,7 @@ class AgentStoryPanel extends ConsumerWidget {
         }
         if (index > prose.length) {
           return _RoundHistory(
-            key: ValueKey('${state.workspace?.id}/history'),
+            key: ValueKey('${state.workspaceId}/history'),
             rounds: rounds,
           );
         }
@@ -148,16 +159,9 @@ class AgentStoryPanel extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.xs),
-              child: ReadingMarkdownMaterial(
-                child: smooth_md.SmoothMarkdown(
-                  data: round.document.content,
-                  selectable: true,
-                  contextMenuBuilder: readingMarkdownContextMenuBuilder,
-                  styleSheet: readingMarkdownStyle(
-                    Theme.of(context),
-                    fontSize: 18,
-                  ),
-                ),
+              child: ReadingMarkdownView(
+                content: round.document.content,
+                fontSize: 18,
               ),
             ),
           ],
@@ -192,7 +196,7 @@ class _RoundHistoryState extends State<_RoundHistory> {
           }),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.pushNamed(
-            'agentRun',
+            AppRouteName.agentRun,
             pathParameters: {
               'workspaceId': round.beforeWorkspace.id,
               'runId': round.id,

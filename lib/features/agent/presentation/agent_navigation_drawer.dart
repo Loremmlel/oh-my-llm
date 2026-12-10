@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
-import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
+import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
+import 'package:oh_my_llm/core/widgets/app_search_field.dart';
+import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
 import 'package:oh_my_llm/core/widgets/app_side_drawer.dart';
-import 'package:oh_my_llm/core/widgets/app_text_field.dart';
-import 'package:oh_my_llm/core/widgets/dialogs/rename_conversation_dialog.dart';
+import 'package:oh_my_llm/core/widgets/dialogs/app_text_input_dialog.dart';
 import 'package:oh_my_llm/features/agent/application/agent_workspace_controller.dart';
 
 class AgentNavigationDrawer extends ConsumerStatefulWidget {
@@ -27,10 +29,11 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
   Future<void> _rename(String id, String title) async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => RenameConversationDialog(
-        initialTitle: title,
+      builder: (_) => AppTextInputDialog(
+        validator: AppTextInputDialog.requireTitle,
+        initialValue: title,
         title: '重命名作品',
-        labelText: '作品名称',
+        decoration: const InputDecoration(labelText: '作品名称'),
       ),
     );
     if (name != null && mounted) {
@@ -40,7 +43,16 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(agentWorkspaceProvider);
+    final state = ref.watch(
+      agentWorkspaceProvider.select(
+        (s) => (
+          workspaces: s.workspaces,
+          busy: s.busy,
+          error: s.error,
+          workspaceId: s.workspace?.id,
+        ),
+      ),
+    );
     final controller = ref.read(agentWorkspaceProvider.notifier);
     final query = _search.text.trim().toLowerCase();
     final entries = state.workspaces
@@ -85,33 +97,11 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                     Expanded(
                       child: Semantics(
                         label: '搜索作品',
-                        child: AppTextField(
+                        child: AppSearchField(
                           controller: _search,
                           focusNode: _searchFocus,
                           onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            hintText: '搜索作品',
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: AppSpacing.xs,
-                            ),
-                            prefixIcon: const Icon(Icons.search, size: 18),
-                            prefixIconConstraints: const BoxConstraints(
-                              minWidth: 36,
-                              minHeight: 36,
-                            ),
-                            suffixIcon: _search.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: '清除搜索',
-                                    icon: const Icon(Icons.clear, size: 18),
-                                    onPressed: () {
-                                      setState(_search.clear);
-                                      _searchFocus.requestFocus();
-                                    },
-                                  ),
-                          ),
+                          hintText: '搜索作品',
                         ),
                       ),
                     ),
@@ -136,12 +126,7 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                 if (state.error.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                    child: Text(
-                      state.error,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
+                    child: AppInlineNotice.error(message: state.error),
                   ),
               ],
             ),
@@ -149,7 +134,10 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
           const Divider(height: 1),
           Expanded(
             child: entries.isEmpty
-                ? Center(child: Text(query.isEmpty ? '新建作品后开始写作' : '没有匹配的作品'))
+                ? AppEmptyState(
+                    icon: Icons.search,
+                    title: query.isEmpty ? '新建作品后开始写作' : '没有匹配的作品',
+                  )
                 : ListView.builder(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.sm,
@@ -158,57 +146,42 @@ class _AgentNavigationDrawerState extends ConsumerState<AgentNavigationDrawer> {
                     itemCount: entries.length,
                     itemBuilder: (context, index) {
                       final entry = entries[index];
-                      final isSelected = entry.id == state.workspace?.id;
-                      final selectionColor = Theme.of(context)
-                          .uiColors
-                          .selection;
+                      final isSelected = entry.id == state.workspaceId;
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 1),
-                        child: AnimatedContainer(
-                          duration: AppAnimations.quickTransition,
-                          curve: AppAnimations.standardCurve,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? selectionColor
-                                : selectionColor.withValues(alpha: 0),
-                            borderRadius: BorderRadius.circular(AppRadii.sm),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: ListTile(
-                              dense: true,
-                              visualDensity: const VisualDensity(vertical: -1),
-                              contentPadding: const EdgeInsets.only(
-                                left: AppSpacing.sm,
-                                right: AppSpacing.xxs,
+                        child: AppSelectableSurface(
+                          selected: isSelected,
+                          borderRadius: BorderRadius.circular(AppRadii.sm),
+                          child: ListTile(
+                            dense: true,
+                            visualDensity: const VisualDensity(vertical: -1),
+                            contentPadding: const EdgeInsets.only(
+                              left: AppSpacing.sm,
+                              right: AppSpacing.xxs,
+                            ),
+                            selected: isSelected,
+                            selectedTileColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadii.sm),
+                            ),
+                            enabled: !state.busy,
+                            title: Tooltip(
+                              message: entry.title,
+                              child: Text(
+                                entry.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              selected: isSelected,
-                              selectedTileColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadii.sm,
-                                ),
-                              ),
-                              enabled: !state.busy,
-                              title: Tooltip(
-                                message: entry.title,
-                                child: Text(
-                                  entry.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              trailing: IconButton(
-                                tooltip: '重命名作品「${entry.title}」',
-                                icon: const Icon(Icons.edit_outlined),
-                                onPressed: state.busy
-                                    ? null
-                                    : () => _rename(entry.id, entry.title),
-                              ),
-                              onTap: () => select(
-                                () => controller.selectWorkspace(entry.id),
-                              ),
+                            ),
+                            trailing: IconButton(
+                              tooltip: '重命名作品「${entry.title}」',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: state.busy
+                                  ? null
+                                  : () => _rename(entry.id, entry.title),
+                            ),
+                            onTap: () => select(
+                              () => controller.selectWorkspace(entry.id),
                             ),
                           ),
                         ),

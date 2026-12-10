@@ -19,6 +19,7 @@ lib/
 - presentation 经 application Provider 访问业务，不直接依赖 data 或 core/persistence。domain 保持纯 Dart，不反向依赖其它层；application、data 均不依赖 presentation。
 - application Provider 直接绑定同 feature 的默认实现。多实现、跨平台或需要测试替身时保留接口，测试只覆盖实际替换的 Provider。
 - 跨 feature 使用 application 或 domain，保持功能依赖无环；平台接线与需要反转依赖的跨功能组合由 app 持有。feature 不导入其他 feature 的 data、app/composition、app/platform 或 LLM 协议实现。
+- 跨 feature 复用的界面组件归入 `core/widgets`。
 - `dart run tool/check_import_boundaries.dart` 检查分层、跨功能依赖与功能环。
 
 ## 启动与持久化分工
