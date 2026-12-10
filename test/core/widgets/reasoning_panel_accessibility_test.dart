@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/widgets/reasoning_panel.dart';
 
-import '../../helpers/async/stream_markdown_test_animation.dart';
+import '../../helpers/async/widget_test_animation.dart';
 
 Widget _wrap(String content, {bool isStreaming = false}) {
   return MaterialApp(

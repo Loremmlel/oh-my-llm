@@ -198,32 +198,8 @@ void main() {
       isA<SettingsImportNoChanges>(),
     );
   });
-  test('九项 typed fixture 可从全量导出导入到新容器', () async {
-    final source = await _newContainer();
-    await _seedFixtures(source.container);
-    final exported = source.coordinator.exportGroups(
-      SettingsTransferGroup.values.toSet(),
-    ) as SettingsExportBatch;
-    final destination = await _newContainer();
 
-    final ready = destination.coordinator.prepareDocument(
-      exported.document,
-    ) as SettingsImportReady;
-    expect(
-      await ready.batch.execute(confirmedSensitive: true),
-      isA<SettingsImportSuccess>(),
-    );
-    final reexported = destination.coordinator.exportGroups(
-      SettingsTransferGroup.values.toSet(),
-    ) as SettingsExportBatch;
-
-    expect(
-      _sanitize(reexported.document.sections),
-      _sanitize(exported.document.sections),
-    );
-  });
-
-  test('生产导出精确包含可传输分组，字段与敏感性符合当前协议', () async {
+  test('全量导出按协议排序并在敏感确认后写入新容器，重复执行被拒绝', () async {
     final (:coordinator, :container) = await _newContainer();
     await _seedFixtures(container);
     final batch = coordinator.exportGroups(
@@ -239,7 +215,7 @@ void main() {
     );
     expect(batch.containsSensitive, isTrue);
     final actualSections = batch.document.sections;
-    final document = SettingsTransferDocument(sections: actualSections);
+    final document = batch.document;
 
     expect(actualSections.keys.toList(), expectedSectionKeys);
     expect(document.toJson()['formatVersion'], expectedFormatVersion);
@@ -257,6 +233,64 @@ void main() {
           as Map)['value'],
       'test-header-secret',
     );
+    expect(batch.summaryItems.map((item) => item.key), expectedSectionKeys);
+    expect(
+      batch.exposeJson(confirmedSensitive: false),
+      isA<SettingsExportSensitiveConfirmationRequired>(),
+    );
+    final exposed =
+        batch.exposeJson(confirmedSensitive: true) as SettingsExportJsonExposed;
+    expect(exposed.text, contains('test-provider-secret'));
+
+    final destination = await _newContainer();
+    final ready = destination.coordinator.prepareJson(
+      exposed.text,
+    ) as SettingsImportReady;
+    expect(
+      ready.batch.summaryItems.map((item) => item.key),
+      expectedSectionKeys,
+    );
+    expect(
+      await ready.batch.execute(confirmedSensitive: false),
+      isA<SettingsImportSensitiveConfirmationRequired>(),
+    );
+    expect(destination.container.read(llmProviderConfigsProvider), isEmpty);
+    expect(destination.container.read(memoryPromptsProvider), isEmpty);
+    expect(
+      await ready.batch.execute(confirmedSensitive: true),
+      isA<SettingsImportSuccess>(),
+    );
+    expect(
+      await ready.batch.execute(confirmedSensitive: true),
+      isA<SettingsImportAlreadyConsumed>(),
+    );
+    final reexported = destination.coordinator.exportGroups(
+      SettingsTransferGroup.values.toSet(),
+    ) as SettingsExportBatch;
+    expect(reexported.document.sections, document.sections);
+  });
+
+  test('空提示词集合省略，预览后本地新增同一项会刷新合并计数且不写入', () async {
+    final (:coordinator, :container) = await _newContainer();
+    expect(
+      coordinator.exportGroups({SettingsTransferGroup.prompts}),
+      isA<SettingsExportNoContent>(),
+    );
+    final first = _memoryFixture();
+    final second = TestFixtures.memoryPrompt(id: 'another');
+    final ready = coordinator.prepareDocument(
+      SettingsTransferDocument(
+        sections: {
+          'memoryPrompts': [first.toJson(), second.toJson()],
+        },
+      ),
+    ) as SettingsImportReady;
+    await container.read(memoryPromptsProvider.notifier).upsert(first);
+    final stale = await ready.batch.execute(
+      confirmedSensitive: false,
+    ) as SettingsImportStalePreview;
+    expect(stale.refreshedBatch.summaryItems.single.count, 1);
+    expect(container.read(memoryPromptsProvider), [first]);
   });
 
   test('服务商专用合并保留本地身份并追加新模型', () async {
@@ -465,6 +499,14 @@ void main() {
 
   test('Header 与输出规则的空对象保留清空语义且摘要不泄露内容', () async {
     final (:coordinator, :container) = await _newContainer();
+    final empty = coordinator.exportGroups({
+      SettingsTransferGroup.network,
+    }) as SettingsExportBatch;
+    expect(
+      empty.summaryItems.single.action,
+      SettingsTransferSummaryAction.clear,
+    );
+    expect(empty.document.sections['customHeaders'], {'headers': <Object?>[]});
     await container
         .read(customHeadersProvider.notifier)
         .save(_headersFixture());

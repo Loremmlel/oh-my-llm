@@ -23,4 +23,4 @@
 - 异步优先等待 Provider 状态、受控 stream、Completer、Repository ACK 或 IO Future 等完成信号。有限动画可直接 `pumpAndSettle()`；不要以任意延迟或无条件 settle 代替完成信号。
 - finder 优先可见文本、Semantics 和稳定交互，不依赖内部 widget 结构或像素位置。测试必须执行到断言，不用条件 early-return 掩盖未验证分支。
 - 连贯用户操作可合并成少量场景，不按行数机械拆分。
-- 只有 `*_test.dart` 自动发现；现有 `*_cases.dart` 必须由有效入口注册。删除或合并入口时同步清理失去引用的 helper、fixture 和 import。
+- 测试按业务场景组织为可独立运行的 `*_test.dart`。删除或合并入口时同步清理失去引用的 helper、fixture 和 import。

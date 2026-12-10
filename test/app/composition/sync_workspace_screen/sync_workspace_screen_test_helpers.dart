@@ -7,7 +7,6 @@ import 'package:oh_my_llm/app/composition/sync_workspace_screen.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/features/media/application/media_browser_controller.dart';
-import 'package:oh_my_llm/features/settings/domain/models/transfer/settings_transfer_types.dart';
 import 'package:oh_my_llm/features/sync/application/sync_client_controller.dart';
 import 'package:oh_my_llm/features/sync/data/udp/sync_udp_discovery.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,9 +75,7 @@ class SeededSyncClientController extends SyncClientController {
 
 class RecordingMediaBrowserController extends MediaBrowserController {
   static RecordingMediaBrowserController? latest;
-  static MediaBrowserState? lastState;
   static int totalInitCount = 0;
-  int initCount = 0;
 
   /// 系统返回触发 [goBack] 的次数，用于断言离屏媒体 Tab 不再被返回消费。
   int goBackCount = 0;
@@ -91,16 +88,8 @@ class RecordingMediaBrowserController extends MediaBrowserController {
 
   @override
   Future<bool> initFromActiveSession() async {
-    initCount++;
     totalInitCount++;
-    lastState = MediaBrowserState();
     return true;
-  }
-
-  @override
-  void reset() {
-    super.reset();
-    lastState = MediaBrowserState();
   }
 
   /// 同步种子目录状态：绕过真实加载直接给定当前路径与历史，
@@ -123,14 +112,12 @@ class RecordingMediaBrowserController extends MediaBrowserController {
   }
 }
 
-SyncClientState connectedSyncState({
-  Iterable<SettingsTransferGroupDescriptor>? availableGroups,
-}) => SyncClientState(
+SyncClientState connectedSyncState() => SyncClientState(
   phase: SyncPhase.connected,
   server: const DiscoveredServer(
     deviceName: 'Test Android',
     ip: '192.168.1.5',
     httpPort: 8080,
   ),
-  availableGroups: availableGroups ?? defaultSettingsSyncGroups,
+  availableGroups: defaultSettingsSyncGroups,
 );

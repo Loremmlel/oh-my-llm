@@ -81,25 +81,13 @@ Future<HistoryScreenQueryEnv> pumpControllableHistoryScreen(
     extraOverrides: [historyPageQueryProvider.overrideWithValue(query)],
   );
   await tester.pump();
-  return HistoryScreenQueryEnv(
-    database: database,
-    router: router,
-    query: query,
-  );
+  return (router: router, query: query);
 }
 
-/// [pumpControllableHistoryScreen] 的装配产物。
-final class HistoryScreenQueryEnv {
-  HistoryScreenQueryEnv({
-    required this.database,
-    required this.router,
-    required this.query,
-  });
-
-  final AppDatabase database;
-  final GoRouter router;
-  final ControllableHistoryPageQuery query;
-}
+typedef HistoryScreenQueryEnv = ({
+  GoRouter router,
+  ControllableHistoryPageQuery query,
+});
 
 Future<SharedPreferences> createSeededPreferences(AppDatabase database) async {
   return TestFixtures.seedPreferences(

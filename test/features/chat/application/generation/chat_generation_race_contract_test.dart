@@ -302,6 +302,28 @@ void main() {
       expect(repository.saveCallCount, 1); // 只一次 save（pending），无重试
     });
 
+    test('重试中间落盘失败时终止重试，不发出下一请求', () async {
+      container
+          .read(chatSessionsProvider.notifier)
+          .updateActiveConversationPreferences(autoRetryEnabled: true);
+      // 跳过偏好更新与 pending 写入，拦截空回复后的中间保存。
+      final save = repository.gateSave(repository.saveCallCount + 2);
+      fakeClient.enqueueChunks(['']);
+      fakeClient.enqueueChunks(['成功']);
+
+      final sending = sendMsg('测试重试中间持久化失败', retryDelay: Duration.zero);
+      await save.reached.future;
+      repository.releaseSave(save.index, error: StateError('中间保存失败'));
+      await sending.timeout(defaultTimeout);
+
+      final state = container.read(chatSessionsProvider);
+      expect(fakeClient.requestHistory, hasLength(1));
+      expect(state.generation?.phase, ChatGenerationPhase.persistenceFailed);
+      expect(state.errorMessage, ChatErrorMessages.persistenceFailed);
+      expect(state.isStreaming, isFalse);
+      expect(state.isAutoRetryWaiting, isFalse);
+    });
+
     test('terminal success save 失败：不假成功、不重试', () async {
       repository.gateSave(1);
       repository.gateSave(2); // terminal save

@@ -5,8 +5,6 @@ import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
 
-import '../../helpers/responsive_viewport_cases.dart';
-
 /// 各顶层目的地页面的可见正文：对话页用「聊天页面」与 label「对话」区分，
 /// 其余沿用既有约定的「{label}页面」。
 String _shellBodyText(AppDestination dest) =>
@@ -72,6 +70,9 @@ Future<void> _pumpShell(
 }
 
 void main() {
+  const phonePortrait = (name: 'phonePortrait', size: Size(390, 844));
+  const desktop = (name: 'desktop', size: Size(1024, 768));
+  const wideDesktop = (name: 'wideDesktop', size: Size(1440, 900));
   const navigationViewports = [phonePortrait, desktop, wideDesktop];
   const drawerViewports = [phonePortrait];
 
@@ -86,7 +87,7 @@ void main() {
 
       const target = AppDestination.history;
       final navLabel = find.text(target.label);
-      if (viewport.shellMode == ShellNavigationMode.bottomBar) {
+      if (viewport == phonePortrait) {
         await tester.tap(
           find.descendant(of: find.byType(NavigationBar), matching: navLabel),
         );
@@ -226,7 +227,7 @@ void main() {
     await _pumpShell(
       tester,
       destination: AppDestination.chat,
-      size: shellBelowBoundary.size,
+      size: const Size(719, 900),
       actions: const [Text('固定动作')],
       adaptiveActions: adaptive,
     );
@@ -235,7 +236,7 @@ void main() {
     expect(find.text('宽侧动作'), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
 
-    tester.view.physicalSize = shellAtBoundary.size;
+    tester.view.physicalSize = const Size(720, 900);
     await tester.pump();
     expect(find.text('固定动作'), findsOneWidget);
     expect(find.text('宽侧动作'), findsOneWidget);

@@ -464,7 +464,7 @@ void main() {
   });
 
   group('服务端 catalog 安全校验', () {
-    test('服务端按本地 descriptor 重算敏感性并拒绝未知 group', () async {
+    test('服务端拒绝无效会话，按本地 descriptor 重算敏感性并拒绝未知 group', () async {
       final serverStore = FakePairingRepository(
         identity: const SyncPeerIdentity(
           id: 'server-id',
@@ -501,6 +501,18 @@ void main() {
         clock: fixedSyncTime,
         settingsFacade: serverFacade,
       );
+      final anonymous = await server.handle(
+        const EncryptedSyncRequest(
+          requestId: 'request',
+          sessionId: 'missing',
+          sessionToken: 'dG9rZW4=',
+          issuedAtMs: 0,
+          nonce: 'MTIzNDU2Nzg5MDEy',
+          ciphertext: 'YQ==',
+        ),
+      );
+      expect(anonymous.message, isA<SyncProtocolError>());
+      expect(serverFacade.exportCount, 0);
       final code = await server.generatePairingCode();
       final client = SyncClientProtocolCoordinator(
         transport: _LoopbackSyncClientTransport(server),
