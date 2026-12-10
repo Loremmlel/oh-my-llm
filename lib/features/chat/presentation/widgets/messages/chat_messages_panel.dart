@@ -6,6 +6,7 @@ import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/cached_chat_message_bubble.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_message_bubble_state.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/bubble/chat_reply_markdown.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/empty_conversation_view.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_anchor_rail.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/messages/navigation/message_version_info.dart';
@@ -37,6 +38,37 @@ class ChatMessagesPanel extends StatefulWidget {
 class _ChatMessagesPanelState extends State<ChatMessagesPanel> {
   // 固定像素缓存避免输入区高度动画逐帧改变虚拟列表的缓存边界。
   static const _messageListCacheExtent = 400.0;
+  String? _expandedTailId;
+
+  @override
+  void didUpdateWidget(ChatMessagesPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state.messages.lastOrNull?.id != _expandedTailId) {
+      _expandedTailId = null;
+    }
+  }
+
+  Future<void> _scrollToBottom(List<ChatMessage> messages) async {
+    final last = messages.lastOrNull;
+    if (last == null) return;
+    if (last.role == ChatMessageRole.assistant &&
+        !last.isStreaming &&
+        last.content.length >= ChatReplyMarkdown.minLength) {
+      // 只有手动到底需要末条的精确高度。先让目标挂载，再用完整布局定位。
+      final scroll = widget.scrollBindings;
+      final index = messages.length - 1;
+      setState(() => _expandedTailId = last.id);
+      if (!scroll.messageItemPositionsListener.itemPositions.value.any(
+            (p) => p.index == index,
+          ) &&
+          scroll.messageItemScrollController.isAttached) {
+        scroll.messageItemScrollController.jumpTo(index: index);
+      }
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || _expandedTailId != last.id) return;
+    }
+    widget.scrollBindings.onScrollToBottomPressed();
+  }
 
   // ── 缓存：以输入指纹失效，避免流式高频 rebuild 时重复 O(n) 计算 ─────────
   // 使用不含流式正文覆盖的 canonical 会话作 key。
@@ -134,7 +166,7 @@ class _ChatMessagesPanelState extends State<ChatMessagesPanel> {
                 bottom: 16,
                 child: Center(
                   child: AppScrollToLatestButton(
-                    onPressed: widget.scrollBindings.onScrollToBottomPressed,
+                    onPressed: () => _scrollToBottom(displayMessages),
                     tooltip: '滚动到底部',
                   ),
                 ),
@@ -267,6 +299,7 @@ class _ChatMessagesPanelState extends State<ChatMessagesPanel> {
       child: CachedChatMessageBubble(
         message: message,
         state: ChatMessageBubbleState(
+          showReplyEnd: message.id == _expandedTailId,
           inlineErrorMessage: inlineErrorMessage,
           isEmptyReply:
               widget.state.emptyReplyAssistantId != null &&

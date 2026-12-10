@@ -52,6 +52,24 @@ Finder _searchField() => find.byWidgetPredicate(
 );
 
 void main() {
+  testWidgets('单行历史预览限制超长正文并保留完整组合字符', (tester) async {
+    final env = await pumpControllableHistoryScreen(tester);
+    final preview = '${'字' * 159}👩‍💻';
+    await _completeAndSettle(
+      tester,
+      env,
+      0,
+      items: [
+        summary(
+          'long',
+          '',
+        ).copyWith(latestUserMessagePreview: '$preview${'后文' * 6000}'),
+      ],
+      totalItems: 1,
+    );
+    expect(find.text(preview), findsOneWidget);
+  });
+
   testWidgets('搜索成功前 URL 保持旧值，成功后才 replace', (tester) async {
     final env = await pumpControllableHistoryScreen(tester);
     await _completeAndSettle(
