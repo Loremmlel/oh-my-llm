@@ -15,7 +15,7 @@ final workspaceSidebarBuilders = <AppDestination, WidgetBuilder>{
   AppDestination.agent: (_) => const AgentNavigationDrawer(),
 };
 
-class ShellNavigationFrame extends StatelessWidget {
+class ShellNavigationFrame extends StatefulWidget {
   const ShellNavigationFrame({
     required this.destination,
     required this.compact,
@@ -37,36 +37,120 @@ class ShellNavigationFrame extends StatelessWidget {
   final AppDestination? activeAuxiliaryDestination;
   final Map<AppDestination, WidgetBuilder> auxiliaryBuilders;
   final ValueChanged<AppDestination>? onSelected;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: appBar,
-    endDrawer: endDrawer,
-    endDrawerEnableOpenDragGesture: false,
-    bottomNavigationBar: compact
-        ? _CompactNavigationBar(
-            currentDestination: destination,
-            onDestinationSelected: onSelected,
-          )
-        : null,
-    body: Row(
-      children: [
-        if (!compact) ...[
-          _DesktopNavigationRail(
-            currentDestination: destination,
-            spacious: spacious,
-            auxiliary: spacious ? auxiliary : null,
-            activeAuxiliaryDestination: spacious
-                ? activeAuxiliaryDestination
-                : null,
-            auxiliaryBuilders: spacious ? auxiliaryBuilders : const {},
-            onDestinationSelected: onSelected,
+  State<ShellNavigationFrame> createState() => _ShellNavigationFrameState();
+}
+
+class _ShellNavigationFrameState extends State<ShellNavigationFrame> {
+  final _collapsed = <AppDestination>{};
+
+  void _toggleSidebar() {
+    setState(() {
+      if (!_collapsed.remove(widget.destination)) {
+        _collapsed.add(widget.destination);
+      }
+    });
+  }
+
+  Widget _buildWorkspaceSidebar(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surfaceContainer;
+    final panel = widget.auxiliaryBuilders.isEmpty
+        ? widget.auxiliary
+        : _KeepAliveAuxiliarySlot(
+            activeDestination: widget.activeAuxiliaryDestination,
+            builders: widget.auxiliaryBuilders,
+            surfaceColor: surface,
+          );
+    return SizedBox(
+      width: AppContentWidths.workspaceSidebar,
+      child: Material(
+        color: surface,
+        child: Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          child: panel,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPanel =
+        widget.auxiliary != null || widget.activeAuxiliaryDestination != null;
+    final visible = hasPanel && !_collapsed.contains(widget.destination);
+    return Scaffold(
+      appBar: widget.appBar,
+      endDrawer: widget.endDrawer,
+      endDrawerEnableOpenDragGesture: false,
+      bottomNavigationBar: widget.compact
+          ? _CompactNavigationBar(
+              currentDestination: widget.destination,
+              onDestinationSelected: widget.onSelected,
+            )
+          : null,
+      body: Row(
+        children: [
+          if (!widget.compact) ...[
+            _DesktopNavigationRail(
+              currentDestination: widget.destination,
+              onDestinationSelected: widget.onSelected,
+            ),
+            const VerticalDivider(width: 1),
+          ],
+          if (widget.spacious) ...[
+            Visibility(
+              visible: visible,
+              maintainState: true,
+              child: _buildWorkspaceSidebar(context),
+            ),
+            if (visible) const VerticalDivider(width: 1),
+          ],
+          Expanded(
+            child: _SidebarScope(
+              visible: widget.spacious && visible,
+              toggle: _toggleSidebar,
+              child: widget.body,
+            ),
           ),
-          const VerticalDivider(width: 1),
         ],
-        Expanded(child: body),
-      ],
-    ),
-  );
+      ),
+    );
+  }
+}
+
+/// 仅通知顶栏按钮，避免收放侧栏时重建保活页面。
+class _SidebarScope extends InheritedWidget {
+  const _SidebarScope({
+    required this.visible,
+    required this.toggle,
+    required super.child,
+  });
+
+  final bool visible;
+  final VoidCallback toggle;
+
+  @override
+  bool updateShouldNotify(_SidebarScope oldWidget) =>
+      visible != oldWidget.visible;
+}
+
+class WorkspaceSidebarButton extends StatelessWidget {
+  const WorkspaceSidebarButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final sidebar = context
+        .dependOnInheritedWidgetOfExactType<_SidebarScope>()!;
+    return IconButton(
+      tooltip: sidebar.visible ? '收起侧栏' : '展开侧栏',
+      onPressed: sidebar.toggle,
+      icon: Transform.flip(
+        flipX: !sidebar.visible,
+        child: const Icon(Icons.menu_open_rounded),
+      ),
+    );
+  }
 }
 
 /// 紧凑窗口使用的底部导航栏，在常驻壳内保持静止并播放原生选中指示器动画。
@@ -115,109 +199,62 @@ class _CompactNavigationBar extends StatelessWidget {
   }
 }
 
-/// 供 [AppShellHost] 与独立 [AppShellScaffold] 在桌面端使用的导航栏。
+/// 桌面全局导航独占一列，页面切换与工作侧栏收放都不改变入口位置。
 class _DesktopNavigationRail extends StatelessWidget {
   const _DesktopNavigationRail({
     required this.currentDestination,
-    required this.spacious,
-    this.auxiliary,
-    this.activeAuxiliaryDestination,
-    this.auxiliaryBuilders = const {},
     this.onDestinationSelected,
   });
 
-  final Widget? auxiliary;
-  final AppDestination? activeAuxiliaryDestination;
-  final Map<AppDestination, WidgetBuilder> auxiliaryBuilders;
   final ValueChanged<AppDestination>? onDestinationSelected;
-  final bool spacious;
   final AppDestination currentDestination;
 
-  /// 构建侧边导航栏，并在入口变化时跳转到对应页面。
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    final primaryItems = [
-      for (final destination in AppDestination.values.where(
-        (destination) =>
-            destination != AppDestination.settings &&
-            destination != AppDestination.sync,
-      ))
-        _navigationItem(context, destination),
-    ];
-
     return SizedBox(
-      width: spacious ? AppContentWidths.workspaceSidebar : 68,
+      width: 68,
       child: Material(
         color: theme.colorScheme.surfaceContainer,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (spacious)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      AppIdentity.displayName,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontSize: 28,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Flexible(
-                      child: Text(
-                        AppIdentity.latinName,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            if (spacious)
-              ...primaryItems
-            else
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Column(children: primaryItems),
+                  primary: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: AppSpacing.lg,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            AppIdentity.displayName,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontSize: 19,
+                              letterSpacing: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      for (final destination in AppDestination.values)
+                        if (destination != AppDestination.settings &&
+                            destination != AppDestination.sync)
+                          _navigationItem(context, destination),
+                    ],
+                  ),
                 ),
               ),
-            if (spacious) ...[
+              _navigationItem(context, AppDestination.settings),
+              _navigationItem(context, AppDestination.sync),
               const SizedBox(height: AppSpacing.sm),
-              Expanded(
-                child: auxiliaryBuilders.isNotEmpty
-                    ? _KeepAliveAuxiliarySlot(
-                        activeDestination: activeAuxiliaryDestination,
-                        builders: auxiliaryBuilders,
-                        surfaceColor: theme.colorScheme.surfaceContainer,
-                      )
-                    : AppSurfaceReveal(
-                        surfaceColor: theme.colorScheme.surfaceContainer,
-                        revealKey: auxiliary != null
-                            ? currentDestination
-                            : null,
-                        slideOffsetY: 4,
-                        child: auxiliary ?? const SizedBox.shrink(),
-                      ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
             ],
-            for (final destination in const [
-              AppDestination.settings,
-              AppDestination.sync,
-            ])
-              _navigationItem(context, destination),
-            const SizedBox(height: AppSpacing.sm),
-          ],
+          ),
         ),
       ),
     );
@@ -226,61 +263,63 @@ class _DesktopNavigationRail extends StatelessWidget {
   Widget _navigationItem(BuildContext context, AppDestination destination) {
     final theme = Theme.of(context);
     final selected = destination == currentDestination;
-    final iconWidget = AnimatedSwitcher(
-      duration: AppAnimations.quickTransition,
-      switchInCurve: AppAnimations.standardCurve,
-      switchOutCurve: Curves.easeInCubic,
-      child: Icon(
-        selected ? destination.selectedIcon : destination.icon,
-        key: ValueKey(selected),
-        size: 22,
-        color: selected
-            ? theme.colorScheme.onSurface
-            : theme.colorScheme.onSurfaceVariant,
-      ),
-    );
+    final color = selected
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurfaceVariant;
 
-    final item = AppSelectableSurface(
-      selected: selected,
-      borderRadius: BorderRadius.circular(AppRadii.sm),
-      child: ListTile(
-        dense: true,
-        minTileHeight: 48,
-        contentPadding: spacious ? null : EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.sm),
-        ),
-        selected: selected,
-        selectedTileColor: Colors.transparent,
-        leading: spacious ? iconWidget : null,
-        title: spacious
-            ? AnimatedDefaultTextStyle(
-                duration: AppAnimations.quickTransition,
-                curve: AppAnimations.standardCurve,
-                style: (theme.textTheme.bodyMedium ?? const TextStyle())
-                    .copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    ),
-                child: Text(destination.label),
-              )
-            : iconWidget,
-        onTap: () {
-          if (selected) return;
-          if (onDestinationSelected case final select?) {
-            select(destination);
-          } else {
-            context.go(destination.path);
-          }
-        },
-      ),
-    );
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 2,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      child: Tooltip(
+        message: destination.label,
+        child: Semantics(
+          selected: selected,
+          button: true,
+          child: AppSelectableSurface(
+            selected: selected,
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+            child: InkWell(
+              onTap: () {
+                if (selected) return;
+                if (onDestinationSelected case final select?) {
+                  select(destination);
+                } else {
+                  context.go(destination.path);
+                }
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedSwitcher(
+                      duration: AppAnimations.quickTransition,
+                      child: Icon(
+                        selected ? destination.selectedIcon : destination.icon,
+                        key: ValueKey(selected),
+                        size: 22,
+                        color: color,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        destination.label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: color,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
-      child: spacious ? item : Tooltip(message: destination.label, child: item),
     );
   }
 }
