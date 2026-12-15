@@ -11,7 +11,7 @@
 ## 布局与导航
 
 - Shell 使用 `AppShellScaffold` 的导航断点。内容、表单与消息气泡按父级约束使用 `AppBreakpoints`。大字号、短窗口与软键盘出现时允许换行或滚动，保持命中区和主要动作可达。
-- Chat 历史／预设与 Agent 作品共用所属页面的常驻导航列，空间不足时使用 `AppSideDrawer`。页面动作放在 AppBar，低频操作在窄屏收进更多菜单。连续网格使用 `AppAdaptiveGrid` 并按内容限制项目最大宽度。
+- 桌面端全局导航独占 68 像素宽的左列。Chat 历史／预设与 Agent 作品各自使用 280 像素宽的全高工作侧栏，页面标题左侧可收放，其他页面不占用该列。空间不足时工作侧栏改用 `AppSideDrawer`，窄屏保留底部导航。页面动作放在 AppBar，低频操作在窄屏收进更多菜单。连续网格使用 `AppAdaptiveGrid` 并按内容限制项目最大宽度。
 - 主从页面复用 `AdaptiveMasterDetailLayout` 或 `SettingsMasterDetailEditorLayout`。复杂编辑使用独立路由，短表单、详情与确认使用弹窗。编辑页由 Scaffold 避让软键盘；弹窗固定标题和动作，正文内部滚动。
 
 ## 控件、输入与反馈

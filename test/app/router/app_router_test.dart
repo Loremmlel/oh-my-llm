@@ -346,6 +346,76 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('桌面预设独占全高，收起后切页保留滚动位置且不影响作品侧栏', (tester) async {
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
+    final prefs = await TestFixtures.seedPreferences(
+      database: db,
+      conversations: [
+        {
+          ...TestFixtures.conversation('a', '夜间笔记', DateTime(2026, 9, 17)),
+          'selectedPresetPromptId': 'writing',
+        },
+      ],
+      prompts: [
+        TestFixtures.presetPrompt(
+          id: 'writing',
+          messages: [
+            for (var i = 1; i <= 30; i++)
+              TestFixtures.promptMessage(id: 'rule-$i', title: '写作规则 $i'),
+          ],
+        ),
+      ],
+    );
+    final router = createAppRouter(
+      videoPlayerBindingsFactory: _mobileTestBindings,
+    );
+    addTearDown(router.dispose);
+    await pumpTestApp(
+      tester,
+      preferences: prefs,
+      database: db,
+      router: router,
+      viewportSize: const Size(1266, 764),
+    );
+    await tester.tap(find.text('预设'));
+    await tester.pumpAndSettle();
+    expect(find.text('写作规则 8').hitTestable(), findsOneWidget);
+    final target = find.text('写作规则 20');
+    await tester.scrollUntilVisible(
+      target,
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(Drawer),
+            matching: find.byType(Scrollable),
+          )
+          .last,
+    );
+    final chat = find.byType(ChatScreen);
+    final initialWidth = tester.getSize(chat).width;
+    await tester.tap(find.byTooltip('收起侧栏'));
+    await tester.pumpAndSettle();
+    expect(target, findsNothing);
+    expect(tester.getSize(chat).width, greaterThan(initialWidth));
+
+    await tester.tap(find.byTooltip('Agent'));
+    await tester.pumpAndSettle();
+    expect(find.text('搜索作品'), findsOneWidget);
+    await tester.tap(find.byTooltip('对话'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('展开侧栏'));
+    await tester.pumpAndSettle();
+    expect(target.hitTestable(), findsOneWidget);
+    expect(tester.getSize(chat).width, initialWidth);
+
+    tester.view.physicalSize = const Size(1099, 764);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('打开侧边内容'), findsOneWidget);
+    expect(find.byTooltip('收起侧栏'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('顶层保活保留对话与历史滚动位置，历史打开会话复用唯一对话页并可返回原位', (tester) async {
     final db = AppDatabase.inMemory();
     addTearDown(db.close);

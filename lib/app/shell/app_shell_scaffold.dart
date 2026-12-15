@@ -272,6 +272,7 @@ class AppShellScaffold extends StatelessWidget {
         final appBar = _buildAppBar(
           shellWidth: constraints.maxWidth,
           showEndDrawer: showEndDrawer,
+          spacious: spacious,
         );
 
         return ShellNavigationFrame(
@@ -307,7 +308,11 @@ class AppShellScaffold extends StatelessWidget {
   AppBar _buildAppBar({
     required double shellWidth,
     required bool showEndDrawer,
+    required bool spacious,
   }) => AppBar(
+    leading: spacious && _hasWorkspaceSidebar && endDrawer != null
+        ? const WorkspaceSidebarButton()
+        : null,
     title: Text(title),
     actions: [
       ...?actions,
@@ -330,6 +335,7 @@ class AppShellScaffold extends StatelessWidget {
     final appBar = _buildAppBar(
       shellWidth: shellWidth,
       showEndDrawer: showEndDrawer,
+      spacious: spacious,
     );
     return Scaffold(
       appBar: appBar,

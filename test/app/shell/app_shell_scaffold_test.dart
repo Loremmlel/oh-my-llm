@@ -91,10 +91,6 @@ void main() {
         await tester.tap(
           find.descendant(of: find.byType(NavigationBar), matching: navLabel),
         );
-      } else if (viewport == wideDesktop) {
-        await tester.tap(
-          find.descendant(of: find.byType(ListTile), matching: navLabel),
-        );
       } else {
         await tester.tap(find.byTooltip(target.label));
       }

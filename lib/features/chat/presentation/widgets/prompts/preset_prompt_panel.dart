@@ -76,6 +76,7 @@ class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
     final selectedPresetPromptId = widget.selectedPresetPromptId;
     final presetPrompts = ref.watch(presetPromptsProvider);
     final theme = Theme.of(context);
+    final isDrawer = Scaffold.of(context).hasEndDrawer;
 
     final resolvedValue = selectedPresetPromptId ?? noPresetPromptSelectedId;
 
@@ -102,7 +103,10 @@ class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
               final labelFontSize = labelStyle?.fontSize ?? 12;
               final labelWidth =
                   math.max(44.0, labelFontSize * 3.5) * textScale;
-              final stackLabel = constraints.maxWidth < 220 || textScale > 1.5;
+              final stackLabel =
+                  constraints.maxWidth < 220 ||
+                  textScale > 1.5 ||
+                  (!isDrawer && labelWidth > constraints.maxWidth / 4);
 
               final presetDropdown = Semantics(
                 label: '预设 Prompt',
@@ -110,14 +114,15 @@ class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
                   key: ValueKey(resolvedValue),
                   initialValue: resolvedValue,
                   fillWidth: true,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: AppSpacing.xs,
+                      vertical: isDrawer ? AppSpacing.xs : AppSpacing.sm,
                     ),
                   ),
-                  isDense: true,
+                  // 紧凑下拉按主题标题字号计算高度，常驻侧栏给用户放大的正文留足空间。
+                  isDense: isDrawer,
                   isExpanded: true,
                   items: [
                     DropdownMenuItem<String>(
@@ -160,7 +165,7 @@ class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
                     stacked: stackLabel,
                     child: const WorldBookSelector(),
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: isDrawer ? 6 : AppSpacing.xs),
                   _LabeledControlRow(
                     label: '预设',
                     labelStyle: labelStyle,
@@ -242,7 +247,7 @@ class _PresetPromptPanelState extends ConsumerState<PresetPromptPanel> {
           ),
         );
 
-        // 常规视口保持顶部固定不滚动；仅在极矮常驻侧栏（如 640px 矮窗）限制头部上限防溢出。
+        // 常规视口保持顶部固定不滚动，极矮面板限制头部上限防溢出。
         final guardShortPanel =
             panelConstraints.hasBoundedHeight &&
             panelConstraints.maxHeight < 280;

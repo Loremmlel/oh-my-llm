@@ -32,9 +32,11 @@ class WorldBookSelector extends ConsumerWidget {
         OutlinedButton(
           style: OutlinedButton.styleFrom(
             backgroundColor: theme.colorScheme.surface,
-            minimumSize: const Size(
+            minimumSize: Size(
               0,
-              AppInteractionSizes.standardVisualControl,
+              Scaffold.of(context).hasEndDrawer
+                  ? AppInteractionSizes.standardVisualControl
+                  : AppInteractionSizes.minimumHitTarget,
             ),
             padding: const EdgeInsets.symmetric(
               horizontal: 10,

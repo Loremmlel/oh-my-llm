@@ -51,11 +51,14 @@ class _ChatNavigationDrawerState extends ConsumerState<ChatNavigationDrawer> {
               AppSpacing.xs,
             ),
             child: SegmentedButton<ChatSidebarFunction>(
+              expandedInsets: isEndDrawer ? null : EdgeInsets.zero,
               showSelectedIcon: false,
-              style: const ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
+              style: isEndDrawer
+                  ? const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    )
+                  : const ButtonStyle(visualDensity: VisualDensity.standard),
               segments: const [
                 ButtonSegment(
                   value: ChatSidebarFunction.history,
