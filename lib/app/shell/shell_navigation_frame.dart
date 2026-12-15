@@ -42,8 +42,41 @@ class ShellNavigationFrame extends StatefulWidget {
   State<ShellNavigationFrame> createState() => _ShellNavigationFrameState();
 }
 
-class _ShellNavigationFrameState extends State<ShellNavigationFrame> {
+class _ShellNavigationFrameState extends State<ShellNavigationFrame>
+    with SingleTickerProviderStateMixin {
   final _collapsed = <AppDestination>{};
+  late final AnimationController _sidebar;
+
+  bool get _hasPanel =>
+      widget.auxiliary != null || widget.activeAuxiliaryDestination != null;
+
+  bool get _expanded => !_collapsed.contains(widget.destination);
+
+  @override
+  void initState() {
+    super.initState();
+    _sidebar = AnimationController(
+      vsync: this,
+      duration: AppAnimations.panelTransition,
+      value: 1,
+    );
+  }
+
+  @override
+  void didUpdateWidget(ShellNavigationFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 仅手动收放时播放动画，切页或跨过布局断点时直接恢复目标状态。
+    if (widget.destination != oldWidget.destination ||
+        widget.spacious != oldWidget.spacious) {
+      _sidebar.value = _expanded ? 1 : 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _sidebar.dispose();
+    super.dispose();
+  }
 
   void _toggleSidebar() {
     setState(() {
@@ -51,6 +84,13 @@ class _ShellNavigationFrameState extends State<ShellNavigationFrame> {
         _collapsed.add(widget.destination);
       }
     });
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sidebar.value = _expanded ? 1 : 0;
+    } else if (_expanded) {
+      _sidebar.forward();
+    } else {
+      _sidebar.reverse();
+    }
   }
 
   Widget _buildWorkspaceSidebar(BuildContext context) {
@@ -62,7 +102,7 @@ class _ShellNavigationFrameState extends State<ShellNavigationFrame> {
             builders: widget.auxiliaryBuilders,
             surfaceColor: surface,
           );
-    return SizedBox(
+    final sidebar = SizedBox(
       width: AppContentWidths.workspaceSidebar,
       child: Material(
         color: surface,
@@ -72,13 +112,37 @@ class _ShellNavigationFrameState extends State<ShellNavigationFrame> {
         ),
       ),
     );
+    return AnimatedBuilder(
+      animation: _sidebar,
+      builder: (context, child) {
+        final progress = AppAnimations.emphasizedCurve.transform(
+          _sidebar.value,
+        );
+        // 只改变可见宽度，让面板滑入导航列后方，避免表单在动画中换行。
+        return Visibility(
+          visible: _hasPanel && progress > 0,
+          maintainState: true,
+          child: ClipRect(
+            child: Align(
+              alignment: Alignment.centerRight,
+              widthFactor: progress,
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: IgnorePointer(
+        ignoring: !_expanded,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [sidebar, const VerticalDivider(width: 1)],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasPanel =
-        widget.auxiliary != null || widget.activeAuxiliaryDestination != null;
-    final visible = hasPanel && !_collapsed.contains(widget.destination);
     return Scaffold(
       appBar: widget.appBar,
       endDrawer: widget.endDrawer,
@@ -98,17 +162,10 @@ class _ShellNavigationFrameState extends State<ShellNavigationFrame> {
             ),
             const VerticalDivider(width: 1),
           ],
-          if (widget.spacious) ...[
-            Visibility(
-              visible: visible,
-              maintainState: true,
-              child: _buildWorkspaceSidebar(context),
-            ),
-            if (visible) const VerticalDivider(width: 1),
-          ],
+          if (widget.spacious) _buildWorkspaceSidebar(context),
           Expanded(
             child: _SidebarScope(
-              visible: widget.spacious && visible,
+              visible: widget.spacious && _hasPanel && _expanded,
               toggle: _toggleSidebar,
               child: widget.body,
             ),

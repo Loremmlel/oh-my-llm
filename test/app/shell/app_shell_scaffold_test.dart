@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_adaptive_actions.dart';
 
 /// 各顶层目的地页面的可见正文：对话页用「聊天页面」与 label「对话」区分，
@@ -100,6 +101,53 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('桌面侧栏平滑收放，中途反向时从当前位置继续，禁用动画后立即切换', (tester) async {
+    await _pumpShell(
+      tester,
+      destination: AppDestination.chat,
+      size: wideDesktop.size,
+      endDrawer: const Drawer(child: Text('侧边内容')),
+    );
+    double contentWidth() => tester.getSize(find.byType(AppBar)).width;
+    final initialWidth = contentWidth();
+    final panelWidth = tester.getSize(find.byType(Drawer)).width;
+    final halfDuration = AppAnimations.panelTransition ~/ 2;
+
+    await tester.tap(find.byTooltip('收起侧栏'));
+    await tester.pump();
+    await tester.pump(halfDuration);
+    final midway = contentWidth();
+    expect(midway, greaterThan(initialWidth));
+    expect(tester.getSize(find.byType(Drawer)).width, panelWidth);
+    await tester.pumpAndSettle();
+    final collapsedWidth = contentWidth();
+    expect(collapsedWidth, greaterThan(midway));
+    expect(find.text('侧边内容'), findsNothing);
+
+    await tester.tap(find.byTooltip('展开侧栏'));
+    await tester.pump();
+    await tester.pump(halfDuration);
+    final reversingWidth = contentWidth();
+    expect(reversingWidth, inExclusiveRange(initialWidth, collapsedWidth));
+    await tester.tap(find.byTooltip('收起侧栏'));
+    await tester.pump();
+    expect(contentWidth(), reversingWidth);
+    await tester.pumpAndSettle();
+    expect(contentWidth(), collapsedWidth);
+
+    final dispatcher = tester.binding.platformDispatcher;
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('展开侧栏'));
+    await tester.pump();
+    expect(contentWidth(), initialWidth);
+    expect(find.text('侧边内容').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final viewport in drawerViewports) {
     testWidgets('${viewport.name}: 抽屉可打开、内容可达，系统返回仅关闭抽屉', (tester) async {
