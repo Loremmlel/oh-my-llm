@@ -53,10 +53,6 @@ class SettingsWorkspace extends StatelessWidget {
         final wide =
             constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) >=
             AppBreakpoints.formMasterDetail;
-        final panelDuration = AppAnimations.resolve(
-          context,
-          AppAnimations.panelTransition,
-        );
 
         final isProvidersActive =
             controller.index >= 0 &&
@@ -114,10 +110,7 @@ class SettingsWorkspace extends StatelessWidget {
                               ),
                             ),
                           ),
-                          AnimatedSize(
-                            duration: panelDuration,
-                            curve: AppAnimations.emphasizedCurve,
-                            alignment: Alignment.topCenter,
+                          AppAnimatedSize(
                             child: isPrompts && isSelected
                                 ? Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -188,10 +181,7 @@ class SettingsWorkspace extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    AnimatedSize(
-                      duration: panelDuration,
-                      curve: AppAnimations.emphasizedCurve,
-                      alignment: Alignment.topCenter,
+                    AppAnimatedSize(
                       child: isProvidersActive
                           ? Align(
                               alignment: AlignmentDirectional.centerEnd,
@@ -227,10 +217,7 @@ class SettingsWorkspace extends StatelessWidget {
               onPromptCategorySelected: onPromptCategorySelected,
               onPromptOverview: onPromptOverview,
             ),
-            AnimatedSize(
-              duration: panelDuration,
-              curve: AppAnimations.emphasizedCurve,
-              alignment: Alignment.topCenter,
+            AppAnimatedSize(
               child: isPromptsActive
                   ? Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -279,10 +266,7 @@ class SettingsWorkspace extends StatelessWidget {
                     )
                   : const SizedBox.shrink(),
             ),
-            AnimatedSize(
-              duration: panelDuration,
-              curve: AppAnimations.emphasizedCurve,
-              alignment: Alignment.topCenter,
+            AppAnimatedSize(
               child: isProvidersActive
                   ? Align(
                       alignment: AlignmentDirectional.centerEnd,

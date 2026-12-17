@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
 import 'package:oh_my_llm/features/chat/presentation/chat_screen.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/composer/fields/composer_message_field.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/composer/layout/composer_template_header.dart';
+import 'package:oh_my_llm/features/chat/presentation/widgets/messages/chat_messages_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/async/async_test_signals.dart';
@@ -15,6 +17,18 @@ import '../../../../helpers/fixtures.dart';
 import '../../../../helpers/test_harness.dart';
 
 export '../../../../helpers/chat/fake_chat_generation_client.dart';
+
+/// 只观察消息面板内尚未落位的揭示动画，排除侧栏和壳层转场。
+List<double> enteringMessageOffsets(WidgetTester tester) => tester
+    .widgetList<AppSurfaceScrimTransition>(
+      find.descendant(
+        of: find.byType(ChatMessagesPanel),
+        matching: find.byType(AppSurfaceScrimTransition),
+      ),
+    )
+    .where((reveal) => !reveal.animation.isCompleted)
+    .map((reveal) => reveal.slideOffsetY)
+    .toList();
 
 /// 将默认种子数据写入 SQLite 数据库。
 ///

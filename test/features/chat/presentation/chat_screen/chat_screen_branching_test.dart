@@ -29,6 +29,8 @@ void main() {
     );
 
     await tester.tap(find.byTooltip('重试回复'));
+    await tester.pump();
+    expect(enteringMessageOffsets(tester), [8.0], reason: '仅新的助手版本入场');
     await waitForChatGeneration(
       tester,
       container,
@@ -47,6 +49,7 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('首次回复'), findsWidgets);
+    expect(enteringMessageOffsets(tester), isEmpty);
   });
 
   testWidgets('失败请求显示内联错误，重试恢复后不残留空的兄弟版本', (tester) async {
@@ -106,6 +109,7 @@ void main() {
       description: '根分支用例首轮生成完成',
     );
     await sendMessage(tester, '原始用户2');
+    expect(enteringMessageOffsets(tester), unorderedEquals([8.0, 4.0]));
     await waitForChatGeneration(
       tester,
       container,
@@ -120,6 +124,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await sendMessage(tester, '编辑后的用户1');
+    expect(enteringMessageOffsets(tester), unorderedEquals([8.0, 4.0]));
     await waitForChatGeneration(
       tester,
       container,
@@ -139,6 +144,7 @@ void main() {
     expect(find.textContaining('原始用户1'), findsWidgets);
     expect(find.textContaining('原始用户2'), findsWidgets);
     expect(find.textContaining('原始回复二'), findsWidgets);
+    expect(enteringMessageOffsets(tester), isEmpty, reason: '切回较长的旧分支不重播');
   });
 
   testWidgets('删除当前分支保留旧回复，再删除全部版本清空所有回复', (tester) async {

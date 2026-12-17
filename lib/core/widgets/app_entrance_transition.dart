@@ -325,3 +325,38 @@ class _AppSurfaceRevealState extends State<AppSurfaceReveal>
     );
   }
 }
+
+/// 小块内容的尺寸过渡。零时长会让 RenderAnimatedSize 在布局中同步请求重新布局。
+class AppAnimatedSize extends StatefulWidget {
+  const AppAnimatedSize({
+    required this.child,
+    this.duration = AppAnimations.panelTransition,
+    this.alignment = Alignment.topCenter,
+    super.key,
+  });
+
+  final Widget child;
+  final Duration duration;
+  final Alignment alignment;
+
+  @override
+  State<AppAnimatedSize> createState() => _AppAnimatedSizeState();
+}
+
+class _AppAnimatedSizeState extends State<AppAnimatedSize> {
+  // 增减动画包装层时保留输入焦点、选区和编辑状态。
+  final _contentKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final content = KeyedSubtree(key: _contentKey, child: widget.child);
+    final duration = AppAnimations.resolve(context, widget.duration);
+    if (duration == Duration.zero) return content;
+    return AnimatedSize(
+      duration: duration,
+      curve: AppAnimations.emphasizedCurve,
+      alignment: widget.alignment,
+      child: content,
+    );
+  }
+}

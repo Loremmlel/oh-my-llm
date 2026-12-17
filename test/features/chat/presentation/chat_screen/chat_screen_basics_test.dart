@@ -197,6 +197,7 @@ void main() {
     await tester.pump();
     await sendMessage(tester, '保留正文');
     expect(find.textContaining('缺少值参数'), findsWidgets);
+    expect(enteringMessageOffsets(tester), isEmpty, reason: '临时错误不属于消息树');
     expect(
       find.descendant(
         of: find.byType(AppInlineNotice),
@@ -587,6 +588,7 @@ void main() {
     await tester.pump();
 
     // 先离开底部再返回，不依赖初次布局的换行高度恰好露出导航按钮。
+    expect(enteringMessageOffsets(tester), isEmpty, reason: '首次打开历史消息不播放');
     await tester.drag(
       find
           .descendant(
@@ -618,5 +620,16 @@ void main() {
       (state) => state.generation?.phase == ChatGenerationPhase.succeeded,
       description: '长会话新一轮滚动用例生成完成',
     );
+    final panel = tester.widget<ChatMessagesPanel>(
+      find.byType(ChatMessagesPanel),
+    );
+    final list = panel.scrollBindings.messageItemScrollController;
+    list.jumpTo(index: 0);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('第九轮回复'), findsNothing);
+    list.jumpTo(index: panel.state.messages.length - 1);
+    await tester.pump();
+    expect(find.textContaining('第九轮回复'), findsWidgets);
+    expect(enteringMessageOffsets(tester), isEmpty, reason: '滚出缓存后重新挂载不重播');
   });
 }

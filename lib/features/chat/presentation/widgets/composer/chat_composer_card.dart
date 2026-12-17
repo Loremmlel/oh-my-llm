@@ -69,10 +69,7 @@ class ChatComposerCard extends ConsumerWidget {
         selectedTemplate == null || state.readModel.isComposerCollapsed
         ? null
         : ref.watch(templatePromptCompilationProvider(selectedTemplate));
-    return AnimatedSize(
-      duration: AppAnimations.resolve(context, AppAnimations.panelTransition),
-      curve: AppAnimations.emphasizedCurve,
-      alignment: Alignment.topCenter,
+    return AppAnimatedSize(
       child: state.readModel.isComposerCollapsed
           ? _buildCollapsed(context, theme)
           : _ExpandedComposer(state, bindings, compilation),

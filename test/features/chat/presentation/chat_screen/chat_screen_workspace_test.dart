@@ -109,6 +109,7 @@ void main() {
     container.read(chatSessionsProvider.notifier).selectConversation(convAId);
     await tester.pump();
     _expectFieldText(_composerFinder, draftA);
+    expect(enteringMessageOffsets(tester), isEmpty);
   });
 
   testWidgets('编辑取消恢复编辑前草稿，不污染会话级 draft', (tester) async {

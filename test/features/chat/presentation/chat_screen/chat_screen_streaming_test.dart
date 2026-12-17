@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/llm/llm_event.dart';
 import 'package:oh_my_llm/features/chat/application/generation/chat_generation_lifecycle.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
@@ -34,14 +35,30 @@ void main() {
     // 内存库让 prepare 链路全为微任务，tap+pump 已驱动到监听，故 await 立即完成；
     // 内层 listened 无超时，外层 timeout 纯属冗余，挂死由 testWidgets 框架超时兜底。
     await controlled.listened;
+    expect(
+      enteringMessageOffsets(tester),
+      unorderedEquals([8.0, 4.0]),
+      reason: '发送首帧',
+    );
+    await tester.pump();
+    await tester.pump(AppAnimations.panelTransition ~/ 2);
+    expect(
+      enteringMessageOffsets(tester),
+      unorderedEquals([8.0, 4.0]),
+      reason: '追底定位后继续入场',
+    );
     controlled.add(const LlmTextDelta(contentDelta: '第一段 '));
     await tester.pump();
     await pumpStreamMarkdownRefresh(tester);
 
     expect(find.textContaining('第一段'), findsWidgets);
     expect(find.byTooltip('终止回答'), findsOneWidget);
+    await tester.pump(AppAnimations.panelTransition ~/ 2);
+    expect(enteringMessageOffsets(tester), isEmpty);
 
     controlled.add(const LlmTextDelta(contentDelta: '第二段'));
+    await tester.pump();
+    expect(enteringMessageOffsets(tester), isEmpty, reason: '后续流式增量不重播');
     await controlled.close();
     await waitForChatGeneration(
       tester,
@@ -59,6 +76,30 @@ void main() {
     expect(fakeClient.lastRequestMessages.single.content, '帮我总结一下这个仓库的结构和当前能力');
     // 请求 target 命中活动模型的模型名（displayName 不在协议中立请求中）。
     expect(fakeClient.lastRequest?.target.model, equals('gpt-4.1'));
+  });
+
+  testWidgets('减少动效时新消息直接显示，恢复动效不会补播', (tester) async {
+    final dispatcher = tester.platformDispatcher;
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    final client = FakeChatGenerationClient()..enqueueChunks(['直接显示']);
+    await pumpChatScreen(tester, fakeClient: client);
+    await sendMessage(tester, '静态消息');
+    expect(find.textContaining('静态消息'), findsWidgets);
+    expect(enteringMessageOffsets(tester), isEmpty);
+    await tester.pumpAndSettle();
+    await tester.enterText(chatMessageComposerFinder, '保留输入位置');
+    final field = tester.widget<TextField>(chatMessageComposerFinder);
+    field.controller!.selection = const TextSelection.collapsed(offset: 2);
+    await tester.pump();
+    dispatcher.clearAccessibilityFeaturesTestValue();
+    await tester.pump();
+    expect(field.focusNode!.hasFocus, isTrue);
+    expect(field.controller!.selection.baseOffset, 2);
+    expect(find.textContaining('直接显示'), findsWidgets);
+    expect(enteringMessageOffsets(tester), isEmpty);
   });
 
   testWidgets('回复正文独立显示，展开思考后可读推理内容', (tester) async {

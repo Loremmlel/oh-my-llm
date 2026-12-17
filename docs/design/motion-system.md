@@ -72,7 +72,7 @@
 | # | 问题 | 触发场景 | 最小修法 |
 | --- | --- | --- | --- |
 | 1 | [推理面板](../../lib/core/widgets/reasoning_panel.dart#L120) 的 `AnimatedSize` 在间歇性换行时会重启 167ms 高度追赶，可能暂时裁切底部并增加布局开销 | 流式生成中展开“深度思考” | 控制器驱动 `SizeTransition`，只在切换时动画，展开后内容增长即时跟随 |
-| 2 | [“回到最新”](../../lib/features/chat/presentation/widgets/messages/chat_messages_panel.dart#L159-L172) 消失时硬切，且[自动追底](../../lib/features/chat/presentation/chat_scroll_controller.dart#L105) 依赖按钮显隐 | 末条下沿刚超出视口时来回滚动，再发送消息 | `AppPresence` 处理显隐，按钮独享 1.05／1.01 迟滞，追底用独立的 1.01 判定（§6.4） |
+| 2 | [“回到最新”](../../lib/features/chat/presentation/widgets/messages/chat_messages_panel.dart#L220) 消失时硬切，且[自动追底](../../lib/features/chat/presentation/chat_scroll_controller.dart#L105) 依赖按钮显隐 | 末条下沿刚超出视口时来回滚动，再发送消息 | `AppPresence` 处理显隐，按钮独享 1.05／1.01 迟滞，追底用独立的 1.01 判定（§6.4） |
 | 3 | Windows 子页使用 `FadeForwards`：450ms，新页从右侧滑入，旧页左移 25% 宽度。在 1440px 窗口中旧页位移约 360px，属于移动端隐喻，也明显长于应用其他动效 | 打开预设编辑、收藏详情、媒体页等 `appMaterialRoute` 子页 | Windows 改用复用 `AppSurfaceScrimTransition` 的短距上移淡入（§6.3） |
 | 4 | 减少动效只覆盖少数组件，应用内无开关 | 系统未上报减少动效，用户希望减少移动和缩放 | 合并系统信号与应用偏好，按动画机制分别处理（§5.4、§6.2） |
 | 5 | 图片双击缩放为线性运动，且不响应减少动效 | 媒体页双击图片 | 用 `standardCurve` 变换控制器进度，时长改为 `panelTransition` |
@@ -154,6 +154,7 @@
 | 类型 | 生效方式 |
 | --- | --- |
 | 隐式动画和切换组件 | 经 `AppAnimations.resolve(context, duration)` 取时长，减少时为零。已有直接显示终态的短路可保留。 |
+| 内容尺寸变化 | 小块稳定内容统一用 [AppAnimatedSize](../../lib/core/widgets/app_entrance_transition.dart#L330)。Flutter 3.50.2 的 `RenderAnimatedSize` 在零时长下可能于布局中同步触发 `markNeedsLayout`。解析到零时长直接显示子树，切换包装层时保留输入状态。 |
 | 显式控制器和列表 | Flutter 的 `AnimationController` 读取 `SemanticsBinding.instance.disableAnimations`，应用覆写的 `MediaQuery` 不会改写该值。侧栏、揭示、显隐、展开、图片缩放及 Windows 路由显式检查 `MediaQuery.disableAnimationsOf(context)`，直接采用终态。通知插入和移除显式传零时长。 |
 | 程序滚动 | Chat、Agent 走 `jumpTo`，保留原目标和对齐方式。禁止给 [ItemScrollController.scrollTo](../../third_party/scrollable_positioned_list/lib/src/scrollable_positioned_list.dart#L266) 传零时长。设置标签的 `Scrollable.ensureVisible` 使用其支持的零时长即时定位。 |
 | Android 系统转场 | 保留 `PredictiveBackPageTransitionsBuilder`，由系统无障碍设置和框架决定效果。应用开关不接管 Android 路由、预测性返回进度或取消手势。 |
@@ -245,7 +246,7 @@ final class AppAnimations {
 Chat 与 Agent 共用时长和减少动效决策，各自保留列表的定位方式。手动滚动应立即打断程序滚动。
 
 - 已知距离时按 `200ms + 60ms × 视口数` 取值，上限 450ms。超过 3 个视口且可精确计算距离时，先跳到距目标约 1 个视口处，再短暂滚动。Chat 的变高虚拟列表遇到未布局锚点，不用消息条数猜距离；沿用 240ms 和列表自身的远距离定位。
-- 减少动效时直接 `jumpTo`。保留锚点对齐、[长回复按需挂载和测高](../../lib/features/chat/presentation/widgets/messages/chat_messages_panel.dart#L49-L70)，手动到底须对齐末条下沿。不要直接复用自动定位的 `alignment: 0`。本仓库列表的 [jumpTo](../../third_party/scrollable_positioned_list/lib/src/scrollable_positioned_list.dart#L519-L535) 在跳转时将超出范围的对齐量换算为像素偏移，避免视口变化时放大位移，或在后续滚动开始后再次修正锚点。
+- 减少动效时直接 `jumpTo`。保留锚点对齐、[长回复按需挂载和测高](../../lib/features/chat/presentation/widgets/messages/chat_messages_panel.dart#L111)，手动到底须对齐末条下沿。不要直接复用自动定位的 `alignment: 0`。本仓库列表的 [jumpTo](../../third_party/scrollable_positioned_list/lib/src/scrollable_positioned_list.dart#L519-L535) 在跳转时将超出范围的对齐量换算为像素偏移，避免视口变化时放大位移，或在后续滚动开始后再次修正锚点。
 - [ChatScrollController](../../lib/features/chat/presentation/chat_scroll_controller.dart#L98-L118) 独立维护无迟滞的 `_isAtBottom`，末条可见且 `itemTrailingEdge <= 1.01` 视为到底，末条在视口外时视为未到底。保留空列表和初次打开的定位逻辑。新一轮是否自动追底只读取旧视口的该值，流式正文增长不触发追底。
 - 仅 `showScrollToBottomNotifier` 使用迟滞：末条不可见或下沿 > 1.05 时显示，≤ 1.01 时隐藏，中间保持原显隐状态。先更新 `_isAtBottom`，再按按钮和锚点是否变化决定通知。两次从不同方向滚到 1.03，按钮可不同，追加消息都不得自动追底。
 
@@ -256,7 +257,8 @@ Chat 与 Agent 共用时长和减少动效决策，各自保留列表的定位�
 - **识别新增节点**：初次挂载和会话 ID 变化时，用 `structureConversation.messageNodes` 全树初始化 `_knownNodeIds`，重置 `_animatedIds` 和本次候选，已有节点静态展示。同一会话仅在消息树结构来源改变时比较新旧 ID，取确实新建且落在当前 `messages` 连续尾部的节点，再更新全树快照。切换到已存在的兄弟分支不会命中，临时错误不在树中。流式正文刷新不扫描全树。
 - **覆盖路径**：[发送](../../lib/features/chat/application/sessions/chat_message_actions.dart#L251-L294) 和[编辑用户消息分叉重发](../../lib/features/chat/application/sessions/chat_message_actions.dart#L49-L114) 都创建新用户节点；[手动重新生成](../../lib/features/chat/application/sessions/chat_message_actions.dart#L118-L228) 经 [prepare](../../lib/features/chat/application/sessions/chat_session_generation_host.dart#L165-L202) 新建助手节点，可见路径可能从 `[A, B]` 变为 `[A, C]` 或变短。自动重试复用助手 ID，不重播。
 - **强度**：用户消息 8px，同批助手占位 4px，单独重新生成的助手消息 8px。使用阅读画布底色和 `panelTransition`，只动画绘制，不改变高度或干预追底。流式正文即时追加。
-- **仅播一次**：沿用消息 ID 的稳定 key。候选项首次构建时，以 `_animatedIds.add(id)` 的返回值决定 `animateOnMount`，减少动效时也消费资格。[AppSurfaceReveal](../../lib/core/widgets/app_entrance_transition.dart#L246) 无 `onEnd`，无需新增回调或完成时 `setState`。保持 `revealKey` 稳定，滚出再挂载不重播。切换分支或下一轮操作时清除过期候选，避免迟到的历史入场。
+- **仅播一次**：[消息面板](../../lib/features/chat/presentation/widgets/messages/chat_messages_panel.dart#L74) 按批次驱动一个 220ms 控制器，同批气泡通过 [AppSurfaceScrimTransition](../../lib/core/widgets/app_entrance_transition.dart#L184) 共享进度。自动追底会在下一帧重新挂载消息，按气泡首次挂载播放会提前结束入场。面板持有进度后，重新挂载能从当前进度继续，结束后滚回也不会重播。
+- **状态保留**：以消息 ID 为稳定 key，`_animatedIds` 记录需要保留包装层的气泡，避免下一轮操作重置 Markdown 和折叠状态。新一轮或分支切换清除过期候选，减少动效或页面停用时只更新快照，不补播。无需完成回调或逐帧重建面板。
 - Agent 记录暂不接入。若未来同步能直接写入活动消息树，再由本地发送、编辑和重新生成路径提供新增 ID，排除远端写入。
 
 ## 7. 分阶段计划

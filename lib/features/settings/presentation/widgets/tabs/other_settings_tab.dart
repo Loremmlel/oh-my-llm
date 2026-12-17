@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_field_group.dart';
 import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
@@ -152,13 +153,7 @@ class OtherSettingsTab extends ConsumerWidget {
                     .read(autoRetrySettingsProvider.notifier)
                     .save(settings.copyWith(retryOnTimeout: value)),
               ),
-              AnimatedSize(
-                duration: AppAnimations.resolve(
-                  context,
-                  AppAnimations.panelTransition,
-                ),
-                curve: AppAnimations.emphasizedCurve,
-                alignment: Alignment.topCenter,
+              AppAnimatedSize(
                 child: settings.retryOnTimeout
                     ? Padding(
                         padding: const EdgeInsets.only(top: 16),

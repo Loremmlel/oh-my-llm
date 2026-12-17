@@ -265,13 +265,7 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
                     ],
                     if (!isUser || message.content.isNotEmpty)
                       if (isUser && needsCollapse)
-                        AnimatedSize(
-                          duration: AppAnimations.resolve(
-                            context,
-                            AppAnimations.panelTransition,
-                          ),
-                          curve: AppAnimations.emphasizedCurve,
-                          alignment: Alignment.topCenter,
+                        AppAnimatedSize(
                           child: _buildMessageContent(
                             theme,
                             isUser: true,
