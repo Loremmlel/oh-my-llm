@@ -35,7 +35,8 @@ class ComposerPillToggle extends StatelessWidget {
         : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6);
 
     return AnimatedContainer(
-      duration: AppAnimations.quickTransition,
+      duration: AppAnimations.resolve(context, AppAnimations.quickTransition),
+      curve: AppAnimations.standardCurve,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadii.sm),
       ),

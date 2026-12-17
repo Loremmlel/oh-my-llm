@@ -176,8 +176,11 @@ class ModelFetchSectionState extends State<ModelFetchSection> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AnimatedSize(
-                duration: AppAnimations.quickTransition,
-                curve: AppAnimations.standardCurve,
+                duration: AppAnimations.resolve(
+                  context,
+                  AppAnimations.panelTransition,
+                ),
+                curve: AppAnimations.emphasizedCurve,
                 alignment: Alignment.topCenter,
                 child: _buildAdvancedSection(theme),
               ),

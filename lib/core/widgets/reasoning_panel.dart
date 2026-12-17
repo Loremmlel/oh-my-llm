@@ -81,7 +81,10 @@ class _ReasoningPanelState extends State<ReasoningPanel> {
                   ExcludeSemantics(
                     child: AnimatedRotation(
                       turns: _expanded ? 0.25 : 0,
-                      duration: AppAnimations.quickTransition,
+                      duration: AppAnimations.resolve(
+                        context,
+                        AppAnimations.quickTransition,
+                      ),
                       curve: AppAnimations.standardCurve,
                       child: Icon(
                         Icons.keyboard_arrow_right_rounded,
@@ -114,8 +117,11 @@ class _ReasoningPanelState extends State<ReasoningPanel> {
           ),
         ),
         AnimatedSize(
-          duration: AppAnimations.quickTransition,
-          curve: AppAnimations.standardCurve,
+          duration: AppAnimations.resolve(
+            context,
+            AppAnimations.panelTransition,
+          ),
+          curve: AppAnimations.emphasizedCurve,
           alignment: Alignment.topCenter,
           child: _expanded
               ? Padding(

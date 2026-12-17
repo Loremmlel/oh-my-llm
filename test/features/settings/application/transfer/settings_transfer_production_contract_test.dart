@@ -7,6 +7,7 @@ import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/custom_headers_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/motion_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/output_processing_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/prompts/fixed_prompt_sequences_controller.dart';
@@ -202,6 +203,7 @@ void main() {
   test('全量导出按协议排序并在敏感确认后写入新容器，重复执行被拒绝', () async {
     final (:coordinator, :container) = await _newContainer();
     await _seedFixtures(container);
+    await container.read(reduceMotionProvider.notifier).save(true);
     final batch = coordinator.exportGroups(
       SettingsTransferGroup.values.toSet(),
     ) as SettingsExportBatch;
@@ -267,6 +269,7 @@ void main() {
     final reexported = destination.coordinator.exportGroups(
       SettingsTransferGroup.values.toSet(),
     ) as SettingsExportBatch;
+    expect(destination.container.read(reduceMotionProvider), isFalse);
     expect(reexported.document.sections, document.sections);
   });
 

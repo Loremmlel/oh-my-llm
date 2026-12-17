@@ -103,7 +103,7 @@ class _NotificationBubbleStackState
         listState.removeItem(
           i,
           (context, animation) => _buildRemoveItem(oldList[i], animation),
-          duration: AppAnimations.shortMovement,
+          duration: AppAnimations.resolve(context, AppAnimations.overlayExit),
         );
       }
     }
@@ -111,7 +111,10 @@ class _NotificationBubbleStackState
     // 正序插入。
     for (var i = 0; i < newIds.length; i += 1) {
       if (!oldIdSet.contains(newIds[i])) {
-        listState.insertItem(i, duration: AppAnimations.fadeTransition);
+        listState.insertItem(
+          i,
+          duration: AppAnimations.resolve(context, AppAnimations.overlayEnter),
+        );
       }
     }
   }
@@ -131,7 +134,7 @@ class _NotificationBubbleStackState
 
   // ── 列表项构建 ──────────────────────────────────────────────────
 
-  /// 入场动画：从右侧滑入 + 淡入，300ms ease-out。
+  /// 从右侧滑入并淡入。
   Widget _buildInsertItem(
     BuildContext context,
     int index,
@@ -139,17 +142,17 @@ class _NotificationBubbleStackState
   ) {
     if (index >= _displayed.length) return const SizedBox.shrink();
     final data = _displayed[index];
+    final progress = animation.drive(
+      CurveTween(curve: AppAnimations.standardCurve),
+    );
 
     return SlideTransition(
       position: Tween<Offset>(
         begin: const Offset(1.0, 0.0),
         end: Offset.zero,
-      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+      ).animate(progress),
       child: FadeTransition(
-        opacity: Tween<double>(
-          begin: 0.0,
-          end: 1.0,
-        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+        opacity: progress,
         child: NotificationBubbleContent(
           data: data,
           onDismiss: () => _onDismiss(data.id),
@@ -158,7 +161,7 @@ class _NotificationBubbleStackState
     );
   }
 
-  /// 出场动画：向右滑出 + 淡出，200ms ease-in。
+  /// 向右滑出并淡出。
   /// 退出副本立即退出 pointer/focus/semantics：视觉淡出期间既不能被
   /// 点击或 Tab 聚焦，也不能被屏幕阅读器再次播报。
   Widget _buildRemoveItem(
@@ -169,10 +172,13 @@ class _NotificationBubbleStackState
       child: ExcludeFocus(
         child: ExcludeSemantics(
           child: SlideTransition(
-            position: Tween<Offset>(
-              begin: Offset.zero,
-              end: const Offset(1.0, 0.0),
-            ).animate(CurvedAnimation(parent: animation, curve: Curves.easeIn)),
+            position:
+                Tween<Offset>(
+                  begin: Offset.zero,
+                  end: const Offset(1.0, 0.0),
+                ).animate(
+                  animation.drive(CurveTween(curve: AppAnimations.exitCurve)),
+                ),
             child: FadeTransition(
               opacity: Tween<double>(begin: 1.0, end: 0.0).animate(animation),
               child: NotificationBubbleContent(

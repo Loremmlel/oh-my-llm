@@ -349,7 +349,12 @@ class _DesktopNavigationRail extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AnimatedSwitcher(
-                      duration: AppAnimations.quickTransition,
+                      duration: AppAnimations.resolve(
+                        context,
+                        AppAnimations.quickTransition,
+                      ),
+                      switchInCurve: AppAnimations.standardCurve,
+                      switchOutCurve: AppAnimations.standardCurve,
                       child: Icon(
                         selected ? destination.selectedIcon : destination.icon,
                         key: ValueKey(selected),

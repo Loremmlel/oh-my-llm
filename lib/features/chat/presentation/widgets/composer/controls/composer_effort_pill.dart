@@ -39,7 +39,8 @@ class ComposerEffortPill extends StatelessWidget {
           )
           .toList(growable: false),
       child: AnimatedContainer(
-        duration: AppAnimations.quickTransition,
+        duration: AppAnimations.resolve(context, AppAnimations.quickTransition),
+        curve: AppAnimations.standardCurve,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.sm),
         ),

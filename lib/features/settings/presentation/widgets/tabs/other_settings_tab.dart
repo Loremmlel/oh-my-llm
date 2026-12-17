@@ -3,14 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_field_group.dart';
+import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/settings_section_card.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/motion_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
 
-/// 自动重试分组内 Switch 项的统一形状：hover 高亮带圆角。
+/// 开关项的统一形状：hover 高亮带圆角。
 /// contentPadding 保持 EdgeInsets.zero，让 title 与上方
 /// SegmentedButton / 数字输入框的左基线对齐。
 const _switchTileShape = RoundedRectangleBorder(
@@ -33,7 +35,7 @@ class OtherSettingsTab extends ConsumerWidget {
         SettingsSectionCard(
           title: '显示',
           maxWidth: AppContentWidths.readable,
-          description: '调整正文字号。修改后全局生效，影响聊天消息、Markdown 渲染及所有使用 body 字体的界面文字。',
+          description: '正文字号应用于聊天消息、Markdown 和界面正文。',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -64,6 +66,8 @@ class OtherSettingsTab extends ConsumerWidget {
                     .read(fontSizeSettingsProvider.notifier)
                     .save(fontSizeSettings.copyWith(bodyFontSize: value)),
               ),
+              const Divider(height: 24),
+              const _ReduceMotionTile(),
             ],
           ),
         ),
@@ -149,8 +153,11 @@ class OtherSettingsTab extends ConsumerWidget {
                     .save(settings.copyWith(retryOnTimeout: value)),
               ),
               AnimatedSize(
-                duration: AppAnimations.quickTransition,
-                curve: AppAnimations.standardCurve,
+                duration: AppAnimations.resolve(
+                  context,
+                  AppAnimations.panelTransition,
+                ),
+                curve: AppAnimations.emphasizedCurve,
                 alignment: Alignment.topCenter,
                 child: settings.retryOnTimeout
                     ? Padding(
@@ -204,6 +211,46 @@ class OtherSettingsTab extends ConsumerWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _ReduceMotionTile extends ConsumerStatefulWidget {
+  const _ReduceMotionTile();
+
+  @override
+  ConsumerState<_ReduceMotionTile> createState() => _ReduceMotionTileState();
+}
+
+class _ReduceMotionTileState extends ConsumerState<_ReduceMotionTile> {
+  bool _saveFailed = false;
+
+  Future<void> _save(bool value) async {
+    try {
+      await ref.read(reduceMotionProvider.notifier).save(value);
+      if (mounted && _saveFailed) setState(() => _saveFailed = false);
+    } catch (_) {
+      if (mounted) setState(() => _saveFailed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          shape: _switchTileShape,
+          title: const Text('减少动效'),
+          subtitle: const Text(
+            '关闭时跟随系统，开启后减少本机的位移、缩放、展开和自动滚动动画。Android 页面转场仍由系统控制。',
+          ),
+          value: ref.watch(reduceMotionProvider),
+          onChanged: _save,
+        ),
+        if (_saveFailed) const AppInlineNotice.error(message: '未能保存动效偏好，请重试。'),
       ],
     );
   }

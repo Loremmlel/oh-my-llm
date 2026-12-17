@@ -67,8 +67,11 @@ class ComposerSettingsSheet extends ConsumerWidget {
                 ],
               ),
               AnimatedSize(
-                duration: AppAnimations.quickTransition,
-                curve: AppAnimations.standardCurve,
+                duration: AppAnimations.resolve(
+                  context,
+                  AppAnimations.panelTransition,
+                ),
+                curve: AppAnimations.emphasizedCurve,
                 alignment: Alignment.topCenter,
                 child: model.supportsReasoning && model.reasoningEnabled
                     ? Column(

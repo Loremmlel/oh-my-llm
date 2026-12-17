@@ -44,23 +44,35 @@ final class AppInteractionSizes {
 final class AppAnimations {
   const AppAnimations._();
 
-  static const Duration shortMovement = Duration(milliseconds: 200);
-  static const Duration fadeTransition = Duration(milliseconds: 300);
-
   /// 快速 UI 过渡：配色高亮、图标旋转、选中态、按钮显隐等。
   static const Duration quickTransition = Duration(milliseconds: 167);
 
   /// 局部内容切换：面板展开/收起、工具栏模式切换、分段视图切换等。
   static const Duration panelTransition = Duration(milliseconds: 220);
 
-  /// 顶层壳内页面切换：保持侧栏与底栏静止，仅过渡内容区。
-  static const Duration pageTransition = Duration(milliseconds: 240);
+  /// 通知、浮动按钮和媒体控件进入与退出。
+  static const Duration overlayEnter = Duration(milliseconds: 250);
+  static const Duration overlayExit = Duration(milliseconds: 150);
 
   /// 舒缓收尾的标准减速曲线，用于进入、展开与位置过渡。
   static const Curve standardCurve = Curves.easeOutCubic;
 
   /// 对称平滑曲线，用于尺寸变化与交叉过渡。
   static const Curve emphasizedCurve = Curves.easeInOutCubic;
+
+  /// 浮层和独立元素加速离场，可逆的空间开合仍用对称曲线。
+  static const Curve exitCurve = Curves.easeInCubic;
+
+  /// 仅用于支持零时长的动效。程序滚动应单独选择即时定位。
+  static Duration resolve(BuildContext context, Duration duration) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+
+  /// 距离以视口为单位，虚拟列表无法测量目标位置时保留原有滚动节奏。
+  static Duration scrollDuration([double? viewports]) {
+    if (viewports == null) return const Duration(milliseconds: 240);
+    final milliseconds = (200 + 60 * viewports.abs()).clamp(200, 450);
+    return Duration(milliseconds: milliseconds.round());
+  }
 }
 
 /// 按布局职责定义的响应式断点。

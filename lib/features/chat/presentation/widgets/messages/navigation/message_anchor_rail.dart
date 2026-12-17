@@ -130,6 +130,10 @@ class _MessageAnchorRailState extends State<MessageAnchorRail> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final duration = AppAnimations.resolve(
+      context,
+      AppAnimations.quickTransition,
+    );
 
     return Focus(
       focusNode: _railFocusNode,
@@ -168,7 +172,7 @@ class _MessageAnchorRailState extends State<MessageAnchorRail> {
                     width: _isExpanded ? 264 : 28,
                     child: AnimatedContainer(
                       key: const ValueKey('message-anchor-rail'), // test-key
-                      duration: AppAnimations.quickTransition,
+                      duration: duration,
                       curve: AppAnimations.standardCurve,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadii.sm),
@@ -253,8 +257,7 @@ class _MessageAnchorRailState extends State<MessageAnchorRail> {
                                                     begin: 0,
                                                     end: 1,
                                                   ),
-                                                  duration: AppAnimations
-                                                      .quickTransition,
+                                                  duration: duration,
                                                   curve: AppAnimations
                                                       .standardCurve,
                                                   builder:
@@ -292,8 +295,7 @@ class _MessageAnchorRailState extends State<MessageAnchorRail> {
                                           height: 18,
                                           child: Center(
                                             child: AnimatedContainer(
-                                              duration:
-                                                  AppAnimations.quickTransition,
+                                              duration: duration,
                                               curve:
                                                   AppAnimations.standardCurve,
                                               width: isActive ? 14 : 10,

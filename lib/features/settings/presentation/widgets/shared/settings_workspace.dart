@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_reorder_proxy.dart';
 import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/settings_tab.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/draggable_settings_tab_bar.dart';
@@ -52,6 +53,10 @@ class SettingsWorkspace extends StatelessWidget {
             constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) >=
             AppBreakpoints.formMasterDetail;
         final content = TabBarView(controller: controller, children: children);
+        final panelDuration = AppAnimations.resolve(
+          context,
+          AppAnimations.panelTransition,
+        );
 
         final isProvidersActive =
             controller.index >= 0 &&
@@ -75,27 +80,7 @@ class SettingsWorkspace extends StatelessWidget {
                   itemCount: tabs.length,
                   onReorderStart: (_) => HapticFeedback.selectionClick(),
                   onReorderItem: onReorder,
-                  proxyDecorator: (child, index, animation) {
-                    return AnimatedBuilder(
-                      animation: animation,
-                      builder: (context, child) {
-                        final elevation = Tween<double>(
-                          begin: 0,
-                          end: 4,
-                        ).animate(animation).value;
-                        return Material(
-                          elevation: elevation,
-                          shadowColor: Colors.black38,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(AppRadii.sm),
-                          child: child,
-                        );
-                      },
-                      child: child,
-                    );
-                  },
+                  proxyDecorator: appReorderProxy,
                   itemBuilder: (context, index) {
                     final tab = tabs[index];
                     final isSelected = controller.index == index;
@@ -130,8 +115,8 @@ class SettingsWorkspace extends StatelessWidget {
                             ),
                           ),
                           AnimatedSize(
-                            duration: AppAnimations.panelTransition,
-                            curve: AppAnimations.standardCurve,
+                            duration: panelDuration,
+                            curve: AppAnimations.emphasizedCurve,
                             alignment: Alignment.topCenter,
                             child: isPrompts && isSelected
                                 ? Column(
@@ -204,8 +189,8 @@ class SettingsWorkspace extends StatelessWidget {
                 child: Column(
                   children: [
                     AnimatedSize(
-                      duration: AppAnimations.quickTransition,
-                      curve: AppAnimations.standardCurve,
+                      duration: panelDuration,
+                      curve: AppAnimations.emphasizedCurve,
                       alignment: Alignment.topCenter,
                       child: isProvidersActive
                           ? Align(
@@ -237,8 +222,8 @@ class SettingsWorkspace extends StatelessWidget {
               onPromptOverview: onPromptOverview,
             ),
             AnimatedSize(
-              duration: AppAnimations.quickTransition,
-              curve: AppAnimations.standardCurve,
+              duration: panelDuration,
+              curve: AppAnimations.emphasizedCurve,
               alignment: Alignment.topCenter,
               child: isPromptsActive
                   ? Align(
@@ -288,8 +273,8 @@ class SettingsWorkspace extends StatelessWidget {
                   : const SizedBox.shrink(),
             ),
             AnimatedSize(
-              duration: AppAnimations.quickTransition,
-              curve: AppAnimations.standardCurve,
+              duration: panelDuration,
+              curve: AppAnimations.emphasizedCurve,
               alignment: Alignment.topCenter,
               child: isProvidersActive
                   ? Align(

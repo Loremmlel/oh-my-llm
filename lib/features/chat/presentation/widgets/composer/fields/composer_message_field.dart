@@ -34,8 +34,11 @@ class ComposerMessageField extends StatelessWidget {
                 onSendPressed?.call(),
           },
           child: AnimatedSize(
-            duration: AppAnimations.quickTransition,
-            curve: AppAnimations.standardCurve,
+            duration: AppAnimations.resolve(
+              context,
+              AppAnimations.quickTransition,
+            ),
+            curve: AppAnimations.emphasizedCurve,
             alignment: Alignment.bottomCenter,
             child: TextField(
               key: const ValueKey('chat-message-composer'), // test-key

@@ -135,8 +135,8 @@ class ChatScrollController {
     await itemScrollController.scrollTo(
       index: targetIndex,
       alignment: _computeScrollAlignment(),
-      duration: AppAnimations.pageTransition,
-      curve: Curves.easeOut,
+      duration: AppAnimations.scrollDuration(),
+      curve: AppAnimations.standardCurve,
     );
     _scheduleVisibleItemsSync();
   }
@@ -161,8 +161,8 @@ class ChatScrollController {
 
     await itemScrollController.scrollTo(
       index: targetIndex,
-      duration: AppAnimations.pageTransition,
-      curve: Curves.easeOutCubic,
+      duration: AppAnimations.scrollDuration(),
+      curve: AppAnimations.standardCurve,
       alignment: 0.12,
     );
   }

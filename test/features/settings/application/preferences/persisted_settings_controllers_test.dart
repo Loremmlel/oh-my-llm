@@ -8,6 +8,7 @@ import 'package:oh_my_llm/features/settings/application/preferences/auto_retry_s
 import 'package:oh_my_llm/features/settings/application/preferences/chat_defaults_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/custom_headers_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/motion_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/output_processing_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
@@ -154,6 +155,17 @@ void main() {
     final revived = _revive(preferences);
     addTearDown(revived.dispose);
     expect(revived.read(fontSizeSettingsProvider), saved);
+  });
+
+  test('减少动效默认关闭，开启后由新容器恢复', () async {
+    final (:container, :preferences) = await _boot({});
+    addTearDown(container.dispose);
+    expect(container.read(reduceMotionProvider), isFalse);
+    await container.read(reduceMotionProvider.notifier).save(true);
+
+    final revived = _revive(preferences);
+    addTearDown(revived.dispose);
+    expect(revived.read(reduceMotionProvider), isTrue);
   });
 
   test('输出处理规则保存后由新容器恢复', () async {

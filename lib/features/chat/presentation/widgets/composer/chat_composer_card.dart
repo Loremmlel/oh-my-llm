@@ -70,7 +70,7 @@ class ChatComposerCard extends ConsumerWidget {
         ? null
         : ref.watch(templatePromptCompilationProvider(selectedTemplate));
     return AnimatedSize(
-      duration: AppAnimations.panelTransition,
+      duration: AppAnimations.resolve(context, AppAnimations.panelTransition),
       curve: AppAnimations.emphasizedCurve,
       alignment: Alignment.topCenter,
       child: state.readModel.isComposerCollapsed

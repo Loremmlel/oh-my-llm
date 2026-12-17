@@ -45,7 +45,7 @@ class ComposerSendButton extends StatelessWidget {
             : theme.colorScheme.onPrimary,
       ),
       icon: AnimatedSwitcher(
-        duration: AppAnimations.quickTransition,
+        duration: AppAnimations.resolve(context, AppAnimations.quickTransition),
         switchInCurve: AppAnimations.standardCurve,
         switchOutCurve: AppAnimations.standardCurve,
         transitionBuilder: (child, animation) => FadeTransition(

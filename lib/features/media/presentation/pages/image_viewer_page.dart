@@ -50,7 +50,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
 
   /// 双击缩放动画控制器。
   ///
-  /// 驱动 200ms 的 Matrix4 Tween 动画。开始新动画前先 stop() 旧动画，
+  /// 驱动双击缩放的矩阵插值。开始新动画前先 stop() 旧动画，
   /// 确保快速双击时状态一致。
   late final AnimationController _zoomAnimationController;
 
@@ -61,7 +61,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
     _pageController = PageController(initialPage: widget.initialIndex);
     _zoomAnimationController = AnimationController(
       vsync: this,
-      duration: AppAnimations.shortMovement,
+      duration: AppAnimations.panelTransition,
     );
     // 初始化当前页为非缩放状态
     _pageZoomStates[widget.initialIndex] = false;

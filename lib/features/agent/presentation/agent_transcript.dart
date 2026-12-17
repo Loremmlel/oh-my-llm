@@ -313,7 +313,10 @@ class _RunTranscriptState extends State<_RunTranscript> {
                     onPressed: () => setState(() => _expanded = !_expanded),
                     icon: AnimatedRotation(
                       turns: _expanded ? 0.5 : 0,
-                      duration: AppAnimations.quickTransition,
+                      duration: AppAnimations.resolve(
+                        context,
+                        AppAnimations.quickTransition,
+                      ),
                       curve: AppAnimations.standardCurve,
                       child: const Icon(Icons.expand_more, size: 18),
                     ),
@@ -562,7 +565,10 @@ class _ReasoningViewState extends State<_ReasoningView> {
             onPressed: () => setState(() => _expanded = !_expanded),
             icon: AnimatedRotation(
               turns: _expanded ? 0.5 : 0,
-              duration: AppAnimations.quickTransition,
+              duration: AppAnimations.resolve(
+                context,
+                AppAnimations.quickTransition,
+              ),
               curve: AppAnimations.standardCurve,
               child: const Icon(Icons.expand_more, size: 18),
             ),

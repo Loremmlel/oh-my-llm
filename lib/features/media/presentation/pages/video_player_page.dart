@@ -657,7 +657,15 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
               ignoring: !s.controlsVisible,
               child: AnimatedOpacity(
                 opacity: s.controlsVisible ? 1.0 : 0.0,
-                duration: AppAnimations.fadeTransition,
+                duration: AppAnimations.resolve(
+                  context,
+                  s.controlsVisible
+                      ? AppAnimations.overlayEnter
+                      : AppAnimations.overlayExit,
+                ),
+                curve: s.controlsVisible
+                    ? AppAnimations.standardCurve
+                    : AppAnimations.exitCurve,
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
