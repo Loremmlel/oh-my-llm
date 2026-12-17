@@ -13,6 +13,7 @@ import 'package:oh_my_llm/features/media/presentation/pages/image_viewer_page.da
 import 'package:oh_my_llm/features/media/presentation/pages/media_video_controller_factory.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_page.dart';
 import 'package:oh_my_llm/features/media/presentation/pages/video_player_platform_bindings.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/media_hero.dart';
 import 'package:oh_my_llm/features/media/utils/path_utils.dart';
 
 /// 图片查看的 GoRouter 子路由适配页。
@@ -122,17 +123,25 @@ class MediaVideoRoutePage extends ConsumerWidget {
       AsyncData(:final value) => value,
       _ => null,
     };
-    if (value == null) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator(color: Colors.white54)),
-      );
-    }
-    return VideoPlayerPage(
-      resource: value,
-      fileName: _fileNameOf(normalized),
-      controllerFactory: controllerFactory ?? createMediaVideoController,
-      platformBindingsFactory: bindingsFactory,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (value == null)
+          const Scaffold(
+            backgroundColor: Colors.black,
+            body: Center(
+              child: CircularProgressIndicator(color: Colors.white54),
+            ),
+          )
+        else
+          VideoPlayerPage(
+            resource: value,
+            fileName: _fileNameOf(normalized),
+            controllerFactory: controllerFactory ?? createMediaVideoController,
+            platformBindingsFactory: bindingsFactory,
+          ),
+        MediaViewerHero(path: normalized),
+      ],
     );
   }
 

@@ -88,6 +88,17 @@ class ChatScrollController {
 
   // ── 滚动触发 ────────────────────────────────────────────────────────────────
 
+  bool _resizing = false;
+  late final ScrollPhysics physics = _ChatResizePhysics(
+    () => _resizing && _isAtBottom,
+  );
+
+  /// 只补偿窗口改变的这一帧，避免流式正文增长或输入区展开触发追底。
+  void markWindowResize() {
+    _resizing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _resizing = false);
+  }
+
   /// 打开会话时定位末尾；同一会话新增一轮且用户原先在底部时再定位一次。
   ///
   /// [lastMessageId] 来自 canonical 消息结构，流式正文增长不会改变它，因而
@@ -280,5 +291,37 @@ class ChatScrollController {
     if (nearestBelowIndex >= 0) return _latestMessages[nearestBelowIndex].id;
 
     return _latestUserMessages.first.id;
+  }
+}
+
+/// 在布局阶段保留贴底时的底部留白，连续拖动窗口也无需逐帧发起跳转。
+class _ChatResizePhysics extends ScrollPhysics {
+  const _ChatResizePhysics(this.pinBottom, {super.parent});
+
+  final bool Function() pinBottom;
+
+  @override
+  _ChatResizePhysics applyTo(ScrollPhysics? ancestor) =>
+      _ChatResizePhysics(pinBottom, parent: buildParent(ancestor));
+
+  @override
+  double adjustPositionForNewDimensions({
+    required ScrollMetrics oldPosition,
+    required ScrollMetrics newPosition,
+    required bool isScrolling,
+    required double velocity,
+  }) {
+    if (!isScrolling && pinBottom()) {
+      final gap = oldPosition.maxScrollExtent - newPosition.pixels;
+      return (newPosition.maxScrollExtent - gap)
+          .clamp(newPosition.minScrollExtent, newPosition.maxScrollExtent)
+          .toDouble();
+    }
+    return super.adjustPositionForNewDimensions(
+      oldPosition: oldPosition,
+      newPosition: newPosition,
+      isScrolling: isScrolling,
+      velocity: velocity,
+    );
   }
 }

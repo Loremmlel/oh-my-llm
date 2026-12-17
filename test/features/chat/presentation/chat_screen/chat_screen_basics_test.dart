@@ -152,6 +152,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(end.hitTestable(), findsOneWidget);
     expect(find.byTooltip('滚动到底部'), findsNothing);
+    for (final height in [580.0, 530.0, 490.0]) {
+      tester.view.physicalSize = Size(820, height);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(end.hitTestable(), findsOneWidget);
+    expect(find.byTooltip('滚动到底部'), findsNothing);
+    Scrollable.of(tester.element(end)).position.pointerScroll(-300);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(900, 530);
+    await tester.pumpAndSettle();
+    expect(end.hitTestable(), findsNothing);
+    expect(find.byTooltip('滚动到底部'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('message-anchor-item-1')));
     await tester.pumpAndSettle();
     expect(

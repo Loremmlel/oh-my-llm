@@ -50,6 +50,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   late final LongTextEditingController _messageController;
   late final FocusNode _messageFocusNode;
   late final ChatScrollController _scroll;
+  Size? _windowSize;
   String? _selectedFixedPromptSequenceId;
   int _selectedFixedPromptStepIndex = 0;
 
@@ -125,6 +126,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       text: before.text.replaceRange(selection.start, selection.end, text),
       selection: TextSelection.collapsed(offset: selection.start + text.length),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    if (_windowSize != null && _windowSize != size) {
+      _scroll.markWindowResize();
+    }
+    _windowSize = size;
   }
 
   @override
@@ -613,6 +624,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         onCancelEdit: _edit.messageId != null ? _cancelEditMode : null,
       ),
       scroll: ChatWorkspaceScrollBindings(
+        physics: _scroll.physics,
         activeAnchorMessageIdListenable: _scroll.activeAnchorMessageIdNotifier,
         showScrollToBottomListenable: _scroll.showScrollToBottomNotifier,
         messageItemScrollController: _scroll.itemScrollController,

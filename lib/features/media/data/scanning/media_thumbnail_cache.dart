@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 /// 缩略图缓存管理器。
 ///
 /// 缓存目录: `{应用 Support 目录}/.cache/thumbnails/`
-/// 缓存 Key: `MD5(relativePath|fileSize|lastModified)` → `.jpg`
+/// 缓存键包含缩略图格式版本、相对路径、文件大小和修改时间。
 ///
 /// 首次访问时自动创建缓存目录。
 class MediaThumbnailCache {
@@ -32,13 +32,13 @@ class MediaThumbnailCache {
 
   /// 计算缓存 Key。
   ///
-  /// 格式: `MD5(relativePath|fileSize|lastModified)`
+  /// 新版保留原比例，避免复用旧的方形补边图片和原尺寸视频帧。
   static String computeKey(
     String relativePath,
     int fileSize,
     int lastModified,
   ) {
-    final input = '$relativePath|$fileSize|$lastModified';
+    final input = 'v2|$relativePath|$fileSize|$lastModified';
     return md5.convert(utf8.encode(input)).toString();
   }
 

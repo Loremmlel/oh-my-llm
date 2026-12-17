@@ -170,6 +170,7 @@ class _ChatMessagesPanelState extends State<ChatMessagesPanel>
             EmptyConversationView(hasModels: widget.state.hasModels)
           else
             ScrollablePositionedList.separated(
+              physics: widget.scrollBindings.physics,
               itemScrollController:
                   widget.scrollBindings.messageItemScrollController,
               itemPositionsListener:

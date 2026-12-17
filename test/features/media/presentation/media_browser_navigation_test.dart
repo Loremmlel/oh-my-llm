@@ -28,11 +28,12 @@ Future<SharedPreferences> _testPrefs() async {
   return SharedPreferences.getInstance();
 }
 
-FileItem _file(String path) => FileItem(
+FileItem _file(String path, {bool hasThumbnail = false}) => FileItem(
   name: path.split('/').last,
   isDirectory: false,
   sizeBytes: 1,
   relativePath: path,
+  hasThumbnail: hasThumbnail,
 );
 
 FileItem _dir(String path) => FileItem(
@@ -241,24 +242,55 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('视频播放器 system Back 回 /sync 且播放器按生命周期释放一次', (tester) async {
+  testWidgets('从缩略图进入视频再返回，转场期间播放器只创建和释放一次', (tester) async {
     final prefs = await _testPrefs();
     final fake = FakeVideoPlayerController();
     final router = _mediaRouter(videoControllerFactory: (resource) => fake);
+    const path = '/视频/demo.mp4';
+    const url = 'http://peer/thumb.jpg';
+    final library = _videoLibrary(path);
+    library.thumbnailResults[const MediaThumbnailRequest(
+      relativePath: path,
+      sizeBytes: 1,
+      lastModified: 0,
+      hasThumbnail: true,
+    )] = NetworkMediaResource(
+      Uri.parse(url),
+    );
+    final image = await tester.runAsync(
+      () => createTestImage(width: 160, height: 90),
+    );
+    const key = NetworkImage(url, headers: {});
+    imageCache.putIfAbsent(
+      key,
+      () =>
+          OneFrameImageStreamCompleter(Future.value(ImageInfo(image: image!))),
+    );
+    addTearDown(() => imageCache.evict(key));
     await _pumpMediaTab(
       tester,
       prefs: prefs,
-      library: _videoLibrary('/视频/demo.mp4'),
+      library: library,
       router: router,
       browserState: MediaBrowserState(
-        items: [_file('/视频/demo.mp4'), _file('/视频/other.mp4')],
+        items: [_file(path, hasThumbnail: true), _file('/视频/other.mp4')],
       ),
     );
 
+    await tester.pumpAndSettle();
+    final flyingThumbnail = find.descendant(
+      of: find.byType(Flow),
+      matching: find.byType(RawImage),
+    );
     await tester.tap(find.text('demo.mp4'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(flyingThumbnail, findsOneWidget);
     await tester.pumpAndSettle();
     await fake.waitForInitializeCount(1);
     await tester.pump();
+    expect(flyingThumbnail, findsNothing);
+    expect(fake.initializeCallCount, 1);
 
     expect(
       router.routerDelegate.currentConfiguration.matches.last.matchedLocation,
@@ -268,6 +300,9 @@ void main() {
     // system Back 与顶部关闭按钮走同一条路由 pop：回 /sync 后页面
     // dispose，播放器按既有生命周期只释放一次。
     await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(flyingThumbnail, findsOneWidget);
     await tester.pumpAndSettle();
     await tester.pump();
 

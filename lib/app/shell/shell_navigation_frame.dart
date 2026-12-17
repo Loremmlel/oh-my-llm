@@ -94,6 +94,9 @@ class _ShellNavigationFrameState extends State<ShellNavigationFrame>
   }
 
   Widget _buildWorkspaceSidebar(BuildContext context) {
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    const dividerWidth = 1.0;
+    const width = AppContentWidths.workspaceSidebar + dividerWidth;
     final surface = Theme.of(context).colorScheme.surfaceContainer;
     final panel = widget.auxiliaryBuilders.isEmpty
         ? widget.auxiliary
@@ -118,6 +121,9 @@ class _ShellNavigationFrameState extends State<ShellNavigationFrame>
         final progress = AppAnimations.emphasizedCurve.transform(
           _sidebar.value,
         );
+        // 对齐物理像素，避免侧栏平移时文字反复落在不同的亚像素位置。
+        final visibleWidth =
+            (progress * width * pixelRatio).round() / pixelRatio;
         // 只改变可见宽度，让面板滑入导航列后方，避免表单在动画中换行。
         return Visibility(
           visible: _hasPanel && progress > 0,
@@ -125,7 +131,7 @@ class _ShellNavigationFrameState extends State<ShellNavigationFrame>
           child: ClipRect(
             child: Align(
               alignment: Alignment.centerRight,
-              widthFactor: progress,
+              widthFactor: progress == 1 ? 1 : visibleWidth / width,
               child: child,
             ),
           ),
@@ -133,9 +139,14 @@ class _ShellNavigationFrameState extends State<ShellNavigationFrame>
       },
       child: IgnorePointer(
         ignoring: !_expanded,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [sidebar, const VerticalDivider(width: 1)],
+        child: RepaintBoundary(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              sidebar,
+              const VerticalDivider(width: dividerWidth),
+            ],
+          ),
         ),
       ),
     );

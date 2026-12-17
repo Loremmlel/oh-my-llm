@@ -72,6 +72,7 @@ class ChatWorkspaceComposerBindings {
 /// 滚动/锚点的 UI 资源与回调分组。
 class ChatWorkspaceScrollBindings {
   const ChatWorkspaceScrollBindings({
+    required this.physics,
     required this.activeAnchorMessageIdListenable,
     required this.showScrollToBottomListenable,
     required this.messageItemScrollController,
@@ -80,6 +81,7 @@ class ChatWorkspaceScrollBindings {
     required this.onSelectMessage,
   });
 
+  final ScrollPhysics physics;
   final ValueListenable<String?> activeAnchorMessageIdListenable;
   final ValueListenable<bool> showScrollToBottomListenable;
   final ItemScrollController messageItemScrollController;

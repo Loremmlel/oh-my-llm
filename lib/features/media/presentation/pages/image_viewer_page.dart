@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/features/media/application/media_resource_provider.dart';
 import 'package:oh_my_llm/features/media/application/models/media_resource_request.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/media_hero.dart';
 import 'package:oh_my_llm/features/media/presentation/widgets/media_image_resource_view.dart';
 
 /// 全屏图片浏览器。
@@ -113,6 +114,11 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                 onZoomChanged: _onZoomChanged,
               );
             },
+          ),
+          Positioned.fill(
+            child: MediaViewerHero(
+              path: widget.imageRequests[_currentIndex].relativePath,
+            ),
           ),
           // ── 顶部覆盖层 ──
           // 全屏查看是模态入口：关闭语义（Icons.close + 「关闭图片」）
