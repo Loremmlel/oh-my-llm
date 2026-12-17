@@ -372,24 +372,24 @@ class _ExpandedComposerState extends State<_ExpandedComposer> {
                                     ],
                                   ),
                                 ),
-                              if (state.imageError != null)
-                                AppEntranceTransition(
-                                  offset: const Offset(0, 4),
-                                  child: Semantics(
-                                    liveRegion: true,
-                                    child: AppInlineNotice.error(
-                                      message: state.imageError!,
-                                      trailing: state.imageInputBlocked
-                                          ? null
-                                          : IconButton(
-                                              tooltip: '关闭图片提示',
-                                              onPressed:
-                                                  bindings.onDismissImageError,
-                                              icon: const Icon(Icons.close),
-                                            ),
-                                    ),
+                              AppPresence(
+                                visible: state.imageError != null,
+                                offset: const Offset(0, 4),
+                                builder: (context) => Semantics(
+                                  liveRegion: true,
+                                  child: AppInlineNotice.error(
+                                    message: state.imageError!,
+                                    trailing: state.imageInputBlocked
+                                        ? null
+                                        : IconButton(
+                                            tooltip: '关闭图片提示',
+                                            onPressed:
+                                                bindings.onDismissImageError,
+                                            icon: const Icon(Icons.close),
+                                          ),
                                   ),
                                 ),
+                              ),
                               ComposerMessageField(
                                 messageController: bindings.messageController,
                                 messageFocusNode: bindings.messageFocusNode,

@@ -245,7 +245,7 @@ final class AppAnimations {
 Chat 与 Agent 共用时长和减少动效决策，各自保留列表的定位方式。手动滚动应立即打断程序滚动。
 
 - 已知距离时按 `200ms + 60ms × 视口数` 取值，上限 450ms。超过 3 个视口且可精确计算距离时，先跳到距目标约 1 个视口处，再短暂滚动。Chat 的变高虚拟列表遇到未布局锚点，不用消息条数猜距离；沿用 240ms 和列表自身的远距离定位。
-- 减少动效时直接 `jumpTo`。保留锚点对齐、[长回复按需挂载和测高](../../lib/features/chat/presentation/widgets/messages/chat_messages_panel.dart#L49-L70)，手动到底须对齐末条下沿。不要直接复用自动定位的 `alignment: 0`。本仓库列表的 [jumpTo](../../third_party/scrollable_positioned_list/lib/src/scrollable_positioned_list.dart#L514-L525) 不执行 `scrollTo` 结束时的锚点归一化；超长回复需验证跳转后视口变化仍稳定，不把负对齐值长期保留为视口锚点。
+- 减少动效时直接 `jumpTo`。保留锚点对齐、[长回复按需挂载和测高](../../lib/features/chat/presentation/widgets/messages/chat_messages_panel.dart#L49-L70)，手动到底须对齐末条下沿。不要直接复用自动定位的 `alignment: 0`。本仓库列表的 [jumpTo](../../third_party/scrollable_positioned_list/lib/src/scrollable_positioned_list.dart#L519-L535) 在跳转时将超出范围的对齐量换算为像素偏移，避免视口变化时放大位移，或在后续滚动开始后再次修正锚点。
 - [ChatScrollController](../../lib/features/chat/presentation/chat_scroll_controller.dart#L98-L118) 独立维护无迟滞的 `_isAtBottom`，末条可见且 `itemTrailingEdge <= 1.01` 视为到底，末条在视口外时视为未到底。保留空列表和初次打开的定位逻辑。新一轮是否自动追底只读取旧视口的该值，流式正文增长不触发追底。
 - 仅 `showScrollToBottomNotifier` 使用迟滞：末条不可见或下沿 > 1.05 时显示，≤ 1.01 时隐藏，中间保持原显隐状态。先更新 `_isAtBottom`，再按按钮和锚点是否变化决定通知。两次从不同方向滚到 1.03，按钮可不同，追加消息都不得自动追底。
 

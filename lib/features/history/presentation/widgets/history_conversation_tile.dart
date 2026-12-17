@@ -118,20 +118,20 @@ class HistoryConversationTile extends StatelessWidget {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (selectionMode)
-                      AppEntranceTransition(
-                        offset: const Offset(-6, 0),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Checkbox(
-                              value: selected,
-                              onChanged: (_) => onSelectRequested(),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                        ),
+                    AppPresence(
+                      visible: selectionMode,
+                      offset: const Offset(-6, 0),
+                      builder: (context) => Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Checkbox(
+                            value: selected,
+                            onChanged: (_) => onSelectRequested(),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
                       ),
+                    ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

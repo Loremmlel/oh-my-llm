@@ -156,15 +156,15 @@ class FavoriteListItem extends StatelessWidget {
 
               return Row(
                 children: [
-                  if (selectionMode)
-                    AppEntranceTransition(
-                      offset: const Offset(-6, 0),
-                      child: Checkbox(
-                        value: selected,
-                        onChanged: (_) => onSelectToggle(),
-                        semanticLabel: '选择$titleText',
-                      ),
+                  AppPresence(
+                    visible: selectionMode,
+                    offset: const Offset(-6, 0),
+                    builder: (context) => Checkbox(
+                      value: selected,
+                      onChanged: (_) => onSelectToggle(),
+                      semanticLabel: '选择$titleText',
                     ),
+                  ),
                   Expanded(child: summary),
                   if (isWide) ...[
                     const SizedBox(width: AppSpacing.lg),

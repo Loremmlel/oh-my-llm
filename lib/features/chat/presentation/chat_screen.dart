@@ -161,7 +161,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         if (pendingScrollId != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) async {
             if (!mounted) return;
-            await _scroll.scrollToMessage(pendingScrollId);
+            await _scrollToMessage(pendingScrollId);
             if (!mounted) return;
             if (ref.read(chatSessionsProvider).pendingScrollToMessageId ==
                 pendingScrollId) {
@@ -616,11 +616,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         showScrollToBottomListenable: _scroll.showScrollToBottomNotifier,
         messageItemScrollController: _scroll.itemScrollController,
         messageItemPositionsListener: _scroll.itemPositionsListener,
-        onScrollToBottomPressed: _scroll.scrollToBottom,
-        onSelectMessage: _scroll.scrollToMessage,
+        onScrollToBottomPressed: () => _scroll.scrollToBottom(
+          reduceMotion: MediaQuery.disableAnimationsOf(context),
+        ),
+        onSelectMessage: _scrollToMessage,
       ),
     );
   }
+
+  Future<void> _scrollToMessage(String id) => _scroll.scrollToMessage(
+    id,
+    reduceMotion: MediaQuery.disableAnimationsOf(context),
+  );
 
   /// 模板变量输入的统一入口：编辑中写页面本地草稿，否则写会话级 draft。
   void _onTemplateVariableChanged(

@@ -29,7 +29,8 @@
 - 应用动效的时长和曲线取自 `AppAnimations`。状态变化用 `quickTransition`，展开收起、侧栏和内容区切换用 `panelTransition`。进入用 `standardCurve`，尺寸变化与交叉过渡用 `emphasizedCurve`。浮层和独立元素退出更短，可逆开合允许对称时长。输入回显、流式正文追加、拖拽和滚动跟手必须即时。
 - 辅助位移使用固定逻辑像素，微动效 4–8 像素，局部 24 像素以内。侧栏、抽屉、拖拽及实际布局变化按自身尺寸或手势处理。顶层目的地原地切换，复用 `AppSurfaceReveal`。展开从触发点方向生长，浮层从停靠边进出。一次操作只保留一个主动效。
 - 同一对象的可逆动效被打断时从当前值继续，切换页面或会话允许重新揭示。正在退出的元素立即屏蔽指针、焦点与语义。选中、展开和错误状态同时以静态样式和语义表达。
-- 新增应用动效遵守 `MediaQuery.disableAnimationsOf`，减少动效时直接到达终态，保留进度指示器和 Android 系统转场。
+- “减少动效”只存本机，与系统信号取或。隐式动画用 `AppAnimations.resolve`，显式动画检查 `MediaQuery.disableAnimationsOf`，程序滚动用 `scrollToTarget` 选择即时定位或动画。保留进度指示器和 Android 系统转场。
+- 小控件显隐用 `AppPresence`，展开流式内容用 `AppExpandTransition`。退出时保留最后显示的内容，动画结束后卸载。“回到最新”按钮的显隐迟滞只控制显示，自动追底独立判断。
 - 以 60fps 为目标，优先变换、透明度和颜色。大面积淡入用同色遮罩，不对整页或保活页面做 `FadeTransition`。`AnimatedSize` 不包裹流式内容、虚拟列表或长 Markdown。持续动画只在可见且活跃时运行。
 - 遵循平台习惯：Android 保留系统转场、预测性返回和长按拖拽；Windows 提供悬停反馈、右键或更多菜单、Esc 与鼠标侧键返回，鼠标按下即可拖拽。共享外观变更需要同时在两端检查。
 

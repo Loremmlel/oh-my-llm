@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/utils/chat_word_counter.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
@@ -157,6 +158,7 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
     final theme = Theme.of(context);
     final message = widget.message;
     final viewState = widget.state;
+    final inlineError = viewState.inlineErrorMessage?.trim() ?? '';
     final versionInfo = viewState.versionInfo;
     final isUser = message.role == ChatMessageRole.user;
     final usage = message.tokenUsage;
@@ -236,19 +238,16 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
                           ],
                         ],
                       ),
-                    if (!isUser &&
-                        viewState.inlineErrorMessage != null &&
-                        viewState.inlineErrorMessage!.trim().isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      if (viewState.isEmptyReply)
-                        AppInlineNotice.warning(
-                          message: viewState.inlineErrorMessage!.trim(),
-                        )
-                      else
-                        AppInlineNotice.error(
-                          message: viewState.inlineErrorMessage!.trim(),
+                    if (!isUser)
+                      AppPresence(
+                        visible: inlineError.isNotEmpty,
+                        builder: (context) => Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: viewState.isEmptyReply
+                              ? AppInlineNotice.warning(message: inlineError)
+                              : AppInlineNotice.error(message: inlineError),
                         ),
-                    ],
+                      ),
                     if (!isUser &&
                         message.reasoningContent.trim().isNotEmpty) ...[
                       const SizedBox(height: 12),

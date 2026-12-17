@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/features/media/application/media_library_session_controller.dart';
 import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
 import 'package:oh_my_llm/features/media/application/models/media_resource_request.dart';
@@ -74,6 +75,62 @@ void main() {
   // ── 手势 ──────────────────────────────────────────────────────
 
   group('手势', () {
+    for (final reduced in [false, true]) {
+      testWidgets('双击图片${reduced ? '减少动效时立即缩放' : '减速放大'}，再次双击恢复', (
+        tester,
+      ) async {
+        final library = _libraryWithImages(1);
+        final url = library.assetResults.values.single.uri.toString();
+        final image = await tester.runAsync(() => createTestImage());
+        final key = NetworkImage(url, headers: const {});
+        imageCache.putIfAbsent(
+          key,
+          () => OneFrameImageStreamCompleter(
+            Future.value(ImageInfo(image: image!)),
+          ),
+        );
+        addTearDown(() => imageCache.evict(key));
+        await pumpTestApp(
+          tester,
+          preferences: await _testPrefs(),
+          extraOverrides: [
+            mediaLibrarySessionProvider.overrideWith(
+              () => PreActivatedMediaLibrarySessionController(library),
+            ),
+          ],
+          child: MediaQuery(
+            data: MediaQueryData(disableAnimations: reduced),
+            child: ImageViewerPage(imageRequests: _imageRequests(1)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final viewer = find.byType(InteractiveViewer);
+        final transform = tester
+            .widget<InteractiveViewer>(viewer)
+            .transformationController!;
+        Future<void> doubleTap() async {
+          await tester.tap(viewer);
+          await tester.pump(const Duration(milliseconds: 60));
+          await tester.tap(viewer);
+          await tester.pump();
+        }
+
+        await doubleTap();
+        if (reduced) {
+          expect(transform.value.getMaxScaleOnAxis(), 2.5);
+        } else {
+          await tester.pump(AppAnimations.panelTransition ~/ 2);
+          expect(
+            transform.value.getMaxScaleOnAxis(),
+            inExclusiveRange(1.75, 2.5),
+          );
+        }
+        await doubleTap();
+        await tester.pumpAndSettle();
+        expect(transform.value, Matrix4.identity());
+      });
+    }
+
     testWidgets('从指定第三张打开，滑动后显示第四张计数', (tester) async {
       final prefs = await _testPrefs();
       await pumpTestApp(

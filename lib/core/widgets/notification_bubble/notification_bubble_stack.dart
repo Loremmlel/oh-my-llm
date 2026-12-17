@@ -21,45 +21,13 @@ class _NotificationBubbleStackState
     extends ConsumerState<NotificationBubbleStack> {
   final GlobalKey<AnimatedListState> _listKey = GlobalKey<AnimatedListState>();
 
-  /// 当前在 AnimatedList 中渲染的数据，与 Provider 状态保持同步。
-  List<NotificationBubbleData> _displayed = [];
-
-  /// 首次构建标记——避免 [AnimatedList.initialItemCount] 与 [AnimatedListState.insertItem]
-  /// 同时生效导致幽灵条目。
-  bool _needsInit = true;
-
   @override
   Widget build(BuildContext context) {
-    final currentState = ref.watch(notificationBubblesProvider);
-
-    // 首次非空：initialItemCount 已正确处理初始条目，跳过同步。
-    // 后续变更：对比新旧列表，在 post-frame 中驱动 AnimatedList 插入/移除动画。
-    // post-frame 延迟是为了避免 build 期间修改 AnimatedList 导致框架断言失败。
-    if (_needsInit && currentState.isNotEmpty) {
-      _needsInit = false;
-      _displayed = List<NotificationBubbleData>.of(currentState);
-    } else if (_needsInit && currentState.isEmpty) {
-      // 仍为空，保持标记等待首条通知。
-    } else if (!_listContentEquals(_displayed, currentState)) {
-      final previousState = List<NotificationBubbleData>.of(_displayed);
-      _displayed = List<NotificationBubbleData>.of(currentState);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _syncLists(previousState, currentState);
-        }
-      });
-    }
-
-    // 全部消失后重置初始化标记，下次出现时从头开始。
-    if (currentState.isEmpty) {
-      _needsInit = true;
-      _displayed = [];
-      return const SizedBox.shrink();
-    }
-
-    if (_displayed.isEmpty) return const SizedBox.shrink();
-
-    // 在 build 顶部一次获取 MediaQuery，避免后续多次树遍历。
+    // 列表保持挂载，最后一项也能完成退出。每次变化按顺序更新列表索引。
+    final bubbles = ref.watch(notificationBubblesProvider);
+    ref.listen(notificationBubblesProvider, (previous, next) {
+      _syncLists(previous ?? const [], next);
+    });
     final topPadding = MediaQuery.paddingOf(context).top + 8;
 
     return Positioned(
@@ -67,13 +35,17 @@ class _NotificationBubbleStackState
       right: 8,
       child: SizedBox(
         width: _bubbleWidth(MediaQuery.sizeOf(context).width),
-        child: AnimatedList(
-          key: _listKey,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          // 仅首次创建时生效；后续由 insertItem/removeItem 维护。
-          initialItemCount: _displayed.length,
-          itemBuilder: _buildInsertItem,
+        child: IgnorePointer(
+          ignoring: bubbles.isEmpty,
+          child: AnimatedList(
+            key: _listKey,
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            initialItemCount: bubbles.length,
+            itemBuilder: (context, index, animation) =>
+                _buildItem(bubbles[index], animation),
+          ),
         ),
       ),
     );
@@ -102,7 +74,8 @@ class _NotificationBubbleStackState
       if (!newIdSet.contains(oldIds[i])) {
         listState.removeItem(
           i,
-          (context, animation) => _buildRemoveItem(oldList[i], animation),
+          (context, animation) =>
+              _buildItem(oldList[i], animation, exiting: true),
           duration: AppAnimations.resolve(context, AppAnimations.overlayExit),
         );
       }
@@ -119,77 +92,33 @@ class _NotificationBubbleStackState
     }
   }
 
-  // ── 列表相等性 ──────────────────────────────────────────────────
-
-  bool _listContentEquals(
-    List<NotificationBubbleData> a,
-    List<NotificationBubbleData> b,
-  ) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i].id != b[i].id) return false;
-    }
-    return true;
-  }
-
-  // ── 列表项构建 ──────────────────────────────────────────────────
-
-  /// 从右侧滑入并淡入。
-  Widget _buildInsertItem(
-    BuildContext context,
-    int index,
-    Animation<double> animation,
-  ) {
-    if (index >= _displayed.length) return const SizedBox.shrink();
-    final data = _displayed[index];
+  Widget _buildItem(
+    NotificationBubbleData data,
+    Animation<double> animation, {
+    bool exiting = false,
+  }) {
+    // removeItem 已从当前值反向播放，沿用同一补间保证进入中途关闭不跳帧。
     final progress = animation.drive(
       CurveTween(curve: AppAnimations.standardCurve),
     );
-
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(1.0, 0.0),
-        end: Offset.zero,
-      ).animate(progress),
-      child: FadeTransition(
-        opacity: progress,
+    final item = FadeTransition(
+      opacity: progress,
+      child: AnimatedBuilder(
+        animation: progress,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(24 * (1 - progress.value), 0),
+          child: child,
+        ),
         child: NotificationBubbleContent(
+          key: ValueKey(data.id),
           data: data,
           onDismiss: () => _onDismiss(data.id),
         ),
       ),
     );
-  }
-
-  /// 向右滑出并淡出。
-  /// 退出副本立即退出 pointer/focus/semantics：视觉淡出期间既不能被
-  /// 点击或 Tab 聚焦，也不能被屏幕阅读器再次播报。
-  Widget _buildRemoveItem(
-    NotificationBubbleData data,
-    Animation<double> animation,
-  ) {
+    if (!exiting) return item;
     return IgnorePointer(
-      child: ExcludeFocus(
-        child: ExcludeSemantics(
-          child: SlideTransition(
-            position:
-                Tween<Offset>(
-                  begin: Offset.zero,
-                  end: const Offset(1.0, 0.0),
-                ).animate(
-                  animation.drive(CurveTween(curve: AppAnimations.exitCurve)),
-                ),
-            child: FadeTransition(
-              opacity: Tween<double>(begin: 1.0, end: 0.0).animate(animation),
-              child: NotificationBubbleContent(
-                data: data,
-                onDismiss: () {},
-                showCloseButton: false,
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: ExcludeFocus(child: ExcludeSemantics(child: item)),
     );
   }
 

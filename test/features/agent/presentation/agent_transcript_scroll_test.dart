@@ -59,7 +59,7 @@ void main() {
           .position;
       expect(position.extentBefore, 0, reason: '打开执行流不自动跳到末尾');
       await tester.tap(find.byTooltip('回到最新'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       final collapsedOffset = position.pixels;
       await tester.tap(find.textContaining('read_document'));
       await tester.pumpAndSettle();
@@ -71,8 +71,7 @@ void main() {
       await tester.pump();
       expect(position.pixels, closeTo(collapsedOffset, 0.01));
       await tester.tap(find.byTooltip('回到最新'));
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(position.extentAfter, closeTo(0, 0.01));
       // 在列表左侧留白处拖动，避免把文本选择误当作列表滚动。
       final point = tester.getCenter(list) + Offset(-width / 2 + 8, 0);
@@ -112,8 +111,7 @@ void main() {
       } else {
         await tester.tap(find.byTooltip('回到最新'));
       }
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(position.extentAfter, closeTo(0, 0.01));
       expect(find.byTooltip('回到最新'), findsNothing);
       final latestOffset = position.pixels;

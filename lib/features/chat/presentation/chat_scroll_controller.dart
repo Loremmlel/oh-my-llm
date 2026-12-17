@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_scroll_motion.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_message.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -53,12 +54,8 @@ class ChatScrollController {
   List<int> _latestUserMessageIndexes = const [];
   Map<String, int> _latestMessageIndexById = const {};
 
-  /// 上一帧中最后一条消息的 leading edge（viewport 分数）。
-  /// 负值表示 leading edge 在 viewport 顶部之上（消息比 viewport 更高）。
-  double _lastItemLeadingEdge = 0;
-
-  /// 上一帧中最后一条消息的 trailing edge（viewport 分数）。
-  double _lastItemTrailingEdge = 0;
+  // 追底只取决于当前位置，不能沿用按钮的显隐迟滞。
+  bool _isAtBottom = true;
 
   /// 是否已释放，防止 post-frame 回调在 dispose 后触发状态写入。
   bool _disposed = false;
@@ -102,7 +99,8 @@ class ChatScrollController {
   }) {
     final conversationChanged = _lastConversationId != conversationId;
     final messageTailChanged = _lastMessageId != lastMessageId;
-    final wasAtBottom = !showScrollToBottom;
+    final wasAtBottom = _isAtBottom;
+    if (conversationChanged || lastMessageId == null) _isAtBottom = true;
     _lastConversationId = conversationId;
     _lastMessageId = lastMessageId;
     if (skipJumpToBottom ||
@@ -115,14 +113,11 @@ class ChatScrollController {
     });
   }
 
-  /// 滚动到消息列表底部；[jump] 为 true 时直接跳转，否则平滑动画。
-  ///
-  /// alignment 由 [_computeScrollAlignment] 动态计算：
-  /// - 当最后一条消息较短（完全在 viewport 内）时，使用 0（leading edge 对齐顶部），
-  ///   这样整条消息从头可见；
-  /// - 当最后一条消息比 viewport 更高时（streaming 长回复），使用负值 alignment，
-  ///   使 trailing edge 对齐到 viewport 底部，避免滚回消息开头的回弹问题。
-  Future<void> scrollToBottom({bool jump = false}) async {
+  /// 自动定位只需对齐末条开头。手动到底即使减少动效也要对齐超长消息的末尾。
+  Future<void> scrollToBottom({
+    bool jump = false,
+    bool reduceMotion = false,
+  }) async {
     if (_latestMessages.isEmpty || !itemScrollController.isAttached) return;
 
     final targetIndex = _latestMessages.length - 1;
@@ -132,44 +127,82 @@ class ChatScrollController {
       return;
     }
 
-    await itemScrollController.scrollTo(
-      index: targetIndex,
-      alignment: _computeScrollAlignment(),
-      duration: AppAnimations.scrollDuration(),
-      curve: AppAnimations.standardCurve,
-    );
+    // 离屏时没有可靠的末条高度。即时定位也要先挂载并测量，不能停在长消息开头。
+    if (reduceMotion &&
+        !itemPositionsListener.itemPositions.value.any(
+          (item) => item.index == targetIndex,
+        )) {
+      final tailId = _latestMessages.last.id;
+      itemScrollController.jumpTo(index: targetIndex);
+      await WidgetsBinding.instance.endOfFrame;
+      if (_disposed ||
+          !itemScrollController.isAttached ||
+          _latestMessages.lastOrNull?.id != tailId) {
+        return;
+      }
+    }
+    await _scrollToIndex(targetIndex, reduceMotion: reduceMotion);
     _scheduleVisibleItemsSync();
   }
 
-  /// 根据上一帧的最后一条消息位置计算合适的 alignment。
-  ///
-  /// - 如果消息完整位于 viewport 内，返回 0，把 leading edge 对齐顶部；
-  /// - 如果消息比 viewport 更高（无论当前 leading edge 是否已超出顶部），
-  ///   返回 `1.0 - height`（height 为 trailing – leading 的 viewport 分数）；
-  ///   此时 trailing edge 恰好对齐到 viewport 底部，用户看到消息末尾。
-  double _computeScrollAlignment() {
-    final height = _lastItemTrailingEdge - _lastItemLeadingEdge;
-    if (height <= 0) return 0;
-    if (_lastItemLeadingEdge >= 0 && _lastItemTrailingEdge <= 1) return 0;
-    return 1.0 - height;
-  }
-
   /// 滚动到某条指定消息。
-  Future<void> scrollToMessage(String messageId) async {
+  Future<void> scrollToMessage(
+    String messageId, {
+    bool reduceMotion = false,
+  }) async {
     final targetIndex = _latestMessageIndexById[messageId];
     if (targetIndex == null || !itemScrollController.isAttached) return;
 
-    await itemScrollController.scrollTo(
-      index: targetIndex,
-      duration: AppAnimations.scrollDuration(),
-      curve: AppAnimations.standardCurve,
-      alignment: 0.12,
+    await _scrollToIndex(targetIndex, reduceMotion: reduceMotion, anchor: 0.12);
+  }
+
+  Future<void> _scrollToIndex(
+    int index, {
+    required bool reduceMotion,
+    double? anchor,
+  }) async {
+    final position = itemPositionsListener.itemPositions.value
+        .where((item) => item.index == index)
+        .firstOrNull;
+    final alignment =
+        anchor ??
+        (position == null
+            ? 0.0
+            : 1 - (position.itemTrailingEdge - position.itemLeadingEdge));
+    final distance = position == null
+        ? null
+        : position.itemLeadingEdge - alignment;
+    final targetId = _latestMessages[index].id;
+    await scrollToTarget(
+      reduceMotion: reduceMotion,
+      viewports: distance,
+      jump: (remaining) async {
+        itemScrollController.jumpTo(
+          index: index,
+          alignment: alignment + remaining,
+        );
+        // 先跳近时需要等虚拟列表发布新的可见位置，再计算最后一屏的滚动量。
+        if (remaining != 0) await WidgetsBinding.instance.endOfFrame;
+      },
+      animate: (duration) async {
+        if (_disposed ||
+            !itemScrollController.isAttached ||
+            _latestMessageIndexById[targetId] != index) {
+          return;
+        }
+        await itemScrollController.scrollTo(
+          index: index,
+          alignment: alignment,
+          duration: duration,
+          curve: AppAnimations.standardCurve,
+        );
+      },
     );
   }
 
   // ── 可见性监听 ──────────────────────────────────────────────────────────────
 
-  /// 根据当前可见项更新「滚到底部」按钮和激活锚点，并更新最后一条消息的位置缓存。
+  /// 根据当前可见项更新追底判定、「滚到底部」按钮和激活锚点。
   ///
   /// 通过 [ValueNotifier] 更新状态，消费方局部监听，不再触发宿主 setState。
   void handleVisibleItemsChanged() {
@@ -181,17 +214,15 @@ class ChatScrollController {
             .toList(growable: false)
           ..sort((l, r) => l.index.compareTo(r.index));
 
-    // 更新最后一条消息的位置缓存，供 _computeScrollAlignment 使用。
     final lastRealIndex = _latestMessages.length - 1;
     final lastItemPos = positions
         .where((p) => p.index == lastRealIndex)
         .firstOrNull;
-    if (lastItemPos != null) {
-      _lastItemLeadingEdge = lastItemPos.itemLeadingEdge;
-      _lastItemTrailingEdge = lastItemPos.itemTrailingEdge;
-    }
-
-    final nextShowScrollToBottom = _resolveShowScrollToBottom(positions);
+    final edge = lastItemPos?.itemTrailingEdge ?? double.infinity;
+    _isAtBottom = edge <= 1.01;
+    final nextShowScrollToBottom =
+        positions.isNotEmpty &&
+        (showScrollToBottom ? !_isAtBottom : edge > 1.05);
     final nextActiveAnchorMessageId = _resolveActiveAnchorMessageId(positions);
 
     if (showScrollToBottom == nextShowScrollToBottom &&
@@ -212,18 +243,6 @@ class ChatScrollController {
   }
 
   // ── 状态推导 ────────────────────────────────────────────────────────────────
-
-  /// 根据当前可见项判断是否已经接近列表底部。
-  bool _resolveShowScrollToBottom(List<ItemPosition> positions) {
-    if (_latestMessages.isEmpty || positions.isEmpty) return false;
-
-    final last = positions
-        .where((p) => p.index == _latestMessages.length - 1)
-        .firstOrNull;
-    if (last == null) return true;
-
-    return last.itemTrailingEdge > 1.01;
-  }
 
   /// 根据当前可见消息位置推导出最合适的用户消息锚点。
   String? _resolveActiveAnchorMessageId(List<ItemPosition> positions) {

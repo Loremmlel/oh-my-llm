@@ -159,13 +159,13 @@ class _ChatMessagesPanelState extends State<ChatMessagesPanel> {
           ValueListenableBuilder<bool>(
             valueListenable: widget.scrollBindings.showScrollToBottomListenable,
             builder: (context, showScrollToBottom, _) {
-              if (!showScrollToBottom) return const SizedBox.shrink();
               return Positioned(
                 left: 0,
                 right: 0,
                 bottom: 16,
                 child: Center(
                   child: AppScrollToLatestButton(
+                    visible: showScrollToBottom,
                     onPressed: () => _scrollToBottom(displayMessages),
                     tooltip: '滚动到底部',
                   ),
