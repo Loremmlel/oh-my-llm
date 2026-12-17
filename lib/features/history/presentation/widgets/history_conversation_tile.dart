@@ -66,6 +66,7 @@ class HistoryConversationTile extends StatelessWidget {
         Overlay.of(context).context.findRenderObject()! as RenderBox;
     return showMenu<String>(
       context: context,
+      popUpAnimationStyle: AppAnimations.menuStyle(context),
       position: RelativeRect.fromLTRB(
         globalPosition.dx,
         globalPosition.dy,
@@ -161,6 +162,7 @@ class HistoryConversationTile extends StatelessWidget {
                     if (wide) ...[const SizedBox(width: AppSpacing.lg), date],
                     const SizedBox(width: AppSpacing.sm),
                     PopupMenuButton<String>(
+                      popUpAnimationStyle: AppAnimations.menuStyle(context),
                       tooltip: '更多操作',
                       icon: const Icon(Icons.more_vert_rounded),
                       onSelected: (action) =>

@@ -66,6 +66,7 @@ class _MemoryPromptTile extends StatelessWidget {
         ),
       ],
       actions: editDeleteActions(
+        context,
         onEdit: () => onEditRequested(memoryPrompt),
         onDelete: () => onDelete(memoryPrompt.id).then((_) {
           if (context.mounted) {

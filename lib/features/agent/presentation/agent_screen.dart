@@ -93,6 +93,7 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
         wideActions: pageActions,
         compactActions: [
           PopupMenuButton<String>(
+            popUpAnimationStyle: AppAnimations.menuStyle(context),
             tooltip: '工作区操作',
             onSelected: (value) {
               if (value == 'workspace') controller.createWorkspace();

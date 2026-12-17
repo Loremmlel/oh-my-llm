@@ -427,6 +427,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
     ];
     Widget menu(Iterable<int> indices) => PopupMenuButton<int>(
+      popUpAnimationStyle: AppAnimations.menuStyle(context),
       tooltip: '更多对话操作',
       icon: const Icon(Icons.more_vert),
       onSelected: (index) => actions[index].run?.call(),

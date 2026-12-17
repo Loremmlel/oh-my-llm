@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 
 Future<bool> confirmSettingsDeletion(
@@ -14,7 +15,8 @@ Future<bool> confirmSettingsDeletion(
     true;
 
 /// 提示词记录的紧凑操作，保持键盘和触摸入口。
-List<Widget> editDeleteActions({
+List<Widget> editDeleteActions(
+  BuildContext context, {
   required VoidCallback onEdit,
   required VoidCallback onDelete,
 }) => [
@@ -24,6 +26,7 @@ List<Widget> editDeleteActions({
     tooltip: '编辑',
   ),
   PopupMenuButton<String>(
+    popUpAnimationStyle: AppAnimations.menuStyle(context),
     tooltip: '更多操作',
     icon: const Icon(Icons.more_horiz, size: 18),
     onSelected: (_) => onDelete(),

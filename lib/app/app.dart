@@ -32,23 +32,32 @@ class OhMyLlmApp extends ConsumerWidget {
 
     final fontSizeSettings = ref.watch(fontSizeSettingsProvider);
     final bodyFontSize = fontSizeSettings.bodyFontSize;
-    final reduceMotion = ref.watch(reduceMotionProvider);
+    final localReduceMotion = ref.watch(reduceMotionProvider);
+    final reduceMotion =
+        localReduceMotion || MediaQuery.disableAnimationsOf(context);
 
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(
       title: AppIdentity.displayName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme(bodyFontSize: bodyFontSize),
-      darkTheme: AppTheme.darkTheme(bodyFontSize: bodyFontSize),
+      theme: AppTheme.lightTheme(
+        bodyFontSize: bodyFontSize,
+        reduceMotion: reduceMotion,
+      ),
+      darkTheme: AppTheme.darkTheme(
+        bodyFontSize: bodyFontSize,
+        reduceMotion: reduceMotion,
+      ),
+      themeAnimationDuration: reduceMotion
+          ? Duration.zero
+          : kThemeAnimationDuration,
       themeMode: ThemeMode.system,
       routerConfig: router,
       builder: (context, child) {
         final media = MediaQuery.of(context);
         final content = MediaQuery(
-          data: media.copyWith(
-            disableAnimations: media.disableAnimations || reduceMotion,
-          ),
+          data: media.copyWith(disableAnimations: reduceMotion),
           // flutter_smooth_markdown 0.10 的选择手柄与浮层仍使用旧版 SDK Material，
           // 必须在 Navigator/Overlay 之上桥接旧版主题与本地化。
           // ignore: deprecated_member_use

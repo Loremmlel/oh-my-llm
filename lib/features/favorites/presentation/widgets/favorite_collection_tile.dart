@@ -43,38 +43,37 @@ class FavoriteCollectionTile extends StatefulWidget {
 }
 
 class _FavoriteCollectionTileState extends State<FavoriteCollectionTile> {
-  /// 卡片级菜单锚点：右键 / 长按时按触点位置打开。
-  final MenuController _cardMenuController = MenuController();
+  final _menuKey = GlobalKey<PopupMenuButtonState<VoidCallback>>();
 
-  /// 溢出按钮级菜单锚点：按钮点击与键盘等价操作从按钮处弹出。
-  final MenuController _buttonMenuController = MenuController();
-
-  /// 最近一次指针落点（卡片区域局部坐标）；长按回调不带坐标，用原始
-  /// 指针事件补记，让长按菜单与右键一样在触点处打开。
-  Offset? _pointerDownLocalPosition;
+  /// 长按回调不带坐标，记录按下位置让长按与右键都从触点打开。
+  Offset _pointerDownPosition = Offset.zero;
 
   bool get _hasMenu =>
       widget.summary.collection.isSystem == false &&
       (widget.onRename != null || widget.onDelete != null);
 
   /// 两个锚点共用的菜单项。
-  List<Widget> _buildMenuChildren() => [
+  List<PopupMenuEntry<VoidCallback>> _menuItems() => [
     if (widget.onRename != null)
-      MenuItemButton(onPressed: widget.onRename, child: const Text('重命名')),
+      PopupMenuItem(value: widget.onRename, child: const Text('重命名')),
     if (widget.onDelete != null)
-      MenuItemButton(onPressed: widget.onDelete, child: const Text('删除收藏夹')),
+      PopupMenuItem(value: widget.onDelete, child: const Text('删除收藏夹')),
   ];
 
-  void _toggleButtonMenu() {
-    if (_buttonMenuController.isOpen) {
-      _buttonMenuController.close();
-      return;
-    }
-    _buttonMenuController.open();
-  }
-
-  void _openCardMenuAt(Offset localPosition) {
-    _cardMenuController.open(position: localPosition);
+  Future<void> _openCardMenuAt(Offset position) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final point = overlay.globalToLocal(position);
+    final action = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(
+        point & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      popUpAnimationStyle: AppAnimations.menuStyle(context),
+      items: _menuItems(),
+    );
+    if (mounted) action?.call();
   }
 
   @override
@@ -84,7 +83,7 @@ class _FavoriteCollectionTileState extends State<FavoriteCollectionTile> {
     final isSystem = collection.isSystem;
 
     final card = Listener(
-      onPointerDown: (event) => _pointerDownLocalPosition = event.localPosition,
+      onPointerDown: (event) => _pointerDownPosition = event.position,
       child: Tooltip(
         message: collection.name,
         child: Card(
@@ -98,13 +97,11 @@ class _FavoriteCollectionTileState extends State<FavoriteCollectionTile> {
           child: InkWell(
             autofocus: widget.autofocus,
             onTap: widget.onOpen,
-            // 长按按触点打开（坐标由 Listener 补记），与右键行为一致。
             onLongPress: _hasMenu
-                ? () =>
-                      _openCardMenuAt(_pointerDownLocalPosition ?? Offset.zero)
+                ? () => _openCardMenuAt(_pointerDownPosition)
                 : null,
             onSecondaryTapUp: _hasMenu
-                ? (details) => _openCardMenuAt(details.localPosition)
+                ? (details) => _openCardMenuAt(details.globalPosition)
                 : null,
             borderRadius: BorderRadius.circular(AppRadii.md),
             child: Padding(
@@ -122,16 +119,16 @@ class _FavoriteCollectionTileState extends State<FavoriteCollectionTile> {
                       ),
                       const Spacer(),
                       if (_hasMenu)
-                        // 按钮自带菜单锚点：从这里打开的菜单在按钮处弹出。
-                        MenuAnchor(
-                          controller: _buttonMenuController,
-                          menuChildren: _buildMenuChildren(),
-                          child: IconButton(
-                            onPressed: _toggleButtonMenu,
-                            tooltip: '更多操作',
-                            icon: const Icon(Icons.more_vert),
+                        PopupMenuButton<VoidCallback>(
+                          key: _menuKey,
+                          popUpAnimationStyle: AppAnimations.menuStyle(context),
+                          tooltip: '更多操作',
+                          icon: const Icon(Icons.more_vert),
+                          style: IconButton.styleFrom(
                             visualDensity: VisualDensity.compact,
                           ),
+                          itemBuilder: (_) => _menuItems(),
+                          onSelected: (action) => action(),
                         ),
                     ],
                   ),
@@ -174,28 +171,23 @@ class _FavoriteCollectionTileState extends State<FavoriteCollectionTile> {
       return card;
     }
 
-    return MenuAnchor(
-      controller: _cardMenuController,
-      menuChildren: _buildMenuChildren(),
-      child: Shortcuts(
-        shortcuts: const <ShortcutActivator, Intent>{
-          SingleActivator(LogicalKeyboardKey.contextMenu):
-              _OpenTileMenuIntent(),
-          SingleActivator(LogicalKeyboardKey.f10, shift: true):
-              _OpenTileMenuIntent(),
+    return Shortcuts(
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.contextMenu): _OpenTileMenuIntent(),
+        SingleActivator(LogicalKeyboardKey.f10, shift: true):
+            _OpenTileMenuIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          _OpenTileMenuIntent: CallbackAction<_OpenTileMenuIntent>(
+            onInvoke: (_) {
+              // 键盘等价操作与按钮同锚点，菜单在可见按钮处弹出。
+              _menuKey.currentState?.showButtonMenu();
+              return null;
+            },
+          ),
         },
-        child: Actions(
-          actions: <Type, Action<Intent>>{
-            _OpenTileMenuIntent: CallbackAction<_OpenTileMenuIntent>(
-              onInvoke: (_) {
-                // 键盘等价操作与按钮同锚点，菜单在可见按钮处弹出。
-                _buttonMenuController.open();
-                return null;
-              },
-            ),
-          },
-          child: card,
-        ),
+        child: card,
       ),
     );
   }

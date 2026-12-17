@@ -67,6 +67,16 @@ final class AppAnimations {
   static Duration resolve(BuildContext context, Duration duration) =>
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
 
+  /// 弹出菜单正反向共用路由时长，退出时进度从 1 降到 0。
+  static AnimationStyle menuStyle(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context)
+      ? AnimationStyle.noAnimation
+      : const AnimationStyle(
+          duration: panelTransition,
+          curve: standardCurve,
+          reverseCurve: FlippedCurve(exitCurve),
+        );
+
   /// 距离以视口为单位，虚拟列表无法测量目标位置时保留原有滚动节奏。
   static Duration scrollDuration([double? viewports]) {
     if (viewports == null) return const Duration(milliseconds: 240);

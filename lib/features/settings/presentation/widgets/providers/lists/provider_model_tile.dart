@@ -68,6 +68,7 @@ class _ProviderModelTileState extends ConsumerState<ProviderModelTile> {
     final model = widget.model;
     final theme = Theme.of(context);
     final menu = PopupMenuButton<String>(
+      popUpAnimationStyle: AppAnimations.menuStyle(context),
       tooltip: '模型操作',
       enabled: !_isSaving,
       onSelected: (action) async {

@@ -123,7 +123,10 @@ class MediaVideoRoutePage extends ConsumerWidget {
       _ => null,
     };
     if (value == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(child: CircularProgressIndicator(color: Colors.white54)),
+      );
     }
     return VideoPlayerPage(
       resource: value,

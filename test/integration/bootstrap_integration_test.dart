@@ -140,6 +140,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(durationFor(toggle), Duration.zero);
     expect(durationFor(find.byType(NotificationBubbleStack)), Duration.zero);
+    final context = tester.element(toggle);
+    expect(AppAnimations.menuStyle(context), AnimationStyle.noAnimation);
+    expect(
+      Theme.of(context).expansionTileTheme.expansionAnimationStyle,
+      AnimationStyle.noAnimation,
+    );
 
     dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
       disableAnimations: true,

@@ -100,6 +100,7 @@ class _ProviderTileState extends ConsumerState<ProviderTile> {
                 label: const Text('编辑'),
               ),
             PopupMenuButton<String>(
+              popUpAnimationStyle: AppAnimations.menuStyle(context),
               tooltip: '服务商操作',
               onSelected: (action) {
                 if (action == 'edit') widget.onEditProviderRequested(provider);

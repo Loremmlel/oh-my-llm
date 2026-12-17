@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/theme/app_page_transitions.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 
@@ -36,16 +38,35 @@ final class AppTheme {
     );
   }
 
-  static ThemeData lightTheme({double bodyFontSize = 14}) =>
-      _buildTheme(Brightness.light, bodyFontSize: bodyFontSize);
+  static ThemeData lightTheme({
+    double bodyFontSize = 14,
+    TargetPlatform? platform,
+    bool reduceMotion = false,
+  }) => _buildTheme(
+    Brightness.light,
+    bodyFontSize: bodyFontSize,
+    platform: platform ?? defaultTargetPlatform,
+    reduceMotion: reduceMotion,
+  );
 
-  static ThemeData darkTheme({double bodyFontSize = 14}) =>
-      _buildTheme(Brightness.dark, bodyFontSize: bodyFontSize);
+  static ThemeData darkTheme({
+    double bodyFontSize = 14,
+    TargetPlatform? platform,
+    bool reduceMotion = false,
+  }) => _buildTheme(
+    Brightness.dark,
+    bodyFontSize: bodyFontSize,
+    platform: platform ?? defaultTargetPlatform,
+    reduceMotion: reduceMotion,
+  );
 
   static ThemeData _buildTheme(
     Brightness brightness, {
-    double bodyFontSize = 14,
+    required double bodyFontSize,
+    required TargetPlatform platform,
+    required bool reduceMotion,
   }) {
+    final ripple = platform == TargetPlatform.android && !reduceMotion;
     final baseColor = brightness == Brightness.light
         ? const Color(0xFF2F5D46)
         : const Color(0xFFAACBB4);
@@ -113,13 +134,16 @@ final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      platform: platform,
       brightness: brightness,
       colorScheme: colorScheme,
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           ...const PageTransitionsTheme().builders,
           TargetPlatform.android: const PredictiveBackPageTransitionsBuilder(),
-          TargetPlatform.windows: const FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: reduceMotion
+              ? const AppDesktopPageTransitionsBuilder(reduceMotion: true)
+              : const AppDesktopPageTransitionsBuilder(reduceMotion: false),
         },
       ),
       extensions: [
@@ -129,7 +153,9 @@ final class AppTheme {
           warning: isLight ? const Color(0xFF94651B) : const Color(0xFFE2BE79),
         ),
       ],
-      splashFactory: NoSplash.splashFactory,
+      splashFactory: ripple ? InkRipple.splashFactory : NoSplash.splashFactory,
+      splashColor: ripple ? ink.withValues(alpha: 0.06) : null,
+      highlightColor: ripple ? ink.withValues(alpha: 0.03) : null,
       fontFamily: 'Noto Sans SC',
       textTheme: defaultTextTheme.copyWith(
         headlineSmall: defaultTextTheme.headlineSmall?.copyWith(
@@ -285,6 +311,13 @@ final class AppTheme {
         shape: controlShape,
       ),
       expansionTileTheme: ExpansionTileThemeData(
+        expansionAnimationStyle: reduceMotion
+            ? AnimationStyle.noAnimation
+            : const AnimationStyle(
+                duration: AppAnimations.panelTransition,
+                curve: AppAnimations.emphasizedCurve,
+                reverseCurve: AppAnimations.emphasizedCurve,
+              ),
         shape: const Border(),
         collapsedShape: const Border(),
         textColor: ink,

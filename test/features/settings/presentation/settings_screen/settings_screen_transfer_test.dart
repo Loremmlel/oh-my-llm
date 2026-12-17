@@ -18,6 +18,54 @@ import '../../../../helpers/fixtures.dart';
 import 'settings_screen_test_helpers.dart';
 
 void main() {
+  testWidgets('宽屏分类原地切换保留光标和滚动位置，缩窄后仍能横滑切换', (tester) async {
+    await setUpSettingsScreen(tester, size: const Size(1440, 740));
+    await switchToTab(tester, 5);
+    final field = find.byKey(
+      const ValueKey('trailing-directive-content-field'),
+    );
+    await tester.scrollUntilVisible(
+      field,
+      280,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('settings_tab_content_other')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.enterText(field, '保留正在编辑的内容');
+    await tester.pumpAndSettle();
+    final editor = find.descendant(of: field, matching: find.byType(TextField));
+    final controller = tester.widget<TextField>(editor).controller!;
+    controller.selection = const TextSelection.collapsed(offset: 2);
+    await tester.pumpAndSettle();
+    final position = tester.getTopLeft(field);
+    await switchToTab(tester, 3);
+    expect(find.text('请求头定义'), findsOneWidget);
+    await tester.tap(find.text('其它'));
+    await tester.pump();
+    expect(tester.getTopLeft(field).dx, closeTo(position.dx, 0.01));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(field).dy, closeTo(position.dy, 0.01));
+    expect(tester.widget<TextField>(editor).controller, same(controller));
+    expect(controller.selection.baseOffset, 2);
+
+    tester.view.physicalSize = const Size(480, 840);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(editor).controller, same(controller));
+    await tester.drag(find.byType(TabBarView), const Offset(-370, 0));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('settings_tab_content_world_books')),
+      findsOneWidget,
+    );
+    await tester.drag(find.byType(TabBarView), const Offset(370, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(editor).controller, same(controller));
+    expect(controller.selection.baseOffset, 2);
+  });
+
   testWidgets('当前标签页决定导出分组而不是全量导出', (tester) async {
     final clipboardWrites = <String>[];
     await setUpSettingsScreen(

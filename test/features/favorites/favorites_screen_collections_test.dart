@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +24,33 @@ Future<void> _openTileMenu(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets('收藏夹右键与长按都在触点打开菜单，取消后不进入收藏夹', (tester) async {
+    await setUpFavoritesScreen(
+      tester,
+      seed: (db) => seedCollection(db, id: 'col-menu', name: '菜单测试'),
+    );
+    final tile = find.byKey(const ValueKey('col-menu'));
+    final point = tester.getTopLeft(tile) + const Offset(32, 70);
+    for (final mouse in [true, false]) {
+      if (mouse) {
+        await tester.tapAt(
+          point,
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+      } else {
+        await tester.longPressAt(point);
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('重命名'), findsOneWidget);
+      expect(find.text('删除收藏夹'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('重命名'), findsNothing);
+      expect(tile, findsOneWidget);
+    }
+  });
+
   testWidgets('收藏夹重命名拒绝保留名，修正后卡片更新', (tester) async {
     await setUpFavoritesScreen(
       tester,
@@ -117,7 +145,12 @@ void main() {
       '/favorites',
     );
 
-    // 键盘等价操作：Enter 打开聚焦的卡片。
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await tester.pumpAndSettle();
+    expect(find.text('重命名'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    // 关闭菜单后 Enter 仍打开原先聚焦的卡片。
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 

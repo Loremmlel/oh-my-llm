@@ -1,6 +1,6 @@
 # 动效系统评估与下一阶段改造
 
-日期：2026-12-16；源码复核：2026-12-17。状态：**方案与 P0 范围已确认**。§1–4 记录改造前现状，§5–8 记录目标和验收，取舍见 [§10](#10-已确认决策)。每阶段落地后，把已实现的规则同步进 [DESIGN.md](../../DESIGN.md) 的“动效与交互”一节。
+日期：2026-12-16；源码复核：2026-12-17。§1–4 记录改造前的基线（提交 `6606eb9b`），文件链接指向当前实现。§5–8 记录目标和验收，取舍见 [§10](#10-已确认决策)。已实现的规则见 [DESIGN.md](../../DESIGN.md) 的“动效与交互”一节。
 
 复核环境为本机 Flutter 3.50.2（[CI](../../.github/workflows/ci.yml) 固定 3.50.1），依赖按 [pubspec.lock](../../pubspec.lock) 中的 `go_router 18.2.0` 和 `material_ui 1.13.0` 检查。以下源码分析不代替实机观感与性能测量。
 
@@ -19,7 +19,7 @@
 
 1. **没有语义规范**。Token 只给数值，没有规定场景、进入／退出的不对称关系和位移距离。`shortMovement`、`fadeTransition` 没有语义注释；`pageTransition` 名为“壳内页面切换”，实际只用于程序滚动。
 2. **只有进入，没有退出**。`AppEntranceTransition` 只处理出现，“回到最新”、错误提示、子运行条和多选复选框消失时都是硬切。
-3. **框架控件的默认动效没有收口**。`ExpansionTile` 200ms `easeIn`、`PopupMenuButton` 300ms、`MenuAnchor` 打开 500ms、`TabBarView` 300ms `ease`、Windows 子页 `FadeForwards` 450ms，与自有的 167／220ms 体系并存。
+3. **框架控件的默认动效没有收口**。`ExpansionTile` 200ms `easeIn`、`PopupMenuButton` 300ms、`MenuAnchor` 默认即时显示、`TabBarView` 300ms `ease`、Windows 子页 `FadeForwards` 450ms，与自有的 167／220ms 体系并存。
 4. **减少动效链路不完整**。只有 3 个共享组件和壳层侧栏显式检查 `disableAnimations`。其余隐式动画、程序滚动、图片缩放和通知气泡缺少统一处理。系统信号依赖平台和引擎，应用内没有减少动效设置。
 5. **平台适配仅限路由与手势**。Windows 子页沿用 Android U 的横向 `FadeForwards`；Windows 鼠标滚轮没有平滑滚动；全局 `NoSplash` 让 Android 触控只剩按压色块，没有涟漪。
 6. **没有动效性能验收**。没有 profile 场景和帧预算，流式内容外包 `AnimatedSize` 这类高风险用法也没有被规则排除。
@@ -31,15 +31,15 @@
 | 层 | 现状 | 位置 |
 | --- | --- | --- |
 | Token | 5 档时长、2 条曲线，缺少退出曲线 | [app_layout_tokens.dart](../../lib/core/constants/app_layout_tokens.dart#L40-L64) |
-| 入场 | `TweenAnimationBuilder` + `Opacity` + `Transform`，只进入，检查 `disableAnimations` | [app_entrance_transition.dart](../../lib/core/widgets/app_entrance_transition.dart#L5-L48) |
-| 内容切换 | 同色遮罩淡出 + 6px 落位，旧子树立即卸载 | [app_entrance_transition.dart](../../lib/core/widgets/app_entrance_transition.dart#L50-L198) |
+| 入场 | `TweenAnimationBuilder` + `Opacity` + `Transform`，只进入，检查 `disableAnimations` | [app_entrance_transition.dart](../../lib/core/widgets/app_entrance_transition.dart#L144) |
+| 内容切换 | 同色遮罩淡出 + 6px 落位，旧子树立即卸载 | [app_entrance_transition.dart](../../lib/core/widgets/app_entrance_transition.dart#L184) |
 | 选中态 | 167ms 背景色插值，终点为同色零透明，避免灰色过渡 | [app_selectable_surface.dart](../../lib/core/widgets/app_selectable_surface.dart) |
 | 顶层切换 | `IndexedStack` + `AppSurfaceReveal`；非活跃分支屏蔽指针、焦点、语义与 Ticker | [app_shell_branch.dart](../../lib/app/shell/app_shell_branch.dart) |
 | 工作侧栏 | `AnimationController` 220ms + `emphasizedCurve`，`Align.widthFactor` 裁切 | [shell_navigation_frame.dart](../../lib/app/shell/shell_navigation_frame.dart#L96-L142) |
-| 子路由 | Android `PredictiveBackPageTransitionsBuilder`；Windows `FadeForwardsPageTransitionsBuilder` | [app_theme.dart](../../lib/app/theme/app_theme.dart#L118-L124)、[app_material_route.dart](../../lib/app/router/app_material_route.dart) |
-| 通知 | `AnimatedList` 配置进入 300ms、退出 200ms；首条直接挂载，清空时直接卸载，非末条退出补间方向有误 | [notification_bubble_stack.dart](../../lib/core/widgets/notification_bubble/notification_bubble_stack.dart#L31-L188) |
+| 子路由 | Android `PredictiveBackPageTransitionsBuilder`；Windows `FadeForwardsPageTransitionsBuilder` | [app_theme.dart](../../lib/app/theme/app_theme.dart#L140)、[app_material_route.dart](../../lib/app/router/app_material_route.dart) |
+| 通知 | `AnimatedList` 配置进入 300ms、退出 200ms；首条直接挂载，清空时直接卸载，非末条退出补间方向有误 | [notification_bubble_stack.dart](../../lib/core/widgets/notification_bubble/notification_bubble_stack.dart) |
 | 程序滚动 | Chat 240ms，两处曲线不同；Agent“回到最新”直接 `jumpTo` | [chat_scroll_controller.dart](../../lib/features/chat/presentation/chat_scroll_controller.dart#L125-L168)、[agent_transcript.dart](../../lib/features/agent/presentation/agent_transcript.dart#L189-L198) |
-| 触控反馈 | 全局 `NoSplash`；只有重排开始时调用 `selectionClick` | [app_theme.dart](../../lib/app/theme/app_theme.dart#L132) |
+| 触控反馈 | 全局 `NoSplash`；只有重排开始时调用 `selectionClick` | [app_theme.dart](../../lib/app/theme/app_theme.dart#L156) |
 
 应用直接声明的隐式动画和切换组件共 29 处，分布于 20 个文件：`AnimatedSize` 12、`AnimatedContainer` 6、`AnimatedRotation` 3、`AnimatedSwitcher` 2、`AnimatedOpacity` 2、`TweenAnimationBuilder` 2、`AnimatedScale` 和 `AnimatedDefaultTextStyle` 各 1。其中 `AppEntranceTransition` 已在构建前判断减少动效。通知的 `AnimatedList` 另计，插入与移除由列表控制器驱动。
 
@@ -57,7 +57,7 @@
 
 ### 2.3 绕开 Token 或重复实现
 
-- [notification_bubble_stack.dart](../../lib/core/widgets/notification_bubble/notification_bubble_stack.dart#L147-L177) 手写 3 处 `Curves.easeOut`／`easeIn`。
+- [notification_bubble_stack.dart](../../lib/core/widgets/notification_bubble/notification_bubble_stack.dart) 手写 3 处 `Curves.easeOut`／`easeIn`。
 - [chat_scroll_controller.dart](../../lib/features/chat/presentation/chat_scroll_controller.dart#L139) 同一文件的两次滚动分别用 `easeOut` 和 `easeOutCubic`。
 - [draggable_settings_tab_bar.dart](../../lib/features/settings/presentation/widgets/shared/draggable_settings_tab_bar.dart#L95-L100) 手写 `Curves.easeOut`。
 - [image_viewer_page.dart](../../lib/features/media/presentation/pages/image_viewer_page.dart#L281-L330) 双击缩放直接使用控制器的线性值插值矩阵。
@@ -71,7 +71,7 @@
 
 | # | 问题 | 触发场景 | 最小修法 |
 | --- | --- | --- | --- |
-| 1 | [推理面板](../../lib/core/widgets/reasoning_panel.dart#L116-L158) 的 `AnimatedSize` 在间歇性换行时会重启 167ms 高度追赶，可能暂时裁切底部并增加布局开销 | 流式生成中展开“深度思考” | 控制器驱动 `SizeTransition`，只在切换时动画，展开后内容增长即时跟随 |
+| 1 | [推理面板](../../lib/core/widgets/reasoning_panel.dart#L120) 的 `AnimatedSize` 在间歇性换行时会重启 167ms 高度追赶，可能暂时裁切底部并增加布局开销 | 流式生成中展开“深度思考” | 控制器驱动 `SizeTransition`，只在切换时动画，展开后内容增长即时跟随 |
 | 2 | [“回到最新”](../../lib/features/chat/presentation/widgets/messages/chat_messages_panel.dart#L159-L172) 消失时硬切，且[自动追底](../../lib/features/chat/presentation/chat_scroll_controller.dart#L105) 依赖按钮显隐 | 末条下沿刚超出视口时来回滚动，再发送消息 | `AppPresence` 处理显隐，按钮独享 1.05／1.01 迟滞，追底用独立的 1.01 判定（§6.4） |
 | 3 | Windows 子页使用 `FadeForwards`：450ms，新页从右侧滑入，旧页左移 25% 宽度。在 1440px 窗口中旧页位移约 360px，属于移动端隐喻，也明显长于应用其他动效 | 打开预设编辑、收藏详情、媒体页等 `appMaterialRoute` 子页 | Windows 改用复用 `AppSurfaceScrimTransition` 的短距上移淡入（§6.3） |
 | 4 | 减少动效只覆盖少数组件，应用内无开关 | 系统未上报减少动效，用户希望减少移动和缩放 | 合并系统信号与应用偏好，按动画机制分别处理（§5.4、§6.2） |
@@ -85,7 +85,7 @@
 | # | 问题 | 现状 | 修法 |
 | --- | --- | --- | --- |
 | 6 | 展开收起有多套实现 | `ExpansionTile`、推理面板的 `AnimatedSize` + `AnimatedRotation`、[Agent 记录](../../lib/features/agent/presentation/agent_transcript.dart#L314-L338) 的条件挂载 + `AppEntranceTransition`、设置子项 `AnimatedSize` | 流式和复杂内容用 `AppExpandTransition`，小而稳定的内容允许保留 `AnimatedSize`；`ExpansionTile` 通过主题对齐 220ms |
-| 7 | 菜单打开节奏不一 | `PopupMenuButton`／`showMenu` 300ms；`MenuAnchor` 打开 500ms、关闭 150ms | 由共享 helper 传入 `popUpAnimationStyle`；`MenuAnchor` 没有主题级动画入口，需逐处评估或迁移到同一种菜单 |
+| 7 | 菜单打开节奏不一 | `PopupMenuButton`／`showMenu` 300ms；`material_ui 1.13.0` 的 `MenuAnchor` 默认 `animated: false`，仅启用后才是进入 500ms、退出 150ms | 收藏菜单改为统一的弹出菜单，保留触点定位、菜单键与 Shift+F10 |
 | 8 | 设置宽屏左侧是纵向分类，右侧却是横向 `TabBarView` 300ms `ease` 滑动，空间方向与导航方向矛盾 | [settings_workspace.dart](../../lib/features/settings/presentation/widgets/shared/settings_workspace.dart#L46-L66) | 宽屏改用 `AppSurfaceReveal` 原地切换；窄屏保留横滑与手势，并把 `TabController.animationDuration` 对齐 token |
 | 9 | 程序滚动不按距离计算时长 | Chat 240ms 动画；Agent 直接跳；设置标签 200ms | 共用时长策略，区分可测距离和未布局目标，减少动效时直接跳（§6.4） |
 | 10 | 新消息直接出现 | 发送、编辑分叉重发、手动重新生成 | 只对当前会话中新建且位于可见路径末尾的节点播放一次入场（§6.5） |
@@ -234,10 +234,10 @@ final class AppAnimations {
   - **根导航**：[StatefulShellRoute](../../lib/app/router/app_router.dart#L94) 使用 `builder`。锁定版本的 `go_router` 在 `src/builder.dart` 走平台适配，`src/pages/material.dart` 直接导入 `package:material_ui/material_ui.dart`，当前应用下生成 `MaterialPage`。预设编辑、收藏详情、媒体等根导航子页与壳页共用主题转场，无需再包一层 Shell 页面。
   - **分支导航**：保留 [appShellDestinationRoute](../../lib/app/router/app_material_route.dart#L28) 的 `NoTransitionPage` 和零时长主动画。Windows 在分支根页内容内固定包一层，仅监听该页自身的 `ModalRoute.of(context)?.secondaryAnimation`，复用相同的返回揭示。覆盖 [Agent 运行和收藏夹列表](../../lib/app/router/app_router.dart#L162-L204) 返回分支首页。顶层切换仍由外层 `AppSurfaceReveal` 负责，首次挂载和 query 更新不附加主动画。
   - **选择依据**：`delegatedTransition` 由上层提供，依赖路由类型和框架选择。Flutter 的 `_buildFlexibleTransitions` 在收到委托时会把静态代理传给下层 `buildTransitions`，委托返回空值时仍可能保留代理。直接从分支根页自身取真实次动画，可避免依赖回调参数或动态增删包装。分支根页不改成 `MaterialPage`，也不再额外提供 Windows 委托转场。
-  - **遮罩底色**：按正在揭示的页面选择。普通页面与[聊天图片预览](../../lib/features/chat/presentation/chat_image_preview_page.dart#L33) 使用主题 `scaffoldBackgroundColor`。浅色画布为 [#F8F7F2](../../lib/app/theme/app_theme.dart#L54)，与[图片查看器](../../lib/features/media/presentation/pages/image_viewer_page.dart#L103)、[视频播放器](../../lib/features/media/presentation/pages/video_player_page.dart#L337) 的黑底不匹配。以 `route.settings.name` 匹配 `AppRouteName.mediaImage`、`mediaVideo`，使用黑色底面与遮罩；[视频资源加载页](../../lib/features/media/presentation/pages/media_route_pages.dart#L126) 同步使用黑底，避免遮罩退去后露出暖白加载帧。无效链接的恢复页保留常规主题。返回按下层页面自身底色揭示。
+  - **遮罩底色**：按正在揭示的页面选择。普通页面与[聊天图片预览](../../lib/features/chat/presentation/chat_image_preview_page.dart#L33) 使用主题 `scaffoldBackgroundColor`。浅色画布为 [#F8F7F2](../../lib/app/theme/app_theme.dart#L75)，与[图片查看器](../../lib/features/media/presentation/pages/image_viewer_page.dart#L91)、[视频播放器](../../lib/features/media/presentation/pages/video_player_page.dart#L337) 的黑底不匹配。[Windows 转场](../../lib/app/theme/app_page_transitions.dart) 按 `route.settings.name` 匹配 `AppRouteName.mediaImage`、`mediaVideo`，使用黑色底面与遮罩；[视频资源加载页](../../lib/features/media/presentation/pages/media_route_pages.dart#L126) 同步使用黑底，避免遮罩退去后露出暖白加载帧。无效链接的恢复页保留常规主题。返回按下层页面自身底色揭示。
   - **Android**：保持 `PredictiveBackPageTransitionsBuilder`，不包装。普通导航和可取消的返回手势均交由框架处理。
-- **触控反馈**：`AppTheme` 接收显式 `TargetPlatform`，测试可注入，不改全局平台状态。仅 Android 使用 `InkRipple.splashFactory`，涟漪用低透明度墨色（初始约 6%，实机微调）。按压色块同步淡化，按压确认交给涟漪，与选中态暖灰拉开差异。Windows 保持 `NoSplash`，继续用悬停和按压色反馈。
-- **框架控件收口**：`expansionTileTheme.expansionAnimationStyle` 对齐局部档；菜单统一传入 `popUpAnimationStyle`；对话框与底部表单保持框架默认（150ms 淡入、表单原生拖拽），不重复包装。
+- **触控反馈**：`AppTheme` 接收显式 `TargetPlatform`，测试可注入，不改全局平台状态。Android 默认用 `InkRipple.splashFactory`，涟漪用 6% 墨色，按压底色用 3% 墨色，实机复核后微调。Windows 和开启减少动效的 Android 使用 `NoSplash`，保留静态按压反馈。
+- **框架控件收口**：`expansionTileTheme.expansionAnimationStyle` 对齐局部档。所有 `PopupMenuButton` 和 `showMenu` 通过 `AppAnimations.menuStyle` 统一传入 `popUpAnimationStyle`。当前依赖的弹出菜单路由正反向共用 220ms，反向进度使用翻转的退出曲线。减少动效时展开与菜单均为零时长。对话框与底部表单保持框架默认，不重复包装。
 - **设置分类**：宽屏纵向分类使用 `AppSurfaceReveal` 原地切换，保留各分类的编辑与滚动状态；窄屏保留横滑和手势，对齐标签控制器时长。
 
 ### 6.4 滚动
@@ -256,7 +256,7 @@ Chat 与 Agent 共用时长和减少动效决策，各自保留列表的定位�
 - **识别新增节点**：初次挂载和会话 ID 变化时，用 `structureConversation.messageNodes` 全树初始化 `_knownNodeIds`，重置 `_animatedIds` 和本次候选，已有节点静态展示。同一会话仅在消息树结构来源改变时比较新旧 ID，取确实新建且落在当前 `messages` 连续尾部的节点，再更新全树快照。切换到已存在的兄弟分支不会命中，临时错误不在树中。流式正文刷新不扫描全树。
 - **覆盖路径**：[发送](../../lib/features/chat/application/sessions/chat_message_actions.dart#L251-L294) 和[编辑用户消息分叉重发](../../lib/features/chat/application/sessions/chat_message_actions.dart#L49-L114) 都创建新用户节点；[手动重新生成](../../lib/features/chat/application/sessions/chat_message_actions.dart#L118-L228) 经 [prepare](../../lib/features/chat/application/sessions/chat_session_generation_host.dart#L165-L202) 新建助手节点，可见路径可能从 `[A, B]` 变为 `[A, C]` 或变短。自动重试复用助手 ID，不重播。
 - **强度**：用户消息 8px，同批助手占位 4px，单独重新生成的助手消息 8px。使用阅读画布底色和 `panelTransition`，只动画绘制，不改变高度或干预追底。流式正文即时追加。
-- **仅播一次**：沿用消息 ID 的稳定 key。候选项首次构建时，以 `_animatedIds.add(id)` 的返回值决定 `animateOnMount`，减少动效时也消费资格。[AppSurfaceReveal](../../lib/core/widgets/app_entrance_transition.dart#L117-L182) 无 `onEnd`，无需新增回调或完成时 `setState`。保持 `revealKey` 稳定，滚出再挂载不重播。切换分支或下一轮操作时清除过期候选，避免迟到的历史入场。
+- **仅播一次**：沿用消息 ID 的稳定 key。候选项首次构建时，以 `_animatedIds.add(id)` 的返回值决定 `animateOnMount`，减少动效时也消费资格。[AppSurfaceReveal](../../lib/core/widgets/app_entrance_transition.dart#L246) 无 `onEnd`，无需新增回调或完成时 `setState`。保持 `revealKey` 稳定，滚出再挂载不重播。切换分支或下一轮操作时清除过期候选，避免迟到的历史入场。
 - Agent 记录暂不接入。若未来同步能直接写入活动消息树，再由本地发送、编辑和重新生成路径提供新增 ID，排除远端写入。
 
 ## 7. 分阶段计划

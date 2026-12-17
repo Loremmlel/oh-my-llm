@@ -63,6 +63,7 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
 
   Widget _moreButton() {
     return PopupMenuButton<String>(
+      popUpAnimationStyle: AppAnimations.menuStyle(context),
       tooltip: '消息操作',
       icon: const Icon(Icons.more_horiz, size: 18),
       onSelected: (value) {

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_grouped_list.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_text_input_dialog.dart';
@@ -421,6 +422,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     unawaited(
       showMenu<String>(
         context: context,
+        popUpAnimationStyle: AppAnimations.menuStyle(context),
         position: RelativeRect.fromLTRB(
           center.dx,
           center.dy,
