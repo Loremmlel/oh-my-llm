@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_scroll_to_latest_button.dart';
 import 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_view_state.dart';
 import 'package:oh_my_llm/features/chat/domain/models/chat_conversation.dart';
@@ -35,16 +36,75 @@ class ChatMessagesPanel extends StatefulWidget {
   State<ChatMessagesPanel> createState() => _ChatMessagesPanelState();
 }
 
-class _ChatMessagesPanelState extends State<ChatMessagesPanel> {
+class _ChatMessagesPanelState extends State<ChatMessagesPanel>
+    with SingleTickerProviderStateMixin {
   // 固定像素缓存避免输入区高度动画逐帧改变虚拟列表的缓存边界。
   static const _messageListCacheExtent = 400.0;
   String? _expandedTailId;
 
+  // 用整棵树识别新节点，切回旧分支时即使可见路径变长也不会入场。
+  late Set<String> _knownNodeIds;
+  final _enteringIds = <String>{};
+  final _animatedIds = <String>{};
+
+  // 自动追底可能把消息迁到另一个 sliver。进度归面板所有，重新挂载时继续同一轮。
+  late final AnimationController _entrance;
+
+  @override
+  void initState() {
+    super.initState();
+    _entrance = AnimationController(
+      vsync: this,
+      duration: AppAnimations.panelTransition,
+      value: 1,
+    );
+    _knownNodeIds = {
+      for (final node in widget.state.structureConversation.messageNodes)
+        node.id,
+    };
+  }
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(ChatMessagesPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.state.messages.lastOrNull?.id != _expandedTailId) {
-      _expandedTailId = null;
+    final previous = oldWidget.state.structureConversation;
+    final current = widget.state.structureConversation;
+    if (identical(previous, current)) return;
+    final messages = widget.state.messages;
+    final previousIds = _knownNodeIds;
+    final switching = previous.id != current.id;
+    if (!identical(previous.messageNodes, current.messageNodes)) {
+      _knownNodeIds = {for (final node in current.messageNodes) node.id};
+      if (!switching) _animatedIds.retainAll(_knownNodeIds);
+    }
+    if (!switching &&
+        oldWidget.state.messages.lastOrNull?.id == messages.lastOrNull?.id) {
+      return;
+    }
+    _expandedTailId = null;
+    _enteringIds.clear();
+    if (switching) {
+      _animatedIds.clear();
+    } else if (!MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled) {
+      for (final message in messages.reversed) {
+        if (previousIds.contains(message.id) ||
+            !_knownNodeIds.contains(message.id)) {
+          break;
+        }
+        _enteringIds.add(message.id);
+      }
+    }
+    if (_enteringIds.isEmpty) {
+      _entrance.value = 1;
+    } else {
+      _entrance.forward(from: 0);
     }
   }
 
@@ -110,6 +170,7 @@ class _ChatMessagesPanelState extends State<ChatMessagesPanel> {
             EmptyConversationView(hasModels: widget.state.hasModels)
           else
             ScrollablePositionedList.separated(
+              physics: widget.scrollBindings.physics,
               itemScrollController:
                   widget.scrollBindings.messageItemScrollController,
               itemPositionsListener:
@@ -159,13 +220,13 @@ class _ChatMessagesPanelState extends State<ChatMessagesPanel> {
           ValueListenableBuilder<bool>(
             valueListenable: widget.scrollBindings.showScrollToBottomListenable,
             builder: (context, showScrollToBottom, _) {
-              if (!showScrollToBottom) return const SizedBox.shrink();
               return Positioned(
                 left: 0,
                 right: 0,
                 bottom: 16,
                 child: Center(
                   child: AppScrollToLatestButton(
+                    visible: showScrollToBottom,
                     onPressed: () => _scrollToBottom(displayMessages),
                     tooltip: '滚动到底部',
                   ),
@@ -294,8 +355,8 @@ class _ChatMessagesPanelState extends State<ChatMessagesPanel> {
         ? normalizedError
         : null;
 
-    return KeyedSubtree(
-      key: ValueKey(message.id),
+    return _withEntrance(
+      message,
       child: CachedChatMessageBubble(
         message: message,
         state: ChatMessageBubbleState(
@@ -354,6 +415,27 @@ class _ChatMessagesPanelState extends State<ChatMessagesPanel> {
           },
         ),
       ),
+    );
+  }
+
+  Widget _withEntrance(ChatMessage message, {required Widget child}) {
+    final key = ValueKey(message.id);
+    final entering =
+        _enteringIds.contains(message.id) && !_entrance.isCompleted;
+    // 已入场的气泡保留原包装层，下一轮发送时不重建其 Markdown 或折叠状态。
+    if (entering) _animatedIds.add(message.id);
+    if (!_animatedIds.contains(message.id)) {
+      return KeyedSubtree(key: key, child: child);
+    }
+    final paired =
+        message.role == ChatMessageRole.assistant &&
+        _enteringIds.contains(message.parentId);
+    return AppSurfaceScrimTransition(
+      key: key,
+      animation: entering ? _entrance : kAlwaysCompleteAnimation,
+      surfaceColor: Theme.of(context).scaffoldBackgroundColor,
+      slideOffsetY: paired ? 4 : 8,
+      child: child,
     );
   }
 }

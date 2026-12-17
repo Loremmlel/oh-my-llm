@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/features/media/application/media_resource_provider.dart';
 import 'package:oh_my_llm/features/media/application/models/media_resource_request.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/media_hero.dart';
 import 'package:oh_my_llm/features/media/presentation/widgets/media_image_resource_view.dart';
 
 /// 全屏图片浏览器。
@@ -34,8 +35,7 @@ class ImageViewerPage extends StatefulWidget {
   State<ImageViewerPage> createState() => _ImageViewerPageState();
 }
 
-class _ImageViewerPageState extends State<ImageViewerPage>
-    with TickerProviderStateMixin {
+class _ImageViewerPageState extends State<ImageViewerPage> {
   late final PageController _pageController;
   int _currentIndex = 0;
 
@@ -48,21 +48,11 @@ class _ImageViewerPageState extends State<ImageViewerPage>
   /// 是否有任一页面处于缩放状态。
   bool get _anyZoomed => _pageZoomStates.values.any((v) => v);
 
-  /// 双击缩放动画控制器。
-  ///
-  /// 驱动 200ms 的 Matrix4 Tween 动画。开始新动画前先 stop() 旧动画，
-  /// 确保快速双击时状态一致。
-  late final AnimationController _zoomAnimationController;
-
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
-    _zoomAnimationController = AnimationController(
-      vsync: this,
-      duration: AppAnimations.shortMovement,
-    );
     // 初始化当前页为非缩放状态
     _pageZoomStates[widget.initialIndex] = false;
 
@@ -75,7 +65,6 @@ class _ImageViewerPageState extends State<ImageViewerPage>
   @override
   void dispose() {
     _pageController.dispose();
-    _zoomAnimationController.dispose();
     // 恢复系统 UI 模式
     unawaited(
       SystemChrome.setEnabledSystemUIMode(
@@ -122,10 +111,14 @@ class _ImageViewerPageState extends State<ImageViewerPage>
                 request: widget.imageRequests[index],
                 pageIndex: index,
                 isZoomed: _pageZoomStates[index] ?? false,
-                zoomAnimationController: _zoomAnimationController,
                 onZoomChanged: _onZoomChanged,
               );
             },
+          ),
+          Positioned.fill(
+            child: MediaViewerHero(
+              path: widget.imageRequests[_currentIndex].relativePath,
+            ),
           ),
           // ── 顶部覆盖层 ──
           // 全屏查看是模态入口：关闭语义（Icons.close + 「关闭图片」）
@@ -178,14 +171,12 @@ class _ZoomableImagePage extends ConsumerStatefulWidget {
   final MediaAssetRequest request;
   final int pageIndex;
   final bool isZoomed;
-  final AnimationController zoomAnimationController;
   final void Function(int pageIndex, bool isZoomed) onZoomChanged;
 
   const _ZoomableImagePage({
     required this.request,
     required this.pageIndex,
     required this.isZoomed,
-    required this.zoomAnimationController,
     required this.onZoomChanged,
   });
 
@@ -193,7 +184,8 @@ class _ZoomableImagePage extends ConsumerStatefulWidget {
   ConsumerState<_ZoomableImagePage> createState() => _ZoomableImagePageState();
 }
 
-class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage> {
+class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage>
+    with SingleTickerProviderStateMixin {
   final TransformationController _transformController =
       TransformationController();
 
@@ -201,8 +193,10 @@ class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage> {
   /// 不经过此变量；解码失败由 errorBuilder 延迟置位）。
   bool _hasError = false;
 
-  /// 双击缩放动画监听器引用，用于在添加新监听器前移除旧监听器。
-  VoidCallback? _animationListener;
+  // 每页独立驱动，翻页时不会让新图片复用上一张的矩阵或动画监听。
+  late final AnimationController _zoom;
+  late Matrix4 _zoomStart;
+  late Matrix4 _zoomTarget;
 
   /// 最近一次双击的落点位置，用于将缩放焦点对准点击处。
   Offset? _lastDoubleTapPosition;
@@ -210,6 +204,10 @@ class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage> {
   @override
   void initState() {
     super.initState();
+    _zoom = AnimationController(
+      vsync: this,
+      duration: AppAnimations.panelTransition,
+    )..addListener(_updateZoom);
     _transformController.addListener(_onTransformChanged);
     // 页面被 PageView 回收重建时通知父级重置缩放状态。
     // 延迟到下一帧：initState 在 build 期间被调用，不能同步触发父级 setState。
@@ -225,8 +223,11 @@ class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage> {
     super.didUpdateWidget(oldWidget);
     // 切换图片（请求对象变化）时重置错误状态和变换矩阵
     if (oldWidget.request != widget.request) {
+      _zoom.stop();
       _hasError = false;
+      _transformController.removeListener(_onTransformChanged);
       _transformController.value = Matrix4.identity();
+      _transformController.addListener(_onTransformChanged);
       // 延迟通知父级：didUpdateWidget 也在父级 build 期间被调用
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -238,11 +239,7 @@ class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage> {
 
   @override
   void dispose() {
-    // 清理动画监听器，防止泄漏
-    if (_animationListener != null) {
-      widget.zoomAnimationController.removeListener(_animationListener!);
-      _animationListener = null;
-    }
+    _zoom.dispose();
     _transformController.removeListener(_onTransformChanged);
     _transformController.dispose();
     super.dispose();
@@ -281,15 +278,10 @@ class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage> {
   void _onDoubleTap() {
     if (_hasError) return; // 加载失败时不响应
 
-    // 中断进行中的动画
-    widget.zoomAnimationController.stop();
-
-    // 移除旧监听器，防止泄漏和互相竞争
-    if (_animationListener != null) {
-      widget.zoomAnimationController.removeListener(_animationListener!);
-    }
-
-    final targetIsZoomed = !widget.isZoomed;
+    final targetIsZoomed = _zoom.isAnimating
+        ? _zoomTarget.getMaxScaleOnAxis() == 1
+        : !widget.isZoomed;
+    _zoom.stop();
     final Matrix4 target;
     if (targetIsZoomed) {
       // 放大：以双击落点为中心缩放
@@ -303,30 +295,18 @@ class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage> {
       target = Matrix4.identity();
     }
 
-    // 捕获固定的起始矩阵（clone 避免后续帧覆盖）
-    final Matrix4 start = _transformController.value.clone();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _transformController.value = target;
+      return;
+    }
+    _zoomStart = _transformController.value.clone();
+    _zoomTarget = target;
+    _zoom.forward(from: 0);
+  }
 
-    // 创建新监听器并保存引用
-    _animationListener = () {
-      if (!mounted) return;
-      final t = widget.zoomAnimationController.value;
-      _transformController.value = _lerpMatrix(start, target, t);
-    };
-    widget.zoomAnimationController.addListener(_animationListener!);
-
-    // 执行动画，完成后清理并精确定位到目标值
-    widget.zoomAnimationController.reset();
-    unawaited(
-      widget.zoomAnimationController.forward().then((_) {
-        // 清理监听器
-        if (_animationListener != null) {
-          widget.zoomAnimationController.removeListener(_animationListener!);
-          _animationListener = null;
-        }
-        if (!mounted) return;
-        _transformController.value = target;
-      }),
-    );
+  void _updateZoom() {
+    final t = AppAnimations.standardCurve.transform(_zoom.value);
+    _transformController.value = _lerpMatrix(_zoomStart, _zoomTarget, t);
   }
 
   /// 在两个 Matrix4 之间逐元素线性插值。
@@ -365,6 +345,7 @@ class _ZoomableImagePageState extends ConsumerState<_ZoomableImagePage> {
     // 图片加载失败时不包裹 InteractiveViewer，避免空白容器被缩放
     return InteractiveViewer(
       transformationController: _transformController,
+      onInteractionStart: (_) => _zoom.stop(),
       minScale: 1.0,
       maxScale: 5.0,
       // 未缩放时禁用手势，消除与 PageView 的手势竞技场竞争

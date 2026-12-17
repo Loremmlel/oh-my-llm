@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/features/media/application/models/media_resource.dart';
+import 'package:oh_my_llm/features/media/presentation/widgets/media_hero.dart';
 
 /// 按 [MediaResource] 渲染图片：本地文件走 [Image.file]，远端走 [Image.network]。
 ///
@@ -14,20 +15,20 @@ class MediaImageResourceView extends StatelessWidget {
     super.key,
     required this.resource,
     this.fit,
-    this.width,
-    this.height,
     this.errorBuilder,
     this.loading,
+    this.thumbnailPath,
   });
 
   final MediaResource resource;
   final BoxFit? fit;
-  final double? width;
-  final double? height;
   final ImageErrorWidgetBuilder? errorBuilder;
 
   /// 加载中占位；未提供时使用细进度条。
   final Widget? loading;
+
+  /// 仅已解码的网格图片参与查看器转场。
+  final String? thumbnailPath;
 
   @override
   Widget build(BuildContext context) {
@@ -35,8 +36,6 @@ class MediaImageResourceView extends StatelessWidget {
       LocalMediaResource(:final uri) => Image.file(
         File.fromUri(uri),
         fit: fit,
-        width: width,
-        height: height,
         errorBuilder: errorBuilder,
         frameBuilder: _frameBuilder,
       ),
@@ -44,30 +43,23 @@ class MediaImageResourceView extends StatelessWidget {
         uri.toString(),
         headers: headers,
         fit: fit,
-        width: width,
-        height: height,
         errorBuilder: errorBuilder,
-        loadingBuilder: _loadingBuilder,
+        frameBuilder: _frameBuilder,
       ),
     };
   }
 
-  /// 共享的加载占位：两个 builder 都复用调用方注入的 [loading]。
-  Widget _loading(BuildContext context) =>
-      loading ?? const Center(child: CircularProgressIndicator(strokeWidth: 2));
-
-  /// 本地文件逐帧加载：首帧未就绪前显示占位，已同步加载/有帧后直出子节点。
   Widget _frameBuilder(
     BuildContext context,
     Widget child,
     int? frame,
     bool wasSynchronouslyLoaded,
-  ) => wasSynchronouslyLoaded || frame != null ? child : _loading(context);
-
-  /// 网络图按进度回调：进度为 null（未开始）时显示占位，有进度后直出子节点。
-  Widget _loadingBuilder(
-    BuildContext context,
-    Widget child,
-    ImageChunkEvent? progress,
-  ) => progress == null ? child : _loading(context);
+  ) {
+    if (frame == null && !wasSynchronouslyLoaded) {
+      return loading ??
+          const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    }
+    final path = thumbnailPath;
+    return path == null ? child : MediaThumbnailHero(path: path, child: child);
+  }
 }

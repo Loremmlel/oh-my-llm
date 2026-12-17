@@ -19,7 +19,7 @@ class AppSelectableSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).uiColors.selection;
     return AnimatedContainer(
-      duration: AppAnimations.quickTransition,
+      duration: AppAnimations.resolve(context, AppAnimations.quickTransition),
       curve: AppAnimations.standardCurve,
       decoration: BoxDecoration(
         color: selected ? color : color.withValues(alpha: 0),

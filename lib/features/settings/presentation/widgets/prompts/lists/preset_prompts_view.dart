@@ -173,6 +173,7 @@ class _PresetPromptRowState extends State<PresetPromptRow> {
           ),
         ],
         PopupMenuButton<String>(
+          popUpAnimationStyle: AppAnimations.menuStyle(context),
           tooltip: '预设操作',
           enabled: !_pending,
           onSelected: (_) => _run(widget.onDelete),

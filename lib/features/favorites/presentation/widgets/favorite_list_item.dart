@@ -156,15 +156,15 @@ class FavoriteListItem extends StatelessWidget {
 
               return Row(
                 children: [
-                  if (selectionMode)
-                    AppEntranceTransition(
-                      offset: const Offset(-6, 0),
-                      child: Checkbox(
-                        value: selected,
-                        onChanged: (_) => onSelectToggle(),
-                        semanticLabel: '选择$titleText',
-                      ),
+                  AppPresence(
+                    visible: selectionMode,
+                    offset: const Offset(-6, 0),
+                    builder: (context) => Checkbox(
+                      value: selected,
+                      onChanged: (_) => onSelectToggle(),
+                      semanticLabel: '选择$titleText',
                     ),
+                  ),
                   Expanded(child: summary),
                   if (isWide) ...[
                     const SizedBox(width: AppSpacing.lg),
@@ -232,19 +232,17 @@ class _RowOverflowMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MenuAnchor(
-      menuChildren: [
-        MenuItemButton(onPressed: onSelectRequested, child: const Text('选择')),
-        MenuItemButton(onPressed: onMoveRequested, child: const Text('移动')),
-        MenuItemButton(onPressed: onDeleteRequested, child: const Text('删除')),
+    return PopupMenuButton<VoidCallback>(
+      popUpAnimationStyle: AppAnimations.menuStyle(context),
+      tooltip: '更多操作',
+      icon: const Icon(Icons.more_vert),
+      style: IconButton.styleFrom(visualDensity: VisualDensity.compact),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: onSelectRequested, child: const Text('选择')),
+        PopupMenuItem(value: onMoveRequested, child: const Text('移动')),
+        PopupMenuItem(value: onDeleteRequested, child: const Text('删除')),
       ],
-      builder: (context, controller, child) => IconButton(
-        onPressed: () =>
-            controller.isOpen ? controller.close() : controller.open(),
-        tooltip: '更多操作',
-        icon: const Icon(Icons.more_vert),
-        visualDensity: VisualDensity.compact,
-      ),
+      onSelected: (action) => action(),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_constants.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/features/media/application/media_grid_density_controller.dart';
 
 /// 密度切换复用同一控制器；路径栏用文字菜单直接显示当前值。
@@ -51,6 +52,7 @@ class MediaGridDensityActions extends ConsumerWidget {
       _MediaGridDensityActionsMode.labelled => Semantics(
         container: true,
         child: PopupMenuButton<AppLayoutDensity>(
+          popUpAnimationStyle: AppAnimations.menuStyle(context),
           tooltip: '显示密度',
           icon: _mode == _MediaGridDensityActionsMode.menu
               ? const Icon(Icons.view_module_rounded)

@@ -10,11 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/bootstrap.dart';
 import 'package:oh_my_llm/core/constants/app_constants.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/logging/app_network_logger_provider.dart';
 import 'package:oh_my_llm/core/logging/network_logger.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
 import 'package:oh_my_llm/core/persistence/app_database_provider.dart';
 import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
+import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_stack.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_conversation_repository.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_foreground_service.dart';
 import 'package:oh_my_llm/features/favorites/application/ports/collections_repository.dart';
@@ -116,6 +118,45 @@ void main() {
     expect(find.byType(MaterialApp), findsOneWidget);
     // bootstrap 通过 hostPlatform 参数显式选择平台，不修改全局平台 override
     expect(debugDefaultTargetPlatformOverride, isNull);
+  });
+
+  testWidgets('减少动效同时作用于页面和通知，关闭本地开关仍遵循系统选择', (tester) async {
+    final dispatcher = tester.platformDispatcher;
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    await _pumpBootstrappedApp(tester);
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('其它'));
+    await tester.pumpAndSettle();
+
+    final toggle = find.text('减少动效');
+    Duration durationFor(Finder finder) => AppAnimations.resolve(
+      tester.element(finder),
+      AppAnimations.quickTransition,
+    );
+
+    expect(durationFor(toggle), AppAnimations.quickTransition);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(durationFor(toggle), Duration.zero);
+    expect(durationFor(find.byType(NotificationBubbleStack)), Duration.zero);
+    final context = tester.element(toggle);
+    expect(AppAnimations.menuStyle(context), AnimationStyle.noAnimation);
+    expect(
+      Theme.of(context).expansionTileTheme.expansionAnimationStyle,
+      AnimationStyle.noAnimation,
+    );
+
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    await tester.pump();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(durationFor(toggle), Duration.zero);
+    dispatcher.clearAccessibilityFeaturesTestValue();
+    await tester.pump();
+    expect(durationFor(toggle), AppAnimations.quickTransition);
   });
 
   testWidgets('启动初始化失败时显示错误页并保留原因', (tester) async {

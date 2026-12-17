@@ -122,8 +122,8 @@ class MediaFileTile extends ConsumerWidget {
       child: MediaImageResourceView(
         resource: resourceValue,
         fit: BoxFit.cover,
-        width: double.infinity,
-        height: double.infinity,
+        thumbnailPath: item.relativePath,
+        errorBuilder: (_, _, _) => _fallbackIcon(theme),
       ),
     );
   }

@@ -20,7 +20,7 @@ class AppTextTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tab = AnimatedContainer(
-      duration: AppAnimations.quickTransition,
+      duration: AppAnimations.resolve(context, AppAnimations.quickTransition),
       curve: AppAnimations.standardCurve,
       decoration: BoxDecoration(
         border: Border(

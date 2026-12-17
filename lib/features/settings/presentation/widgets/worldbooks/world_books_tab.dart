@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
@@ -102,6 +103,7 @@ class _WorldBookRowState extends ConsumerState<_WorldBookRow> {
         icon: const Icon(Icons.edit_outlined),
       ),
       PopupMenuButton<String>(
+        popUpAnimationStyle: AppAnimations.menuStyle(context),
         tooltip: '世界书操作',
         enabled: !_deleting,
         icon: const Icon(Icons.more_horiz, size: 18),

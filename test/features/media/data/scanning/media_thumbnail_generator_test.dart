@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -73,11 +74,12 @@ void main() {
     });
 
     group('图片缩略图', () {
-      test('PNG 图片生成 JPEG 缩略图', () async {
+      test('宽幅 PNG 生成等比 JPEG 缩略图，不补方形黑边', () async {
         await File('${tempDir.path}/test.png')
-            .writeAsBytes(_generateImageBytes());
+            .writeAsBytes(img.encodePng(img.Image(width: 512, height: 288)));
         final result = await generator.generate('/test.png');
-        expect(result.take(2), [0xFF, 0xD8]);
+        final thumb = img.decodeJpg(Uint8List.fromList(result))!;
+        expect((thumb.width, thumb.height), (256, 144));
       });
 
       test('并发生成多个图片缩略图全部成功（并发门控不丢失请求）', () async {
@@ -155,6 +157,10 @@ void main() {
         expect(extraction.executable, 'ffmpeg');
         expect(extraction.arguments, contains('-ss'));
         expect(extraction.arguments, contains('4.0'));
+        expect(
+          extraction.arguments,
+          contains(contains('force_original_aspect_ratio=decrease')),
+        );
         expect(extraction.stdoutEncoding, isNull);
       });
 

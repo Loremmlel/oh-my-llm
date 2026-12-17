@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/app/theme/app_page_transitions.dart';
 
 /// 显式使用应用的 Material 页面，让子页面转场和系统预测性返回共用同一套主题。
 GoRoute appMaterialRoute({
@@ -39,6 +40,6 @@ GoRoute appShellDestinationRoute({
     name: state.name ?? state.path,
     restorationId: state.pageKey.value,
     arguments: {...state.pathParameters, ...state.uri.queryParameters},
-    child: builder(context, state),
+    child: AppBranchReturnTransition(child: builder(context, state)),
   ),
 );

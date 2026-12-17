@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
@@ -81,12 +82,25 @@ class MediaThumbnailGenerator {
         throw ThumbnailException('无法解码图片: $resolvedPath');
       }
 
-      // 缩放，保持宽高比，最长边 ≤ thumbnailMaxSize
+      // copyResize 会应用 EXIF 方向。按显示尺寸等比缩小，不在缩略图里烘焙黑边。
+      final swap = switch (decoded.exif.imageIfd.orientation) {
+        5 || 6 || 7 || 8 => true,
+        _ => false,
+      };
+      final scale = math.min(
+        1.0,
+        thumbnailMaxSize / math.max(decoded.width, decoded.height),
+      );
       final resized = img.copyResize(
         decoded,
-        width: thumbnailMaxSize,
-        height: thumbnailMaxSize,
-        maintainAspect: true,
+        width: math.max(
+          1,
+          ((swap ? decoded.height : decoded.width) * scale).round(),
+        ),
+        height: math.max(
+          1,
+          ((swap ? decoded.width : decoded.height) * scale).round(),
+        ),
       );
 
       return img.encodeJpg(resized, quality: jpegQuality);
@@ -115,6 +129,8 @@ class MediaThumbnailGenerator {
             '-ss', seekSeconds.toStringAsFixed(1),
             '-i', resolvedPath,
             '-vframes', '1',
+            '-vf',
+            'scale=min($thumbnailMaxSize\\,iw):min($thumbnailMaxSize\\,ih):force_original_aspect_ratio=decrease',
             '-f', 'image2pipe',
             '-vcodec', 'mjpeg',
             '-q:v', '3', // 质量等级 2-5，3 = 接近原图

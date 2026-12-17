@@ -44,6 +44,76 @@ Widget _list(
 }
 
 void main() {
+  testWidgets('按钮在迟滞区保留原状态，两个方向到达同一位置都不追底', (tester) async {
+    final controller = ChatScrollController();
+    final height = ValueNotifier<double>(240);
+    addTearDown(controller.dispose);
+    addTearDown(height.dispose);
+    final messages = _messages(12);
+    controller.cacheVisibleMessageMetadata(messages, const []);
+    controller.itemPositionsListener.itemPositions.addListener(
+      controller.handleVisibleItemsChanged,
+    );
+    await tester.pumpWidget(_list(controller, height));
+    controller.scheduleConversationScroll(
+      conversationId: 'c1',
+      lastMessageId: messages.last.id,
+    );
+    await tester.pumpAndSettle();
+    expect(controller.showScrollToBottom, isFalse);
+
+    Future<void> resize(double value) async {
+      height.value = value;
+      await tester.pump();
+    }
+
+    for (final fromAbove in [false, true]) {
+      if (fromAbove) await resize(260);
+      await resize(247);
+      expect(controller.showScrollToBottom, fromAbove);
+      controller.scheduleConversationScroll(
+        conversationId: 'c1',
+        lastMessageId: 'new-$fromAbove',
+      );
+      controller.itemScrollController.jumpTo(index: 0);
+      await tester.pumpAndSettle();
+      expect(
+        controller.itemPositionsListener.itemPositions.value.any(
+          (p) => p.index == 0,
+        ),
+        isTrue,
+      );
+      controller.itemScrollController.jumpTo(index: 11);
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('减少动效时直接定位超长末条下沿，锚点跳转保留顶部留白', (tester) async {
+    final controller = ChatScrollController();
+    final height = ValueNotifier<double>(1440);
+    addTearDown(controller.dispose);
+    addTearDown(height.dispose);
+    controller.cacheVisibleMessageMetadata(_messages(12), const []);
+    await tester.pumpWidget(_list(controller, height));
+    final jump = controller.scrollToBottom(reduceMotion: true);
+    await tester.pumpAndSettle();
+    await jump;
+    final positions = controller.itemPositionsListener.itemPositions;
+    expect(positions.value.single.itemTrailingEdge, closeTo(1, 0.01));
+    await controller.scrollToMessage('message-5', reduceMotion: true);
+    await tester.pumpAndSettle();
+    expect(
+      positions.value.singleWhere((p) => p.index == 5).itemLeadingEdge,
+      closeTo(0.12, 0.01),
+    );
+    controller.itemScrollController.jumpTo(index: 11);
+    await tester.pumpAndSettle();
+    final scrolling = controller.scrollToBottom();
+    await tester.pumpAndSettle();
+    await scrolling;
+    expect(positions.value.single.itemTrailingEdge, closeTo(1, 0.01));
+  });
+
   testWidgets('同一会话内容增长不自动追底，手动到底仍对齐消息末尾', (tester) async {
     final controller = ChatScrollController();
     final lastHeight = ValueNotifier<double>(48);

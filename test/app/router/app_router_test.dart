@@ -2,11 +2,16 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/navigation/app_destination.dart';
+import 'package:oh_my_llm/app/router/app_material_route.dart';
 import 'package:oh_my_llm/app/router/app_router.dart';
 import 'package:oh_my_llm/app/shell/app_shell_scaffold.dart';
+import 'package:oh_my_llm/app/theme/app_theme.dart';
+import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/persistence/app_database.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/features/chat/application/ports/chat_generation_client.dart';
 import 'package:oh_my_llm/features/chat/application/ports/history_page_query.dart';
 import 'package:oh_my_llm/features/chat/application/sessions/chat_sessions_controller.dart';
@@ -38,6 +43,144 @@ VideoPlayerPlatformBindings _mobileTestBindings() =>
     MobileVideoPlayerBindings(systemUi: FakeMobileVideoSystemUiController());
 
 void main() {
+  test('浅色与深色均只对未减少动效的 Android 启用涟漪', () {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      final android = theme(platform: TargetPlatform.android);
+      expect(android.splashFactory, InkRipple.splashFactory);
+      expect(android.splashColor.a, closeTo(0.06, 0.001));
+      expect(android.highlightColor.a, lessThan(android.splashColor.a));
+      expect(
+        theme(
+          platform: TargetPlatform.android,
+          reduceMotion: true,
+        ).splashFactory,
+        NoSplash.splashFactory,
+      );
+      expect(
+        theme(platform: TargetPlatform.windows).splashFactory,
+        NoSplash.splashFactory,
+      );
+    }
+  });
+
+  for (final root in [true, false]) {
+    testWidgets('Windows ${root ? '根导航' : '分支导航'}返回时揭示下层，保留输入并隔离退出页', (
+      tester,
+    ) async {
+      final rootKey = GlobalKey<NavigatorState>();
+      const home = ValueKey('home');
+      const detail = ValueKey('detail');
+      final router = GoRouter(
+        navigatorKey: rootKey,
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (_, _, shell) => shell,
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  appShellDestinationRoute(
+                    path: '/',
+                    name: 'home',
+                    builder: (_, _) =>
+                        const Scaffold(key: home, body: TextField()),
+                    routes: [
+                      appMaterialRoute(
+                        parentNavigatorKey: root ? rootKey : null,
+                        path: 'detail',
+                        name: root
+                            ? AppRouteName.mediaVideo
+                            : AppRouteName.agentRun,
+                        builder: (_, _) => Scaffold(
+                          key: detail,
+                          body: TextButton(
+                            onPressed: () {},
+                            child: const Text('详情操作'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      final theme = AppTheme.lightTheme(platform: TargetPlatform.windows);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: theme, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '草稿');
+      final before = tester.state(find.byKey(home));
+      unawaited(router.push<void>('/detail'));
+      await tester.pump();
+      await tester.pump(AppAnimations.overlayEnter ~/ 3);
+      final page = find.byKey(detail);
+      expect(tester.getTopLeft(page).dy, inExclusiveRange(0, 16));
+      final reveal = tester.widget<AppSurfaceScrimTransition>(
+        find
+            .ancestor(
+              of: page,
+              matching: find.byType(AppSurfaceScrimTransition),
+            )
+            .first,
+      );
+      expect(
+        reveal.surfaceColor,
+        root ? Colors.black : theme.scaffoldBackgroundColor,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(page).dy, 0);
+      router.pop();
+      await tester.pump();
+      await tester.pump(AppAnimations.quickTransition ~/ 3);
+      expect(find.text('详情操作').hitTestable(), findsNothing);
+      expect(tester.getTopLeft(find.byKey(home)).dy, inExclusiveRange(0, 6));
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byKey(home)), same(before));
+      expect(tester.getTopLeft(find.byKey(home)).dy, 0);
+      expect(find.text('草稿'), findsOneWidget);
+      // 进入尚未完成时返回，不应重建页面或遗留不可点击的遮罩。
+      unawaited(router.push<void>('/detail'));
+      await tester.pump();
+      await tester.pump(AppAnimations.overlayEnter ~/ 4);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byKey(home)), same(before));
+      expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    });
+  }
+
+  testWidgets('Windows 减少动效时子页立即就位，返回后底页立即可交互', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        theme: AppTheme.lightTheme(
+          platform: TargetPlatform.windows,
+          reduceMotion: true,
+        ),
+        home: Scaffold(
+          body: TextButton(onPressed: () => taps++, child: const Text('操作')),
+        ),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push<void>(
+        MaterialPageRoute(builder: (_) => const Scaffold(body: Text('下一页'))),
+      ),
+    );
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('下一页')).dy, 0);
+    navigator.currentState!.pop();
+    await tester.pump();
+    await tester.tap(find.text('操作'));
+    expect(taps, 1);
+  });
+
   testWidgets('编辑较早的助手回复只保存正文，保留原分支和后续消息', (tester) async {
     final db = AppDatabase.inMemory();
     addTearDown(db.close);

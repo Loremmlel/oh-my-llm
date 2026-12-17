@@ -51,29 +51,28 @@ class FavoriteDetailScreen extends ConsumerWidget {
         title: Text(favorite.title ?? '收藏详情'),
         actions: [
           // 重命名/移动/删除收进溢出菜单，保持 AppBar 轻量。
-          MenuAnchor(
-            menuChildren: [
-              MenuItemButton(
-                onPressed: () => _showRenameDialog(context, ref, favorite),
+          PopupMenuButton<VoidCallback>(
+            popUpAnimationStyle: AppAnimations.menuStyle(context),
+            tooltip: '更多操作',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: () => _showRenameDialog(context, ref, favorite),
                 child: const Text('重命名'),
               ),
-              MenuItemButton(
-                onPressed: () => _showMoveDialog(context, ref, favorite),
+              PopupMenuItem(
+                value: () => _showMoveDialog(context, ref, favorite),
                 child: const Text('移动到收藏夹'),
               ),
-              MenuItemButton(
-                style: MenuItemButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
+              PopupMenuItem(
+                value: () => _confirmDelete(context, ref, favorite),
+                child: Text(
+                  '删除',
+                  style: TextStyle(color: theme.colorScheme.error),
                 ),
-                onPressed: () => _confirmDelete(context, ref, favorite),
-                child: const Text('删除'),
               ),
             ],
-            builder: (context, controller, child) => IconButton(
-              onPressed: () => controller.open(),
-              tooltip: '更多操作',
-              icon: const Icon(Icons.more_vert),
-            ),
           ),
         ],
       ),

@@ -8,6 +8,7 @@ import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
+import 'package:oh_my_llm/core/widgets/app_scroll_motion.dart';
 import 'package:oh_my_llm/core/widgets/app_scroll_to_latest_button.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
 import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
@@ -124,6 +125,25 @@ class _AgentTranscriptState extends State<AgentTranscript> {
 
   final _scroll = ScrollController();
   bool _showLatestButton = false;
+
+  Future<void> _scrollToLatest() async {
+    if (!_scroll.hasClients) return;
+    final position = _scroll.position;
+    final target = position.maxScrollExtent;
+    final height = position.viewportDimension;
+    if (height <= 0) return;
+    await scrollToTarget(
+      reduceMotion: MediaQuery.disableAnimationsOf(context),
+      viewports: (target - position.pixels) / height,
+      jump: (remaining) => position.jumpTo(target - remaining * height),
+      animate: (duration) => position.animateTo(
+        target,
+        duration: duration,
+        curve: AppAnimations.standardCurve,
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -146,7 +166,8 @@ class _AgentTranscriptState extends State<AgentTranscript> {
               _ => null,
             };
             if (metrics != null) {
-              final showLatest = metrics.extentAfter > 80;
+              final showLatest =
+                  metrics.extentAfter > (_showLatestButton ? 64 : 80);
               if (showLatest != _showLatestButton) {
                 setState(() => _showLatestButton = showLatest);
               }
@@ -186,16 +207,14 @@ class _AgentTranscriptState extends State<AgentTranscript> {
             ),
           ),
         ),
-        if (_showLatestButton)
-          Positioned(
-            right: AppSpacing.md,
-            bottom: AppSpacing.xs,
-            child: AppScrollToLatestButton(
-              onPressed: () {
-                _scroll.jumpTo(_scroll.position.maxScrollExtent);
-              },
-            ),
+        Positioned(
+          right: AppSpacing.md,
+          bottom: AppSpacing.xs,
+          child: AppScrollToLatestButton(
+            visible: _showLatestButton,
+            onPressed: _scrollToLatest,
           ),
+        ),
       ],
     );
   }
@@ -313,7 +332,10 @@ class _RunTranscriptState extends State<_RunTranscript> {
                     onPressed: () => setState(() => _expanded = !_expanded),
                     icon: AnimatedRotation(
                       turns: _expanded ? 0.5 : 0,
-                      duration: AppAnimations.quickTransition,
+                      duration: AppAnimations.resolve(
+                        context,
+                        AppAnimations.quickTransition,
+                      ),
                       curve: AppAnimations.standardCurve,
                       child: const Icon(Icons.expand_more, size: 18),
                     ),
@@ -331,40 +353,37 @@ class _RunTranscriptState extends State<_RunTranscript> {
               ),
             ),
           ),
-          if (_expanded)
-            AppEntranceTransition(
-              duration: AppAnimations.panelTransition,
-              offset: const Offset(0, -4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (children.isNotEmpty)
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      children: [
-                        for (final child in children)
-                          AgentChildLink(
-                            key: ValueKey(child.id),
-                            record: child,
-                          ),
-                      ],
-                    ),
-                  for (var i = 0; i < record.steps.length; i++)
-                    _StepView(
-                      key: ValueKey('${record.id}/$i'),
-                      step: record.steps[i],
-                      record: record,
-                    ),
-                  Text(
-                    _usageLabel(
-                      widget.usage,
-                      completed: record.status == AgentRunStatus.completed,
-                    ),
-                    style: theme.textTheme.bodySmall,
+          AppExpandTransition(
+            // 采用正文时前方会插入阅读区，保留本轮正在收起的执行过程。
+            key: ValueKey(record.id),
+            visible: _expanded,
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (children.isNotEmpty)
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    children: [
+                      for (final child in children)
+                        AgentChildLink(key: ValueKey(child.id), record: child),
+                    ],
                   ),
-                ],
-              ),
+                for (var i = 0; i < record.steps.length; i++)
+                  _StepView(
+                    key: ValueKey('${record.id}/$i'),
+                    step: record.steps[i],
+                    record: record,
+                  ),
+                Text(
+                  _usageLabel(
+                    widget.usage,
+                    completed: record.status == AgentRunStatus.completed,
+                  ),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
             ),
+          ),
           if (widget.round?.status == AgentStoryRoundStatus.pending)
             const Text('正文已选定，剧情状态待更新。'),
           if (record.status == AgentRunStatus.running &&
@@ -373,11 +392,13 @@ class _RunTranscriptState extends State<_RunTranscript> {
               padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
               child: Text('等待子 Agent 完成…'),
             ),
-          if (record.error.isNotEmpty)
-            Padding(
+          AppPresence(
+            visible: record.error.isNotEmpty,
+            builder: (context) => Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
               child: AppInlineNotice.error(message: record.error),
             ),
+          ),
           const SizedBox(height: AppSpacing.xs),
           Semantics(
             liveRegion: true,
@@ -562,7 +583,10 @@ class _ReasoningViewState extends State<_ReasoningView> {
             onPressed: () => setState(() => _expanded = !_expanded),
             icon: AnimatedRotation(
               turns: _expanded ? 0.5 : 0,
-              duration: AppAnimations.quickTransition,
+              duration: AppAnimations.resolve(
+                context,
+                AppAnimations.quickTransition,
+              ),
               curve: AppAnimations.standardCurve,
               child: const Icon(Icons.expand_more, size: 18),
             ),
@@ -571,30 +595,29 @@ class _ReasoningViewState extends State<_ReasoningView> {
             ),
           ),
         ),
-        if (_expanded || widget.running)
-          AppEntranceTransition(
-            offset: const Offset(0, -4),
-            child: Container(
-              padding: const EdgeInsets.only(left: AppSpacing.md),
-              decoration: BoxDecoration(
-                border: Border(
-                  left: BorderSide(
-                    color: theme.colorScheme.outlineVariant,
-                    width: 2,
-                  ),
-                ),
-              ),
-              child: SelectableText(
-                _expanded || text.length <= 480
-                    ? text
-                    : '…${text.substring(text.length - 480)}',
-                maxLines: _expanded ? null : 4,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+        AppExpandTransition(
+          visible: _expanded || widget.running,
+          builder: (context) => Container(
+            padding: const EdgeInsets.only(left: AppSpacing.md),
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(
+                  color: theme.colorScheme.outlineVariant,
+                  width: 2,
                 ),
               ),
             ),
+            child: SelectableText(
+              _expanded || text.length <= 480
+                  ? text
+                  : '…${text.substring(text.length - 480)}',
+              maxLines: _expanded ? null : 4,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
+        ),
       ],
     );
   }

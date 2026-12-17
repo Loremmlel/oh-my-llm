@@ -28,6 +28,7 @@ class ComposerEffortPill extends StatelessWidget {
         : theme.colorScheme.onSurfaceVariant;
 
     return PopupMenuButton<ReasoningEffort>(
+      popUpAnimationStyle: AppAnimations.menuStyle(context),
       enabled: isActive,
       initialValue: reasoningEffort,
       tooltip: '思考强度',
@@ -39,7 +40,8 @@ class ComposerEffortPill extends StatelessWidget {
           )
           .toList(growable: false),
       child: AnimatedContainer(
-        duration: AppAnimations.quickTransition,
+        duration: AppAnimations.resolve(context, AppAnimations.quickTransition),
+        curve: AppAnimations.standardCurve,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.sm),
         ),

@@ -54,22 +54,36 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with TickerProviderStateMixin {
-  late final TabController _tabController;
+  late TabController _tabController;
+  Duration? _tabDuration;
+  // 跨过宽窄断点时，活动分类从堆叠布局移到横滑视图，保留正在编辑的内容。
+  final _tabKeys = {for (final tab in SettingsTab.values) tab: GlobalKey()};
   int? _promptCategory;
 
   @override
-  void initState() {
-    super.initState();
-    final initialOrder = ref.read(settingsTabOrderProvider);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final duration = AppAnimations.resolve(
+      context,
+      AppAnimations.panelTransition,
+    );
+    if (_tabDuration == duration) return;
+    final initial = _tabDuration == null;
+    final count = ref.read(settingsTabOrderProvider).length;
+    final index = initial
+        ? ref.read(settingsTabPreferencesProvider).initialIndex(tabCount: count)
+        : _tabController.index;
+    // TabBarView 从控制器读取固定的 animationDuration，单次 animateTo 无法覆盖。
+    if (!initial) _tabController.dispose();
+    _tabDuration = duration;
     _tabController = TabController(
-      initialIndex: ref
-          .read(settingsTabPreferencesProvider)
-          .initialIndex(tabCount: initialOrder.length),
-      length: initialOrder.length,
+      initialIndex: index,
+      length: count,
+      animationDuration: duration,
       vsync: this,
     );
     _tabController.addListener(_onTabChanged);
-    unawaited(_migrateTabPreference());
+    if (initial) unawaited(_migrateTabPreference());
   }
 
   @override
@@ -221,7 +235,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
           ],
         ),
-        children: tabsOrder.map(_buildTabContent).toList(),
+        children: [
+          for (final tab in tabsOrder)
+            KeyedSubtree(key: _tabKeys[tab], child: _buildTabContent(tab)),
+        ],
       ),
     );
   }

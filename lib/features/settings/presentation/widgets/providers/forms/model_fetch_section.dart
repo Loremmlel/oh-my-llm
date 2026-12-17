@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_search_field.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/features/settings/application/providers/model_catalog_workflow.dart';
@@ -175,12 +176,7 @@ class ModelFetchSectionState extends State<ModelFetchSection> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AnimatedSize(
-                duration: AppAnimations.quickTransition,
-                curve: AppAnimations.standardCurve,
-                alignment: Alignment.topCenter,
-                child: _buildAdvancedSection(theme),
-              ),
+              AppAnimatedSize(child: _buildAdvancedSection(theme)),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 key: const ValueKey('model-fetch-button'),

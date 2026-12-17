@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 import 'package:oh_my_llm/core/llm/llm_reasoning_effort.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/llm_usage_widgets.dart';
 import 'package:oh_my_llm/features/chat/application/workspace/chat_workspace_view_state.dart';
 import 'package:oh_my_llm/features/chat/presentation/widgets/composer/composer_helpers.dart';
@@ -66,10 +66,7 @@ class ComposerSettingsSheet extends ConsumerWidget {
                   ),
                 ],
               ),
-              AnimatedSize(
-                duration: AppAnimations.quickTransition,
-                curve: AppAnimations.standardCurve,
-                alignment: Alignment.topCenter,
+              AppAnimatedSize(
                 child: model.supportsReasoning && model.reasoningEnabled
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

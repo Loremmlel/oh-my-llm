@@ -78,6 +78,7 @@ class _TemplatePromptTile extends StatelessWidget {
         ],
       ],
       actions: editDeleteActions(
+        context,
         onEdit: () => onEditRequested(templatePrompt),
         onDelete: () => onDelete(templatePrompt.id).then((_) {
           if (context.mounted) {

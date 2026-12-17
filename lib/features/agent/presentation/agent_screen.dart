@@ -93,6 +93,7 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
         wideActions: pageActions,
         compactActions: [
           PopupMenuButton<String>(
+            popUpAnimationStyle: AppAnimations.menuStyle(context),
             tooltip: '工作区操作',
             onSelected: (value) {
               if (value == 'workspace') controller.createWorkspace();
@@ -191,17 +192,17 @@ class _AgentScreenState extends ConsumerState<AgentScreen> {
                       ),
                     const _ActiveChildRuns(),
                     const Divider(height: 1),
-                    if (state.error.isNotEmpty)
-                      AppEntranceTransition(
-                        offset: const Offset(0, -4),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.xs),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: AppInlineNotice.error(message: state.error),
-                          ),
+                    AppPresence(
+                      visible: state.error.isNotEmpty,
+                      offset: const Offset(0, -4),
+                      builder: (context) => Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xs),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: AppInlineNotice.error(message: state.error),
                         ),
                       ),
+                    ),
                     if (workspace != null && _view == _WorkspaceView.transcript)
                       const AgentStoryActions(),
                   ],
@@ -527,10 +528,10 @@ class _ActiveChildRuns extends ConsumerWidget {
         .watch(agentWorkspaceProvider.select((s) => s.runs))
         .where((r) => r.parentId != null && r.status == AgentRunStatus.running)
         .toList();
-    if (activeChildren.isEmpty) return const SizedBox.shrink();
-    return AppEntranceTransition(
+    return AppPresence(
+      visible: activeChildren.isNotEmpty,
       offset: const Offset(0, -4),
-      child: SingleChildScrollView(
+      builder: (context) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
         child: Row(

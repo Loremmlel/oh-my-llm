@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:collection/collection.dart' show IterableExtension;
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -437,6 +438,10 @@ class _ScrollablePositionedListState extends State<ScrollablePositionedList>
   Widget _buildLists(double cacheExtent) {
     return Listener(
       onPointerDown: (_) => _stopScroll(canceled: true),
+      onPointerPanZoomStart: (_) => _stopScroll(canceled: true),
+      onPointerSignal: (event) {
+        if (event is PointerScrollEvent) _stopScroll(canceled: true);
+      },
       child: Stack(
         children: <Widget>[
           PostMountCallback(
@@ -517,9 +522,15 @@ class _ScrollablePositionedListState extends State<ScrollablePositionedList>
       index = widget.itemCount - 1;
     }
     setState(() {
-      primary.scrollController.jumpTo(0);
       primary.target = index;
-      primary.alignment = alignment;
+      // 用像素补偿超长项的负对齐，避免把越界锚点带到下一帧和后续窗口缩放。
+      primary.alignment = alignment.clamp(0.0, 1.0).toDouble();
+      final delta = primary.alignment - alignment;
+      primary.scrollController.jumpTo(
+        delta == 0
+            ? 0
+            : delta * primary.scrollController.position.viewportDimension,
+      );
     });
   }
 

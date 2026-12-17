@@ -56,7 +56,7 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.text('展开执行过程 · 1 步'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('中间候选稿'), findsNothing);
     expect(find.text('正式采用正文'), findsOneWidget);
     await tester.tap(find.text('撰写正文'));
@@ -109,19 +109,19 @@ void main() {
     await tester.pump();
     expect(find.text('中间讨论与候选稿'), findsOneWidget);
     await tester.pumpWidget(page(running, [round]));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('中间讨论与候选稿'), findsNothing);
     expect(find.text(round.document.content), findsOneWidget);
     expect(find.text('正文已选定，剧情状态待更新。'), findsOneWidget);
     await tester.tap(find.text('展开执行过程 · 2 步'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('中间讨论与候选稿'), findsOneWidget);
     await tester.pumpWidget(
       page(running.copyWith(status: AgentRunStatus.failed, error: '状态更新失败'), [
         round,
       ]),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('中间讨论与候选稿'), findsNothing);
     expect(find.text('状态更新失败'), findsOneWidget);
     expect(find.text(round.document.content), findsOneWidget);

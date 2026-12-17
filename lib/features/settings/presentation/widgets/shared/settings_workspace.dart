@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
+import 'package:oh_my_llm/core/widgets/app_reorder_proxy.dart';
 import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/settings_tab.dart';
 import 'package:oh_my_llm/features/settings/presentation/widgets/shared/draggable_settings_tab_bar.dart';
@@ -37,7 +39,7 @@ class SettingsWorkspace extends StatelessWidget {
       }
       return;
     }
-    controller.animateTo(index);
+    controller.index = index;
     if (tab == SettingsTab.prompts) {
       onPromptOverview?.call();
     }
@@ -51,7 +53,6 @@ class SettingsWorkspace extends StatelessWidget {
         final wide =
             constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) >=
             AppBreakpoints.formMasterDetail;
-        final content = TabBarView(controller: controller, children: children);
 
         final isProvidersActive =
             controller.index >= 0 &&
@@ -75,27 +76,7 @@ class SettingsWorkspace extends StatelessWidget {
                   itemCount: tabs.length,
                   onReorderStart: (_) => HapticFeedback.selectionClick(),
                   onReorderItem: onReorder,
-                  proxyDecorator: (child, index, animation) {
-                    return AnimatedBuilder(
-                      animation: animation,
-                      builder: (context, child) {
-                        final elevation = Tween<double>(
-                          begin: 0,
-                          end: 4,
-                        ).animate(animation).value;
-                        return Material(
-                          elevation: elevation,
-                          shadowColor: Colors.black38,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(AppRadii.sm),
-                          child: child,
-                        );
-                      },
-                      child: child,
-                    );
-                  },
+                  proxyDecorator: appReorderProxy,
                   itemBuilder: (context, index) {
                     final tab = tabs[index];
                     final isSelected = controller.index == index;
@@ -129,10 +110,7 @@ class SettingsWorkspace extends StatelessWidget {
                               ),
                             ),
                           ),
-                          AnimatedSize(
-                            duration: AppAnimations.panelTransition,
-                            curve: AppAnimations.standardCurve,
-                            alignment: Alignment.topCenter,
+                          AppAnimatedSize(
                             child: isPrompts && isSelected
                                 ? Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -203,10 +181,7 @@ class SettingsWorkspace extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    AnimatedSize(
-                      duration: AppAnimations.quickTransition,
-                      curve: AppAnimations.standardCurve,
-                      alignment: Alignment.topCenter,
+                    AppAnimatedSize(
                       child: isProvidersActive
                           ? Align(
                               alignment: AlignmentDirectional.centerEnd,
@@ -219,7 +194,13 @@ class SettingsWorkspace extends StatelessWidget {
                             )
                           : const SizedBox.shrink(),
                     ),
-                    Expanded(child: content),
+                    Expanded(
+                      child: _WideSettingsContent(
+                        tabs: tabs,
+                        index: controller.index,
+                        children: children,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -236,10 +217,7 @@ class SettingsWorkspace extends StatelessWidget {
               onPromptCategorySelected: onPromptCategorySelected,
               onPromptOverview: onPromptOverview,
             ),
-            AnimatedSize(
-              duration: AppAnimations.quickTransition,
-              curve: AppAnimations.standardCurve,
-              alignment: Alignment.topCenter,
+            AppAnimatedSize(
               child: isPromptsActive
                   ? Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -248,6 +226,7 @@ class SettingsWorkspace extends StatelessWidget {
                           horizontal: AppSpacing.md,
                         ),
                         child: PopupMenuButton<int>(
+                          popUpAnimationStyle: AppAnimations.menuStyle(context),
                           tooltip: '提示词分类',
                           initialValue: selectedPromptCategory ?? -1,
                           onSelected: onPromptCategorySelected,
@@ -287,10 +266,7 @@ class SettingsWorkspace extends StatelessWidget {
                     )
                   : const SizedBox.shrink(),
             ),
-            AnimatedSize(
-              duration: AppAnimations.quickTransition,
-              curve: AppAnimations.standardCurve,
-              alignment: Alignment.topCenter,
+            AppAnimatedSize(
               child: isProvidersActive
                   ? Align(
                       alignment: AlignmentDirectional.centerEnd,
@@ -306,10 +282,93 @@ class SettingsWorkspace extends StatelessWidget {
                     )
                   : const SizedBox.shrink(),
             ),
-            Expanded(child: content),
+            Expanded(
+              child: TabBarView(
+                controller: controller,
+                children: [
+                  for (var i = 0; i < tabs.length; i++)
+                    _KeepSettingsTab(
+                      key: ValueKey(tabs[i]),
+                      child: TickerMode(
+                        enabled: controller.index == i,
+                        child: ExcludeFocus(
+                          excluding: controller.index != i,
+                          child: children[i],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
         );
       },
     ),
   );
+}
+
+/// TabBarView 会回收滑出视口的页面，保留已访问分类的编辑与滚动状态。
+class _KeepSettingsTab extends StatefulWidget {
+  const _KeepSettingsTab({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<_KeepSettingsTab> createState() => _KeepSettingsTabState();
+}
+
+class _KeepSettingsTabState extends State<_KeepSettingsTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
+}
+
+/// 只挂载已访问的分类，重排时按分类身份保留表单和滚动位置。
+class _WideSettingsContent extends StatefulWidget {
+  const _WideSettingsContent({
+    required this.tabs,
+    required this.index,
+    required this.children,
+  });
+
+  final List<SettingsTab> tabs;
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<_WideSettingsContent> createState() => _WideSettingsContentState();
+}
+
+class _WideSettingsContentState extends State<_WideSettingsContent> {
+  final _visited = <SettingsTab>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.tabs[widget.index];
+    _visited.add(active);
+    return AppSurfaceReveal(
+      surfaceColor: Theme.of(context).scaffoldBackgroundColor,
+      revealKey: active,
+      duration: AppAnimations.panelTransition,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          for (var i = 0; i < widget.tabs.length; i++)
+            if (_visited.contains(widget.tabs[i]))
+              Visibility(
+                key: ValueKey(widget.tabs[i]),
+                visible: i == widget.index,
+                maintainState: true,
+                child: widget.children[i],
+              ),
+        ],
+      ),
+    );
+  }
 }

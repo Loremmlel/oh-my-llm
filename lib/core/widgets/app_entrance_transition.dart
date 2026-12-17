@@ -2,6 +2,143 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
+/// 退出时沿用最后一次可见的内容，避免错误清空、记录移除后读取失效数据。
+abstract class _VisibilityTransition extends StatefulWidget {
+  const _VisibilityTransition({
+    required this.visible,
+    required this.builder,
+    super.key,
+  });
+
+  final bool visible;
+  final WidgetBuilder builder;
+
+  @override
+  State<_VisibilityTransition> createState() => _VisibilityTransitionState();
+}
+
+/// 小控件显隐，退出期间保持原布局，结束后卸载。
+class AppPresence extends _VisibilityTransition {
+  const AppPresence({
+    required super.visible,
+    required super.builder,
+    this.offset = const Offset(0, 6),
+    super.key,
+  });
+
+  final Offset offset;
+}
+
+/// 仅在展开、收起时改变可见高度，展开后直接跟随内容尺寸。
+class AppExpandTransition extends _VisibilityTransition {
+  const AppExpandTransition({
+    required super.visible,
+    required super.builder,
+    super.key,
+  });
+}
+
+class _VisibilityTransitionState extends State<_VisibilityTransition>
+    with SingleTickerProviderStateMixin {
+  // 消息和列表项中的错误、复选框大多不会显示，首次出现时才分配 ticker。
+  AnimationController? _controller;
+  Widget? _content;
+  bool _reduceMotion = false;
+
+  void _handleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && _content != null) {
+      setState(() => _content = null);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_controller == null && widget.visible) {
+      // 已经展开的执行记录在列表重新挂载时保持完整高度。
+      _update(initial: true);
+    } else if (_reduceMotion) {
+      _controller?.value = widget.visible ? 1 : 0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _VisibilityTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.visible != oldWidget.visible) _update();
+  }
+
+  void _update({bool initial = false}) {
+    final presence = widget is AppPresence;
+    final controller = _controller ??= (AnimationController(
+      vsync: this,
+      duration: presence
+          ? AppAnimations.overlayEnter
+          : AppAnimations.panelTransition,
+      reverseDuration: presence
+          ? AppAnimations.overlayExit
+          : AppAnimations.panelTransition,
+    )..addStatusListener(_handleStatus));
+    if (_reduceMotion || (initial && !presence)) {
+      controller.value = widget.visible ? 1 : 0;
+    } else if (widget.visible) {
+      controller.animateTo(
+        1,
+        curve: presence
+            ? AppAnimations.standardCurve
+            : AppAnimations.emphasizedCurve,
+      );
+    } else {
+      controller.animateBack(
+        0,
+        curve: presence
+            ? AppAnimations.exitCurve
+            : AppAnimations.emphasizedCurve,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.visible) _content = widget.builder(context);
+    if (_content == null) return const SizedBox.shrink();
+    final controller = _controller!;
+    final hidden = !widget.visible;
+    final child = IgnorePointer(
+      ignoring: hidden,
+      child: ExcludeFocus(
+        excluding: hidden,
+        child: ExcludeSemantics(excluding: hidden, child: _content),
+      ),
+    );
+    if (widget case AppPresence(:final offset)) {
+      return FadeTransition(
+        opacity: controller,
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (context, child) => Transform.translate(
+            offset: offset * (1 - controller.value),
+            child: child,
+          ),
+          child: child,
+        ),
+      );
+    }
+    return SizeTransition(
+      alignment: Alignment.topCenter,
+      sizeFactor: controller,
+      child: child,
+    );
+  }
+}
+
 /// 轻量入场过渡：以淡入与轻微位移平滑呈现新出现的内容，
 /// 同时首帧即保持完整布局尺寸与可点击区域，移除时立即卸载不滞留旧子树。
 class AppEntranceTransition extends StatelessWidget {
@@ -9,14 +146,12 @@ class AppEntranceTransition extends StatelessWidget {
     required this.child,
     this.duration = AppAnimations.quickTransition,
     this.offset = const Offset(0, 6),
-    this.beginScale = 1.0,
     super.key,
   });
 
   final Widget child;
   final Duration duration;
   final Offset offset;
-  final double beginScale;
 
   @override
   Widget build(BuildContext context) {
@@ -28,12 +163,6 @@ class AppEntranceTransition extends StatelessWidget {
       curve: AppAnimations.standardCurve,
       builder: (context, value, child) {
         Widget current = child!;
-        if (beginScale != 1.0) {
-          current = Transform.scale(
-            scale: beginScale + (1 - beginScale) * value,
-            child: current,
-          );
-        }
         if (offset != Offset.zero) {
           current = Transform.translate(
             offset: Offset(offset.dx * (1 - value), offset.dy * (1 - value)),
@@ -193,6 +322,41 @@ class _AppSurfaceRevealState extends State<AppSurfaceReveal>
       surfaceColor: widget.surfaceColor,
       slideOffsetY: widget.slideOffsetY,
       child: widget.child,
+    );
+  }
+}
+
+/// 小块内容的尺寸过渡。零时长会让 RenderAnimatedSize 在布局中同步请求重新布局。
+class AppAnimatedSize extends StatefulWidget {
+  const AppAnimatedSize({
+    required this.child,
+    this.duration = AppAnimations.panelTransition,
+    this.alignment = Alignment.topCenter,
+    super.key,
+  });
+
+  final Widget child;
+  final Duration duration;
+  final Alignment alignment;
+
+  @override
+  State<AppAnimatedSize> createState() => _AppAnimatedSizeState();
+}
+
+class _AppAnimatedSizeState extends State<AppAnimatedSize> {
+  // 增减动画包装层时保留输入焦点、选区和编辑状态。
+  final _contentKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final content = KeyedSubtree(key: _contentKey, child: widget.child);
+    final duration = AppAnimations.resolve(context, widget.duration);
+    if (duration == Duration.zero) return content;
+    return AnimatedSize(
+      duration: duration,
+      curve: AppAnimations.emphasizedCurve,
+      alignment: widget.alignment,
+      child: content,
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
 
 import 'package:oh_my_llm/core/utils/chat_word_counter.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 
 import 'package:oh_my_llm/core/widgets/streaming_markdown_view.dart';
 
@@ -81,7 +82,10 @@ class _ReasoningPanelState extends State<ReasoningPanel> {
                   ExcludeSemantics(
                     child: AnimatedRotation(
                       turns: _expanded ? 0.25 : 0,
-                      duration: AppAnimations.quickTransition,
+                      duration: AppAnimations.resolve(
+                        context,
+                        AppAnimations.quickTransition,
+                      ),
                       curve: AppAnimations.standardCurve,
                       child: Icon(
                         Icons.keyboard_arrow_right_rounded,
@@ -113,48 +117,39 @@ class _ReasoningPanelState extends State<ReasoningPanel> {
             ),
           ),
         ),
-        AnimatedSize(
-          duration: AppAnimations.quickTransition,
-          curve: AppAnimations.standardCurve,
-          alignment: Alignment.topCenter,
-          child: _expanded
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(
-                          color: theme.colorScheme.outlineVariant,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 12),
-                      child: Theme(
-                        data: theme.copyWith(
-                          textTheme: theme.textTheme
-                              .apply(bodyColor: textColor)
-                              .copyWith(
-                                bodyMedium: theme.textTheme.bodyMedium
-                                    ?.copyWith(
-                                      color: textColor,
-                                      fontSize:
-                                          (theme
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.fontSize ??
-                                              14) -
-                                          1,
-                                    ),
-                              ),
-                        ),
-                        child: _buildReasoningMarkdown(),
-                      ),
-                    ),
+        AppExpandTransition(
+          visible: _expanded,
+          builder: (context) => Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  left: BorderSide(
+                    color: theme.colorScheme.outlineVariant,
+                    width: 2,
                   ),
-                )
-              : const SizedBox.shrink(),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Theme(
+                  data: theme.copyWith(
+                    textTheme: theme.textTheme
+                        .apply(bodyColor: textColor)
+                        .copyWith(
+                          bodyMedium: theme.textTheme.bodyMedium?.copyWith(
+                            color: textColor,
+                            fontSize:
+                                (theme.textTheme.bodyMedium?.fontSize ?? 14) -
+                                1,
+                          ),
+                        ),
+                  ),
+                  child: _buildReasoningMarkdown(),
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );

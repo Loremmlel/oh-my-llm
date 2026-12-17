@@ -80,6 +80,7 @@ class _FixedPromptSequenceTile extends StatelessWidget {
         ],
       ],
       actions: editDeleteActions(
+        context,
         onEdit: () => onEditRequested(sequence),
         onDelete: () => onDelete(sequence.id).then((_) {
           if (context.mounted) {

@@ -50,6 +50,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   late final LongTextEditingController _messageController;
   late final FocusNode _messageFocusNode;
   late final ChatScrollController _scroll;
+  Size? _windowSize;
   String? _selectedFixedPromptSequenceId;
   int _selectedFixedPromptStepIndex = 0;
 
@@ -128,6 +129,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    if (_windowSize != null && _windowSize != size) {
+      _scroll.markWindowResize();
+    }
+    _windowSize = size;
+  }
+
+  @override
   void initState() {
     super.initState();
     _messageController = LongTextEditingController();
@@ -161,7 +172,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         if (pendingScrollId != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) async {
             if (!mounted) return;
-            await _scroll.scrollToMessage(pendingScrollId);
+            await _scrollToMessage(pendingScrollId);
             if (!mounted) return;
             if (ref.read(chatSessionsProvider).pendingScrollToMessageId ==
                 pendingScrollId) {
@@ -427,6 +438,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
     ];
     Widget menu(Iterable<int> indices) => PopupMenuButton<int>(
+      popUpAnimationStyle: AppAnimations.menuStyle(context),
       tooltip: '更多对话操作',
       icon: const Icon(Icons.more_vert),
       onSelected: (index) => actions[index].run?.call(),
@@ -612,15 +624,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         onCancelEdit: _edit.messageId != null ? _cancelEditMode : null,
       ),
       scroll: ChatWorkspaceScrollBindings(
+        physics: _scroll.physics,
         activeAnchorMessageIdListenable: _scroll.activeAnchorMessageIdNotifier,
         showScrollToBottomListenable: _scroll.showScrollToBottomNotifier,
         messageItemScrollController: _scroll.itemScrollController,
         messageItemPositionsListener: _scroll.itemPositionsListener,
-        onScrollToBottomPressed: _scroll.scrollToBottom,
-        onSelectMessage: _scroll.scrollToMessage,
+        onScrollToBottomPressed: () => _scroll.scrollToBottom(
+          reduceMotion: MediaQuery.disableAnimationsOf(context),
+        ),
+        onSelectMessage: _scrollToMessage,
       ),
     );
   }
+
+  Future<void> _scrollToMessage(String id) => _scroll.scrollToMessage(
+    id,
+    reduceMotion: MediaQuery.disableAnimationsOf(context),
+  );
 
   /// 模板变量输入的统一入口：编辑中写页面本地草稿，否则写会话级 draft。
   void _onTemplateVariableChanged(

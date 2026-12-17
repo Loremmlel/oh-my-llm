@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_reorder_proxy.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/settings_tab.dart';
 
 /// 设置页可拖拽排序的页签栏。
@@ -94,8 +95,11 @@ class _DraggableSettingsTabBarState extends State<DraggableSettingsTabBar> {
       if (context != null) {
         Scrollable.ensureVisible(
           context,
-          duration: AppAnimations.shortMovement,
-          curve: Curves.easeOut,
+          duration: AppAnimations.resolve(
+            context,
+            AppAnimations.scrollDuration(),
+          ),
+          curve: AppAnimations.standardCurve,
           alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         );
       }
@@ -128,25 +132,7 @@ class _DraggableSettingsTabBarState extends State<DraggableSettingsTabBar> {
         buildDefaultDragHandles: false,
         itemCount: widget.tabs.length,
         onReorderStart: (_) => HapticFeedback.selectionClick(),
-        proxyDecorator: (child, index, animation) {
-          return AnimatedBuilder(
-            animation: animation,
-            builder: (context, child) {
-              final elevation = Tween<double>(
-                begin: 0,
-                end: 4,
-              ).animate(animation).value;
-              return Material(
-                elevation: elevation,
-                shadowColor: Colors.black38,
-                color: theme.colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(AppRadii.sm),
-                child: child,
-              );
-            },
-            child: child,
-          );
-        },
+        proxyDecorator: appReorderProxy,
         onReorderItem: (oldIndex, newIndex) {
           widget.onReorder(oldIndex, newIndex);
         },
@@ -238,6 +224,10 @@ class _AdaptiveReorderableTab extends StatelessWidget {
     final primary = theme.colorScheme.primary;
     final unselected = theme.colorScheme.onSurfaceVariant;
 
+    final duration = AppAnimations.resolve(
+      context,
+      AppAnimations.quickTransition,
+    );
     final labelStyle =
         (theme.tabBarTheme.labelStyle ??
                 theme.textTheme.titleSmall ??
@@ -273,7 +263,7 @@ class _AdaptiveReorderableTab extends StatelessWidget {
                       vertical: 12,
                     ),
                     child: AnimatedDefaultTextStyle(
-                      duration: AppAnimations.quickTransition,
+                      duration: duration,
                       curve: AppAnimations.standardCurve,
                       style: labelStyle,
                       child: Text(tab.label),
@@ -284,11 +274,11 @@ class _AdaptiveReorderableTab extends StatelessWidget {
                     right: 0,
                     bottom: 0,
                     child: AnimatedOpacity(
-                      duration: AppAnimations.quickTransition,
+                      duration: duration,
                       curve: AppAnimations.standardCurve,
                       opacity: isSelected ? 1 : 0,
                       child: AnimatedScale(
-                        duration: AppAnimations.quickTransition,
+                        duration: duration,
                         curve: AppAnimations.standardCurve,
                         alignment: Alignment.bottomCenter,
                         scale: isSelected ? 1 : 0.6,

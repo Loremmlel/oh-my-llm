@@ -72,10 +72,7 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
               children: [
                 _buildModeSelector(),
                 const SizedBox(height: AppSpacing.md),
-                AnimatedSize(
-                  duration: AppAnimations.panelTransition,
-                  curve: AppAnimations.standardCurve,
-                  alignment: Alignment.topCenter,
+                AppAnimatedSize(
                   child: AppSurfaceReveal(
                     surfaceColor: Theme.of(context).scaffoldBackgroundColor,
                     revealKey: _isServerMode,

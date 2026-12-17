@@ -117,6 +117,7 @@ class VideoTopBar extends StatelessWidget {
         const SizedBox(width: 8),
         // ── 倍速选择器 ──
         PopupMenuButton<double>(
+          popUpAnimationStyle: AppAnimations.menuStyle(context),
           tooltip: '播放速度，当前 $playbackSpeed 倍',
           onOpened: onInteractionStarted,
           onCanceled: onInteractionEnded,

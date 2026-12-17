@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/features/settings/domain/models/prompts/template_prompt.dart';
 
 class ComposerMessageField extends StatelessWidget {
@@ -33,9 +34,8 @@ class ComposerMessageField extends StatelessWidget {
             const SingleActivator(LogicalKeyboardKey.enter, meta: true): () =>
                 onSendPressed?.call(),
           },
-          child: AnimatedSize(
+          child: AppAnimatedSize(
             duration: AppAnimations.quickTransition,
-            curve: AppAnimations.standardCurve,
             alignment: Alignment.bottomCenter,
             child: TextField(
               key: const ValueKey('chat-message-composer'), // test-key
