@@ -166,6 +166,32 @@ final class MultipliedTextScaler extends TextScaler {
   String toString() => 'multiplied($parent * ${factor}x)';
 }
 
+/// 向阅读子树广播独立于 `ThemeData` 的正文字号基数，
+/// 避免调整正文字号时触发全应用 `Theme.of(context)` 重建。
+class ReadingFontSizeScope extends InheritedWidget {
+  const ReadingFontSizeScope({
+    required this.bodyFontSize,
+    required super.child,
+    super.key,
+  });
+
+  final double bodyFontSize;
+
+  static double bodyOf(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<ReadingFontSizeScope>();
+    return scope?.bodyFontSize ?? Theme.of(context).appTypography.bodyFontSize;
+  }
+
+  static double readingOf(BuildContext context) => bodyOf(context) + 2;
+
+  static double secondaryOf(BuildContext context) => bodyOf(context) + 1;
+
+  @override
+  bool updateShouldNotify(ReadingFontSizeScope oldWidget) =>
+      bodyFontSize != oldWidget.bodyFontSize;
+}
+
 /// 保存未叠加应用内 UI 缩放前的系统 [TextScaler]，供 [ReadingTextScope] 还原。
 class SystemTextScalerScope extends InheritedWidget {
   const SystemTextScalerScope({

@@ -498,16 +498,16 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
     required List<UserMessageSegment> segments,
   }) {
     if (isUser) {
-      final typography = theme.appTypography;
+      final bodyFontSize = ReadingFontSizeScope.bodyOf(context);
       final bodyColor = theme.colorScheme.onSurface;
       final bodyStyle = theme.textTheme.bodyMedium?.copyWith(
         color: bodyColor,
-        fontSize: typography.readingFontSize,
+        fontSize: bodyFontSize + 2,
         height: 1.6,
       );
       final templateStyle = theme.textTheme.bodyMedium?.copyWith(
         color: bodyColor.withValues(alpha: 0.62),
-        fontSize: typography.bodyFontSize,
+        fontSize: bodyFontSize,
       );
 
       if (segments.isNotEmpty) {

@@ -1,8 +1,14 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/theme/app_theme.dart';
+import 'package:oh_my_llm/core/persistence/shared_preferences_provider.dart';
 import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
+import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/font_size_settings.dart';
+import 'package:oh_my_llm/features/settings/presentation/widgets/tabs/other_settings_tab.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('AppTheme 将阅读字号与 UI TextTheme 解耦，并按基础字重相对偏移且封顶 900', () {
@@ -134,6 +140,115 @@ void main() {
     );
     expect(observedUi.scale(14), closeTo(21.0, 1e-6));
     expect(observedReading.scale(14), closeTo(17.5, 1e-6));
+  });
+
+  testWidgets('ReadingFontSizeScope 仅重建阅读订阅者，缺省时回退到 AppTypography', (
+    tester,
+  ) async {
+    final notifier = ValueNotifier<double>(14);
+    addTearDown(notifier.dispose);
+    final theme = AppTheme.lightTheme(
+      bodyFontSize: 18,
+      platform: TargetPlatform.windows,
+    );
+    var uiBuilds = 0;
+    var readingBuilds = 0;
+    double? scopedSize;
+    double? fallbackSize;
+
+    await tester.pumpWidget(
+      Theme(
+        data: theme,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: [
+              Builder(
+                builder: (context) {
+                  fallbackSize = ReadingFontSizeScope.readingOf(context);
+                  return const SizedBox();
+                },
+              ),
+              ValueListenableBuilder<double>(
+                valueListenable: notifier,
+                builder: (context, size, child) =>
+                    ReadingFontSizeScope(bodyFontSize: size, child: child!),
+                child: Column(
+                  children: [
+                    Builder(
+                      builder: (context) {
+                        Theme.of(context);
+                        uiBuilds++;
+                        return const SizedBox();
+                      },
+                    ),
+                    Builder(
+                      builder: (context) {
+                        scopedSize = ReadingFontSizeScope.readingOf(context);
+                        readingBuilds++;
+                        return const SizedBox();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(fallbackSize, 20);
+    expect(scopedSize, 16);
+    expect(uiBuilds, 1);
+    expect(readingBuilds, 1);
+
+    notifier.value = 22;
+    await tester.pump();
+    expect(scopedSize, 24);
+    expect(uiBuilds, 1);
+    expect(readingBuilds, 2);
+  });
+
+  testWidgets('拖动显示滑块期间仅更新局部预览，松手后才提交全局状态', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.lightTheme(platform: TargetPlatform.windows),
+          home: const Scaffold(body: OtherSettingsTab()),
+        ),
+      ),
+    );
+
+    final sliderFinder = find.byKey(
+      const ValueKey('display-body-font-size-slider'),
+    );
+    final rect = tester.getRect(sliderFinder);
+    final start = Offset(rect.left + rect.width * 0.2, rect.center.dy);
+    final gesture = await tester.startGesture(start);
+    await tester.pump();
+    await gesture.moveTo(Offset(rect.right - 8, rect.center.dy));
+    await tester.pump();
+
+    expect(container.read(fontSizeSettingsProvider), const FontSizeSettings());
+    expect(find.text('24'), findsOneWidget);
+    final previewTitle = tester.widget<Text>(find.text('阅读标题'));
+    expect(previewTitle.style?.fontSize, closeTo(20 * (26 / 16), 1e-6));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(
+      container.read(fontSizeSettingsProvider),
+      const FontSizeSettings(bodyFontSize: 24),
+    );
   });
 }
 

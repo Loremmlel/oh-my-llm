@@ -177,7 +177,10 @@ class ReadingMarkdownView extends StatelessWidget {
       data: content,
       selectable: true,
       contextMenuBuilder: readingMarkdownContextMenuBuilder,
-      styleSheet: readingMarkdownStyle(Theme.of(context), fontSize: fontSize),
+      styleSheet: readingMarkdownStyle(
+        Theme.of(context),
+        fontSize: fontSize ?? ReadingFontSizeScope.readingOf(context),
+      ),
     ),
   );
 }

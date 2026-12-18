@@ -143,7 +143,7 @@ class FavoriteCard extends StatelessWidget {
                   child: SelectableText(
                     favorite.userMessageContent,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: theme.appTypography.bodyFontSize,
+                      fontSize: ReadingFontSizeScope.bodyOf(context),
                     ),
                   ),
                 ),

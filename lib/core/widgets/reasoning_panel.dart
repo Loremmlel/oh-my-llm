@@ -145,7 +145,7 @@ class _ReasoningPanelState extends State<ReasoningPanel> {
                         ),
                   ),
                   child: _buildReasoningMarkdown(
-                    theme.appTypography.secondaryReadingFontSize,
+                    ReadingFontSizeScope.secondaryOf(context),
                   ),
                 ),
               ),
