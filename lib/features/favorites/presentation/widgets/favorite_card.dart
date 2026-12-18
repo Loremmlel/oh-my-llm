@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 
 import 'package:oh_my_llm/core/utils/app_utils.dart';
 import 'package:oh_my_llm/core/widgets/reasoning_panel.dart';
@@ -138,9 +139,13 @@ class FavoriteCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                child: SelectableText(
-                  favorite.userMessageContent,
-                  style: theme.textTheme.bodyMedium,
+                child: ReadingTextScope(
+                  child: SelectableText(
+                    favorite.userMessageContent,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: ReadingFontSizeScope.bodyOf(context),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

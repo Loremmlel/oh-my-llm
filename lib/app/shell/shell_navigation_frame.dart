@@ -4,6 +4,7 @@ import 'package:oh_my_llm/app/navigation/app_destination.dart';
 import 'package:oh_my_llm/app/shell/app_shell_branch.dart';
 import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
 
@@ -380,9 +381,9 @@ class _DesktopNavigationRail extends StatelessWidget {
                         destination.label,
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: color,
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w400,
+                          fontWeight: theme.appTypography.weight(
+                            selected ? FontWeight.w600 : FontWeight.w400,
+                          ),
                         ),
                       ),
                     ),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/utils/app_utils.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
@@ -195,7 +196,7 @@ class _RuleTile extends StatelessWidget {
                 Text(
                   rule.title.isEmpty ? '未命名规则' : rule.title,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: theme.appTypography.weight(FontWeight.bold),
                   ),
                 ),
                 const SizedBox(height: 4),

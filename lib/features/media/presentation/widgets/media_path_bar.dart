@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 
 /// 可点击的面包屑路径导航栏。
 ///
@@ -125,7 +126,9 @@ class _PathChip extends StatelessWidget {
                   color: isActive
                       ? theme.colorScheme.primary
                       : theme.colorScheme.onSurface,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                  fontWeight: theme.appTypography.weight(
+                    isActive ? FontWeight.bold : FontWeight.normal,
+                  ),
                 ),
               ),
             ),

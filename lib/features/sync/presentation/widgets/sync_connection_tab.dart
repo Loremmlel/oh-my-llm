@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
@@ -172,7 +173,7 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
               child: Text(
                 '已连接：${state.sourceDeviceName ?? '未知设备'}',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: theme.appTypography.weight(FontWeight.w600),
                 ),
               ),
             ),
@@ -331,7 +332,7 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
                   '正在广播',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: theme.appTypography.weight(FontWeight.w600),
                   ),
                 ),
               ],
@@ -388,7 +389,7 @@ class _SyncConnectionTabState extends ConsumerState<SyncConnectionTab>
               SelectableText(
                 serverState.pairingCode!,
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: theme.appTypography.weight(FontWeight.bold),
                   letterSpacing: 8,
                 ),
               ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart'
     as smooth_md;
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
 
 const Map<String, String> _latexCommandSymbolMap = {
@@ -36,11 +37,13 @@ class StreamingMarkdownView extends StatefulWidget {
   const StreamingMarkdownView({
     required this.content,
     required this.isStreaming,
+    this.fontSize,
     super.key,
   });
 
   final String content;
   final bool isStreaming;
+  final double? fontSize;
 
   @override
   State<StreamingMarkdownView> createState() => _StreamingMarkdownViewState();
@@ -147,7 +150,7 @@ class _StreamingMarkdownViewState extends State<StreamingMarkdownView> {
     final data = normalizedContent.isEmpty && widget.isStreaming
         ? '_正在等待模型返回内容..._'
         : normalizedContent;
-    return ReadingMarkdownView(content: data);
+    return ReadingMarkdownView(content: data, fontSize: widget.fontSize);
   }
 
   // ── 构建 ─────────────────────────────────────────────────────────────────
@@ -175,7 +178,10 @@ class _StreamingMarkdownViewState extends State<StreamingMarkdownView> {
         stream: controller.stream,
         selectable: true,
         contextMenuBuilder: readingMarkdownContextMenuBuilder,
-        styleSheet: readingMarkdownStyle(theme),
+        styleSheet: readingMarkdownStyle(
+          theme,
+          fontSize: widget.fontSize ?? ReadingFontSizeScope.readingOf(context),
+        ),
         loadingWidget: Text(
           '正在等待模型返回内容...',
           style: theme.textTheme.bodyLarge?.copyWith(

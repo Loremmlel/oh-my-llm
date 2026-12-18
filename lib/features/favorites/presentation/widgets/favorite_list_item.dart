@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/utils/app_utils.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
@@ -128,8 +129,8 @@ class FavoriteListItem extends StatelessWidget {
                       previewText,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: metaColor,
-                        fontFamily: 'Noto Serif SC',
-                        fontFamilyFallback: const ['Noto Sans SC'],
+                        fontFamily: appSerifFontFamily,
+                        fontFamilyFallback: theme.appTypography.serifFallback,
                         height: 1.7,
                       ),
                       maxLines: 2,

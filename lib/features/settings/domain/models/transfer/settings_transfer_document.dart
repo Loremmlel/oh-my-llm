@@ -8,10 +8,11 @@ final class SettingsTransferDocument extends Equatable {
     : sections = _freezeJsonObject(sections);
 
   static const identifier = 'shikiyuzu-oh-my-llm';
-  static const formatVersion = 13;
+  static const formatVersion = 14;
   // v9 / v10 仅在导入边界接受：缺失语法按 plain，自定义 CoT 标签留空。
   // v11 及更早版本缺失头部随机字符开关时按关闭导入。
   // v12 及更早版本缺失末尾指令配置时按默认关闭与空内容导入。
+  // v13 及更早版本缺失界面缩放与基础字重时按默认值（1.0 / 400）导入。
   // 导出始终写当前格式；下次明确提升最低版本时连同旧格式测试一起退役。
   static const minimumFormatVersion = 9;
 

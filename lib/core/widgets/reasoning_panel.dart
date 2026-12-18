@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 
 import 'package:oh_my_llm/core/utils/chat_word_counter.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
@@ -46,10 +47,11 @@ class _ReasoningPanelState extends State<ReasoningPanel> {
     });
   }
 
-  Widget _buildReasoningMarkdown() {
+  Widget _buildReasoningMarkdown(double fontSize) {
     return StreamingMarkdownView(
       content: widget.content,
       isStreaming: widget.isStreaming,
+      fontSize: fontSize,
     );
   }
 
@@ -139,13 +141,12 @@ class _ReasoningPanelState extends State<ReasoningPanel> {
                         .copyWith(
                           bodyMedium: theme.textTheme.bodyMedium?.copyWith(
                             color: textColor,
-                            fontSize:
-                                (theme.textTheme.bodyMedium?.fontSize ?? 14) -
-                                1,
                           ),
                         ),
                   ),
-                  child: _buildReasoningMarkdown(),
+                  child: _buildReasoningMarkdown(
+                    ReadingFontSizeScope.secondaryOf(context),
+                  ),
                 ),
               ),
             ),

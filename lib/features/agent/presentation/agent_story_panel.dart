@@ -159,10 +159,7 @@ class AgentStoryPanel extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(AppSpacing.xs),
-              child: ReadingMarkdownView(
-                content: round.document.content,
-                fontSize: 18,
-              ),
+              child: ReadingMarkdownView(content: round.document.content),
             ),
           ],
         );

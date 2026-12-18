@@ -6,31 +6,88 @@ import 'package:flutter/material.dart'
 import 'package:flutter/services.dart';
 import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 
 /// 阅读区域单独使用宋体，避免表单和输入框继承长文排版。
 MarkdownStyleSheet readingMarkdownStyle(ThemeData theme, {double? fontSize}) {
-  final reading = theme.textTheme.apply(
-    fontFamily: 'Noto Serif SC',
-    fontFamilyFallback: const ['Noto Sans SC'],
-  );
+  final typography = theme.appTypography;
+  final readingSize = fontSize ?? typography.readingFontSize;
+  final scale = readingSize / 16.0;
+  final readingBody = (theme.textTheme.bodyMedium ?? const TextStyle())
+      .copyWith(
+        fontFamily: appSerifFontFamily,
+        fontFamilyFallback: typography.serifFallback,
+        fontSize: readingSize,
+        fontWeight: typography.weight(FontWeight.w400),
+        height: 1.85,
+      );
   final base = MarkdownStyleSheet.fromBrightness(
     theme.brightness,
-    baseStyle: reading.bodyMedium,
+    baseStyle: readingBody,
   );
-  final readingSize =
-      fontSize ?? (theme.textTheme.bodyMedium?.fontSize ?? 14) + 2;
+  final codeSize = (readingSize * 0.875).clamp(11.0, 28.0);
+  final kbdSize = (readingSize * 0.8125).clamp(10.0, 26.0);
+  final headingBase = readingBody.copyWith(height: 1.35);
   return base.copyWith(
-    textStyle: reading.bodyMedium?.copyWith(
-      height: 1.85,
-      fontSize: readingSize,
+    textStyle: readingBody,
+    paragraphStyle: readingBody,
+    h1Style: headingBase.copyWith(
+      fontSize: 24 * scale,
+      fontWeight: typography.weight(FontWeight.w400),
     ),
-    paragraphStyle: reading.bodyMedium?.copyWith(
-      height: 1.85,
-      fontSize: readingSize,
+    h2Style: headingBase.copyWith(
+      fontSize: 22 * scale,
+      fontWeight: typography.weight(FontWeight.w600),
     ),
-    h1Style: reading.headlineSmall,
-    h2Style: reading.titleLarge,
-    h3Style: reading.titleMedium,
+    h3Style: headingBase.copyWith(
+      fontSize: 18 * scale,
+      fontWeight: typography.weight(FontWeight.w600),
+      height: 1.4,
+    ),
+    h4Style: headingBase.copyWith(
+      fontSize: 17 * scale,
+      fontWeight: typography.weight(FontWeight.w600),
+      height: 1.45,
+    ),
+    h5Style: headingBase.copyWith(
+      fontSize: 16 * scale,
+      fontWeight: typography.weight(FontWeight.w600),
+      height: 1.45,
+    ),
+    h6Style: headingBase.copyWith(
+      fontSize: 16 * scale,
+      fontWeight: typography.weight(FontWeight.w600),
+      color: theme.colorScheme.onSurfaceVariant,
+      height: 1.45,
+    ),
+    // 不写死 fontSize，让标题或引用内的加粗继承所在块字号，并随基础字重同步偏移。
+    boldStyle: TextStyle(
+      fontWeight: typography.weight(FontWeight.bold),
+      color: theme.brightness == Brightness.dark ? base.boldStyle?.color : null,
+    ),
+    tableHeaderStyle: readingBody.copyWith(
+      fontWeight: typography.weight(FontWeight.bold),
+      color: base.tableHeaderStyle?.color,
+      height: 1.5,
+    ),
+    codeBlockStyle: base.codeBlockStyle?.copyWith(
+      fontFamily: 'monospace',
+      fontFamilyFallback: appMonospaceFontFallback,
+      fontSize: codeSize,
+      height: 1.5,
+    ),
+    inlineCodeStyle: base.inlineCodeStyle?.copyWith(
+      fontFamily: 'monospace',
+      fontFamilyFallback: appMonospaceFontFallback,
+      fontSize: codeSize,
+      height: 1.4,
+    ),
+    kbdStyle: base.kbdStyle?.copyWith(
+      fontFamily: 'monospace',
+      fontFamilyFallback: appMonospaceFontFallback,
+      fontSize: kbdSize,
+      height: 1.3,
+    ),
   );
 }
 
@@ -101,10 +158,12 @@ class ReadingMarkdownMaterial extends StatelessWidget {
         ) !=
         null;
     if (hasLegacyLocalizations) {
-      return material;
+      return ReadingTextScope(child: material);
     }
-    // ignore: deprecated_member_use
-    return MaterialUiCompatibilityBridge(child: material);
+    return ReadingTextScope(
+      // ignore: deprecated_member_use
+      child: MaterialUiCompatibilityBridge(child: material),
+    );
   }
 }
 
@@ -118,7 +177,10 @@ class ReadingMarkdownView extends StatelessWidget {
       data: content,
       selectable: true,
       contextMenuBuilder: readingMarkdownContextMenuBuilder,
-      styleSheet: readingMarkdownStyle(Theme.of(context), fontSize: fontSize),
+      styleSheet: readingMarkdownStyle(
+        Theme.of(context),
+        fontSize: fontSize ?? ReadingFontSizeScope.readingOf(context),
+      ),
     ),
   );
 }

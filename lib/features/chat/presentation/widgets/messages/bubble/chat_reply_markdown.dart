@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smooth_markdown/flutter_smooth_markdown.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/reading_markdown_style.dart';
 import 'package:oh_my_llm/core/widgets/streaming_markdown_view.dart';
 
@@ -178,7 +179,10 @@ class _ChatReplyMarkdownState extends State<ChatReplyMarkdown> {
   }
 
   Widget _buildBlocks(BuildContext context) {
-    final style = readingMarkdownStyle(Theme.of(context));
+    final style = readingMarkdownStyle(
+      Theme.of(context),
+      fontSize: ReadingFontSizeScope.readingOf(context),
+    );
     final renderer = MarkdownRenderer(styleSheet: style);
     // SliverList 按真实高度填满已读区和预取区，默认给每块单独的 RepaintBoundary。
     return _ReplyViewport(

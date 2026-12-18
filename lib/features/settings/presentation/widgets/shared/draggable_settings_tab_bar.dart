@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/app_reorder_proxy.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/settings_tab.dart';
 
@@ -234,7 +235,9 @@ class _AdaptiveReorderableTab extends StatelessWidget {
                 const TextStyle(fontSize: 14, fontWeight: FontWeight.w500))
             .copyWith(
               color: isSelected ? primary : unselected,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              fontWeight: theme.appTypography.weight(
+                isSelected ? FontWeight.w600 : FontWeight.w500,
+              ),
             );
 
     return Semantics(

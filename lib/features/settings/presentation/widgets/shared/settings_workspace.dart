@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_reorder_proxy.dart';
 import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
@@ -100,9 +101,13 @@ class SettingsWorkspace extends StatelessWidget {
                                   title: Text(
                                     tab.label,
                                     style: TextStyle(
-                                      fontWeight: isSelected
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
+                                      fontWeight: Theme.of(context)
+                                          .appTypography
+                                          .weight(
+                                            isSelected
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
+                                          ),
                                     ),
                                   ),
                                   onTap: () => _select(index, tab),
@@ -155,10 +160,16 @@ class SettingsWorkspace extends StatelessWidget {
                                                           .colorScheme
                                                           .onSurface,
                                                       fontWeight:
-                                                          selectedPromptCategory ==
-                                                              category
-                                                          ? FontWeight.w600
-                                                          : FontWeight.w400,
+                                                          Theme.of(
+                                                            context,
+                                                          ).appTypography.weight(
+                                                            selectedPromptCategory ==
+                                                                    category
+                                                                ? FontWeight
+                                                                      .w600
+                                                                : FontWeight
+                                                                      .w400,
+                                                          ),
                                                     ),
                                               ),
                                               onTap: () =>

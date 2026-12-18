@@ -36,7 +36,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/fixtures.dart';
 
-const expectedFormatVersion = 13;
+const expectedFormatVersion = 14;
 
 const expectedSectionKeys = <String>[
   'modelProviders',
@@ -139,7 +139,11 @@ const expectedCanonicalSections = <String, Object?>{
       },
     ],
   },
-  'fontSizeSettings': <String, Object?>{'bodyFontSize': 18.5},
+  'fontSizeSettings': <String, Object?>{
+    'bodyFontSize': 18.5,
+    'uiFontScale': 1.15,
+    'baseFontWeight': 500,
+  },
   'autoRetrySettings': <String, Object?>{
     'maxJitterSeconds': 7,
     'maxRetryCount': 3,
@@ -539,6 +543,23 @@ void main() {
       isNot(contains('test-header-secret')),
     );
   });
+
+  test('v13 缺失界面缩放与基础字重的字体设置按默认值导入', () async {
+    final (:coordinator, :container) = await _newContainer();
+    const raw =
+        '{"identifier":"${SettingsTransferDocument.identifier}",'
+        '"formatVersion":13,'
+        '"sections":{"fontSizeSettings":{"bodyFontSize":19}}}';
+    final ready = coordinator.prepareJson(raw) as SettingsImportReady;
+    expect(
+      await ready.batch.execute(confirmedSensitive: false),
+      isA<SettingsImportSuccess>(),
+    );
+    expect(
+      container.read(fontSizeSettingsProvider),
+      const FontSizeSettings(bodyFontSize: 19),
+    );
+  });
 }
 
 Future<void> _seedFixtures(ProviderContainer container) async {
@@ -672,8 +693,11 @@ OutputProcessingSettings _outputFixture() => const OutputProcessingSettings(
   ],
 );
 
-FontSizeSettings _fontSizeFixture() =>
-    const FontSizeSettings(bodyFontSize: 18.5);
+FontSizeSettings _fontSizeFixture() => const FontSizeSettings(
+  bodyFontSize: 18.5,
+  uiFontScale: 1.15,
+  baseFontWeight: 500,
+);
 
 AutoRetrySettings _retryFixture() => const AutoRetrySettings(
   maxJitterSeconds: 7,

@@ -147,14 +147,51 @@ void main() {
     addTearDown(container.dispose);
     final controller = container.read(fontSizeSettingsProvider.notifier);
 
-    controller.updateLocal(const FontSizeSettings(bodyFontSize: 20));
+    controller.updateLocal(
+      const FontSizeSettings(
+        bodyFontSize: 20,
+        uiFontScale: 1.15,
+        baseFontWeight: 500,
+      ),
+    );
     expect(preferences.getString(fontSizeSettingsStorageKey), isNull);
 
-    const saved = FontSizeSettings(bodyFontSize: 22);
+    const saved = FontSizeSettings(
+      bodyFontSize: 22,
+      uiFontScale: 1.25,
+      baseFontWeight: 550,
+    );
     await controller.save(saved);
     final revived = _revive(preferences);
     addTearDown(revived.dispose);
     expect(revived.read(fontSizeSettingsProvider), saved);
+  });
+
+  test('字体设置反序列化兼容旧字段并对越界与非步进字重归一化', () {
+    expect(
+      FontSizeSettings.fromJson(const {'bodyFontSize': 18}),
+      const FontSizeSettings(bodyFontSize: 18),
+    );
+    expect(
+      FontSizeSettings.fromJson(const {
+        'bodyFontSize': 99,
+        'uiFontScale': 0.2,
+        'baseFontWeight': 470,
+      }),
+      const FontSizeSettings(
+        bodyFontSize: FontSizeSettings.maxBodyFontSize,
+        uiFontScale: FontSizeSettings.minUiFontScale,
+        baseFontWeight: 450,
+      ),
+    );
+    expect(
+      FontSizeSettings.fromJson(const {
+        'bodyFontSize': double.nan,
+        'uiFontScale': double.infinity,
+        'baseFontWeight': 'bad',
+      }),
+      const FontSizeSettings(),
+    );
   });
 
   test('减少动效默认关闭，开启后由新容器恢复', () async {

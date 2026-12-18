@@ -177,7 +177,7 @@ List<SettingsTransferSection> _fixedSections(Ref ref) => [
   SettingsTransferSection.replacing<FontSizeSettings>(
     key: 'fontSizeSettings',
     group: SettingsTransferGroup.other,
-    label: '正文字号设置',
+    label: '字体与显示设置',
     order: 0,
     sensitivity: SettingsTransferSensitivity.standard,
     readLocal: () => ref.read(fontSizeSettingsProvider),
