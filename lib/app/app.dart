@@ -8,6 +8,7 @@ import 'package:oh_my_llm/app/router/app_router.dart';
 import 'package:oh_my_llm/app/theme/app_theme.dart';
 import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/http/http_client_provider.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_stack.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/font_size_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/motion_settings_controller.dart';
@@ -31,7 +32,6 @@ class OhMyLlmApp extends ConsumerWidget {
     ref.watch(chatGenerationNotificationCoordinatorProvider);
 
     final fontSizeSettings = ref.watch(fontSizeSettingsProvider);
-    final bodyFontSize = fontSizeSettings.bodyFontSize;
     final localReduceMotion = ref.watch(reduceMotionProvider);
     final reduceMotion =
         localReduceMotion || MediaQuery.disableAnimationsOf(context);
@@ -42,11 +42,13 @@ class OhMyLlmApp extends ConsumerWidget {
       title: AppIdentity.displayName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme(
-        bodyFontSize: bodyFontSize,
+        bodyFontSize: fontSizeSettings.bodyFontSize,
+        baseFontWeight: fontSizeSettings.baseFontWeight,
         reduceMotion: reduceMotion,
       ),
       darkTheme: AppTheme.darkTheme(
-        bodyFontSize: bodyFontSize,
+        bodyFontSize: fontSizeSettings.bodyFontSize,
+        baseFontWeight: fontSizeSettings.baseFontWeight,
         reduceMotion: reduceMotion,
       ),
       themeAnimationDuration: reduceMotion
@@ -56,13 +58,26 @@ class OhMyLlmApp extends ConsumerWidget {
       routerConfig: router,
       builder: (context, child) {
         final media = MediaQuery.of(context);
-        final content = MediaQuery(
-          data: media.copyWith(disableAnimations: reduceMotion),
-          // flutter_smooth_markdown 0.10 的选择手柄与浮层仍使用旧版 SDK Material，
-          // 必须在 Navigator/Overlay 之上桥接旧版主题与本地化。
-          // ignore: deprecated_member_use
-          child: MaterialUiCompatibilityBridge(
-            child: Stack(children: [child!, const NotificationBubbleStack()]),
+        final systemTextScaler = media.textScaler;
+        final uiTextScaler = fontSizeSettings.uiFontScale == 1.0
+            ? systemTextScaler
+            : MultipliedTextScaler(
+                systemTextScaler,
+                fontSizeSettings.uiFontScale,
+              );
+        final content = SystemTextScalerScope(
+          systemTextScaler: systemTextScaler,
+          child: MediaQuery(
+            data: media.copyWith(
+              disableAnimations: reduceMotion,
+              textScaler: uiTextScaler,
+            ),
+            // flutter_smooth_markdown 0.10 的选择手柄与浮层仍使用旧版 SDK Material，
+            // 必须在 Navigator/Overlay 之上桥接旧版主题与本地化。
+            // ignore: deprecated_member_use
+            child: MaterialUiCompatibilityBridge(
+              child: Stack(children: [child!, const NotificationBubbleStack()]),
+            ),
           ),
         );
         // 仅 Windows 宿主把鼠标后退侧键与 browserBack 翻译成 dispatcher 的

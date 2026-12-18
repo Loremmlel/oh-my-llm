@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/utils/chat_word_counter.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
@@ -497,39 +498,48 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
     required List<UserMessageSegment> segments,
   }) {
     if (isUser) {
+      final typography = theme.appTypography;
       final bodyColor = theme.colorScheme.onSurface;
       final bodyStyle = theme.textTheme.bodyMedium?.copyWith(
         color: bodyColor,
-        fontSize: (theme.textTheme.bodyMedium?.fontSize ?? 14) + 2,
+        fontSize: typography.readingFontSize,
         height: 1.6,
       );
       final templateStyle = theme.textTheme.bodyMedium?.copyWith(
         color: bodyColor.withValues(alpha: 0.62),
+        fontSize: typography.bodyFontSize,
       );
 
       if (segments.isNotEmpty) {
-        return _userInputBlock(
-          theme,
-          SelectableText.rich(
-            TextSpan(
-              style: bodyStyle,
-              children: segments
-                  .map((segment) {
-                    return TextSpan(
-                      text: segment.text,
-                      style: segment.kind == UserMessageSegmentKind.body
-                          ? bodyStyle
-                          : templateStyle,
-                    );
-                  })
-                  .toList(growable: false),
+        return ReadingTextScope(
+          child: _userInputBlock(
+            theme,
+            SelectableText.rich(
+              TextSpan(
+                style: bodyStyle,
+                children: segments
+                    .map((segment) {
+                      return TextSpan(
+                        text: segment.text,
+                        style: segment.kind == UserMessageSegmentKind.body
+                            ? bodyStyle
+                            : templateStyle,
+                      );
+                    })
+                    .toList(growable: false),
+              ),
             ),
           ),
         );
       }
 
       // 用户消息只需要按原文展示，不需要为 Markdown 解析支付额外成本。
-      return _userInputBlock(theme, SelectableText(content, style: bodyStyle));
+      return ReadingTextScope(
+        child: _userInputBlock(
+          theme,
+          SelectableText(content, style: bodyStyle),
+        ),
+      );
     }
 
     if (!widget.message.isStreaming &&

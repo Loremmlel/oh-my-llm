@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/app/theme/app_page_transitions.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 
 final class AppTheme {
@@ -14,7 +15,7 @@ final class AppTheme {
     final text = ThemeData(
       brightness: brightness,
       useMaterial3: true,
-      fontFamily: 'Noto Sans SC',
+      fontFamily: appSansFontFamily,
     ).textTheme;
     // 部分默认层级没有 letterSpacing，不能通过 apply 的乘法归零。
     TextStyle? zeroSpacing(TextStyle? style) =>
@@ -38,24 +39,58 @@ final class AppTheme {
     );
   }
 
+  static TextTheme _shiftTextThemeWeight(TextTheme text, int delta) {
+    if (delta == 0) return text;
+    // ThemeData.textTheme 在 localize 前不含字重几何默认值，
+    // 需用 M3 2021 几何字重兜底，避免 labelLarge/Medium/Small 从 w500 退回 w400。
+    const geometry = Typography.englishLike2021;
+    TextStyle? shift(TextStyle? style, TextStyle? fallback) => style?.copyWith(
+      fontWeight: shiftFontWeight(
+        style.fontWeight ?? fallback?.fontWeight,
+        delta,
+      ),
+    );
+    return text.copyWith(
+      displayLarge: shift(text.displayLarge, geometry.displayLarge),
+      displayMedium: shift(text.displayMedium, geometry.displayMedium),
+      displaySmall: shift(text.displaySmall, geometry.displaySmall),
+      headlineLarge: shift(text.headlineLarge, geometry.headlineLarge),
+      headlineMedium: shift(text.headlineMedium, geometry.headlineMedium),
+      headlineSmall: shift(text.headlineSmall, geometry.headlineSmall),
+      titleLarge: shift(text.titleLarge, geometry.titleLarge),
+      titleMedium: shift(text.titleMedium, geometry.titleMedium),
+      titleSmall: shift(text.titleSmall, geometry.titleSmall),
+      bodyLarge: shift(text.bodyLarge, geometry.bodyLarge),
+      bodyMedium: shift(text.bodyMedium, geometry.bodyMedium),
+      bodySmall: shift(text.bodySmall, geometry.bodySmall),
+      labelLarge: shift(text.labelLarge, geometry.labelLarge),
+      labelMedium: shift(text.labelMedium, geometry.labelMedium),
+      labelSmall: shift(text.labelSmall, geometry.labelSmall),
+    );
+  }
+
   static ThemeData lightTheme({
     double bodyFontSize = 14,
+    int baseFontWeight = 400,
     TargetPlatform? platform,
     bool reduceMotion = false,
   }) => _buildTheme(
     Brightness.light,
     bodyFontSize: bodyFontSize,
+    baseFontWeight: baseFontWeight,
     platform: platform ?? defaultTargetPlatform,
     reduceMotion: reduceMotion,
   );
 
   static ThemeData darkTheme({
     double bodyFontSize = 14,
+    int baseFontWeight = 400,
     TargetPlatform? platform,
     bool reduceMotion = false,
   }) => _buildTheme(
     Brightness.dark,
     bodyFontSize: bodyFontSize,
+    baseFontWeight: baseFontWeight,
     platform: platform ?? defaultTargetPlatform,
     reduceMotion: reduceMotion,
   );
@@ -63,6 +98,7 @@ final class AppTheme {
   static ThemeData _buildTheme(
     Brightness brightness, {
     required double bodyFontSize,
+    required int baseFontWeight,
     required TargetPlatform platform,
     required bool reduceMotion,
   }) {
@@ -129,8 +165,36 @@ final class AppTheme {
       borderRadius: BorderRadius.circular(AppRadii.sm),
     );
 
-    // 操作字号跟随用户偏好，阅读区在此基础上采用自己的字号与行距。
+    // 界面 TextTheme 保持稳定的 M3 字号层级（整体缩放由根层 TextScaler 驱动），
+    // 阅读字号与字重偏移通过 AppTypography 传递。
+    final fontWeightDelta = baseFontWeight - 400;
+    final serifFallback = appSerifFontFallback(platform);
     final defaultTextTheme = _m3TextTheme(brightness);
+    final textTheme = _shiftTextThemeWeight(
+      defaultTextTheme.copyWith(
+        headlineSmall: defaultTextTheme.headlineSmall?.copyWith(
+          fontFamily: appSerifFontFamily,
+          fontFamilyFallback: serifFallback,
+        ),
+        titleLarge: defaultTextTheme.titleLarge?.copyWith(
+          fontFamily: appSerifFontFamily,
+          fontFamilyFallback: serifFallback,
+          fontWeight: FontWeight.w600,
+        ),
+        titleMedium: defaultTextTheme.titleMedium?.copyWith(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+        titleSmall: defaultTextTheme.titleSmall?.copyWith(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
+        bodyLarge: defaultTextTheme.bodyLarge?.copyWith(fontSize: 16),
+        bodyMedium: defaultTextTheme.bodyMedium?.copyWith(fontSize: 14),
+        bodySmall: defaultTextTheme.bodySmall?.copyWith(fontSize: 12),
+      ),
+      fontWeightDelta,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -152,39 +216,17 @@ final class AppTheme {
           userInput: userInput,
           warning: isLight ? const Color(0xFF94651B) : const Color(0xFFE2BE79),
         ),
+        AppTypography(
+          bodyFontSize: bodyFontSize,
+          fontWeightDelta: fontWeightDelta,
+          serifFallback: serifFallback,
+        ),
       ],
       splashFactory: ripple ? InkRipple.splashFactory : NoSplash.splashFactory,
       splashColor: ripple ? ink.withValues(alpha: 0.06) : null,
       highlightColor: ripple ? ink.withValues(alpha: 0.03) : null,
-      fontFamily: 'Noto Sans SC',
-      textTheme: defaultTextTheme.copyWith(
-        headlineSmall: defaultTextTheme.headlineSmall?.copyWith(
-          fontFamily: 'Noto Serif SC',
-          fontFamilyFallback: const ['Noto Sans SC'],
-        ),
-        titleLarge: defaultTextTheme.titleLarge?.copyWith(
-          fontFamily: 'Noto Serif SC',
-          fontFamilyFallback: const ['Noto Sans SC'],
-          fontWeight: FontWeight.w600,
-        ),
-        titleMedium: defaultTextTheme.titleMedium?.copyWith(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
-        titleSmall: defaultTextTheme.titleSmall?.copyWith(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-        ),
-        bodyMedium: defaultTextTheme.bodyMedium?.copyWith(
-          fontSize: bodyFontSize,
-        ),
-        bodyLarge: defaultTextTheme.bodyLarge?.copyWith(
-          fontSize: bodyFontSize + 2,
-        ),
-        bodySmall: defaultTextTheme.bodySmall?.copyWith(
-          fontSize: bodyFontSize - 2,
-        ),
-      ),
+      fontFamily: appSansFontFamily,
+      textTheme: textTheme,
       scaffoldBackgroundColor: canvas,
       appBarTheme: AppBarTheme(
         centerTitle: false,
@@ -282,10 +324,13 @@ final class AppTheme {
                 : colorScheme.surfaceContainer,
           ),
           textStyle: WidgetStateProperty.resolveWith(
-            (states) => defaultTextTheme.labelLarge?.copyWith(
-              fontWeight: states.contains(WidgetState.selected)
-                  ? FontWeight.w600
-                  : FontWeight.w400,
+            (states) => textTheme.labelLarge?.copyWith(
+              fontWeight: shiftFontWeight(
+                states.contains(WidgetState.selected)
+                    ? FontWeight.w600
+                    : FontWeight.w400,
+                fontWeightDelta,
+              ),
             ),
           ),
         ),
@@ -293,10 +338,10 @@ final class AppTheme {
       tabBarTheme: TabBarThemeData(
         labelColor: ink,
         unselectedLabelColor: muted,
-        labelStyle: defaultTextTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w600,
+        labelStyle: textTheme.labelLarge?.copyWith(
+          fontWeight: shiftFontWeight(FontWeight.w600, fontWeightDelta),
         ),
-        unselectedLabelStyle: defaultTextTheme.labelLarge,
+        unselectedLabelStyle: textTheme.labelLarge,
         indicatorColor: baseColor,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: Colors.transparent,
@@ -334,8 +379,8 @@ final class AppTheme {
         surfaceTintColor: Colors.transparent,
         side: BorderSide(color: colorScheme.outlineVariant),
         shape: controlShape,
-        labelStyle: defaultTextTheme.labelMedium?.copyWith(color: ink),
-        secondaryLabelStyle: defaultTextTheme.labelMedium?.copyWith(color: ink),
+        labelStyle: textTheme.labelMedium?.copyWith(color: ink),
+        secondaryLabelStyle: textTheme.labelMedium?.copyWith(color: ink),
       ),
       navigationBarTheme: NavigationBarThemeData(
         elevation: 0,
@@ -345,11 +390,14 @@ final class AppTheme {
         indicatorShape: controlShape,
         iconTheme: WidgetStatePropertyAll(IconThemeData(color: ink, size: 22)),
         labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => defaultTextTheme.labelSmall?.copyWith(
+          (states) => textTheme.labelSmall?.copyWith(
             color: ink,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w600
-                : FontWeight.w400,
+            fontWeight: shiftFontWeight(
+              states.contains(WidgetState.selected)
+                  ? FontWeight.w600
+                  : FontWeight.w400,
+              fontWeightDelta,
+            ),
           ),
         ),
       ),
@@ -360,13 +408,11 @@ final class AppTheme {
         indicatorShape: controlShape,
         selectedIconTheme: IconThemeData(color: ink, size: 22),
         unselectedIconTheme: IconThemeData(color: muted, size: 22),
-        selectedLabelTextStyle: defaultTextTheme.labelSmall?.copyWith(
+        selectedLabelTextStyle: textTheme.labelSmall?.copyWith(
           color: ink,
-          fontWeight: FontWeight.w600,
+          fontWeight: shiftFontWeight(FontWeight.w600, fontWeightDelta),
         ),
-        unselectedLabelTextStyle: defaultTextTheme.labelSmall?.copyWith(
-          color: muted,
-        ),
+        unselectedLabelTextStyle: textTheme.labelSmall?.copyWith(color: muted),
       ),
       sliderTheme: SliderThemeData(
         trackHeight: 2,
@@ -407,7 +453,7 @@ final class AppTheme {
           color: colorScheme.inverseSurface,
           borderRadius: BorderRadius.circular(AppRadii.tag),
         ),
-        textStyle: defaultTextTheme.bodySmall?.copyWith(
+        textStyle: textTheme.bodySmall?.copyWith(
           color: colorScheme.onInverseSurface,
         ),
       ),
@@ -445,7 +491,7 @@ final class AppTheme {
         elevation: 0,
         titleTextStyle: defaultTextTheme.titleLarge?.copyWith(
           fontSize: 20,
-          fontWeight: FontWeight.w600,
+          fontWeight: shiftFontWeight(FontWeight.w600, fontWeightDelta),
           color: ink,
         ),
         backgroundColor: surface,

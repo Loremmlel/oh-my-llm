@@ -61,7 +61,7 @@ void main() {
 
     expect(jsonDecode(storage.stringValues['settings.font_size']!), {
       'version': VersionedJsonStorage.currentSchemaVersion,
-      'value': {'bodyFontSize': 20},
+      'value': {'bodyFontSize': 20, 'uiFontScale': 1.0, 'baseFontWeight': 400},
     });
     expect(store.load(), const FontSizeSettings(bodyFontSize: 20));
   });

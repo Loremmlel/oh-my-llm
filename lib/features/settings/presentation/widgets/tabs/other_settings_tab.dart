@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/app_entrance_transition.dart';
 import 'package:oh_my_llm/core/widgets/app_field_group.dart';
 import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
@@ -12,6 +13,7 @@ import 'package:oh_my_llm/features/settings/application/preferences/font_size_se
 import 'package:oh_my_llm/features/settings/application/preferences/motion_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/application/preferences/trailing_directive_settings_controller.dart';
 import 'package:oh_my_llm/features/settings/domain/models/preferences/auto_retry_settings.dart';
+import 'package:oh_my_llm/features/settings/domain/models/preferences/font_size_settings.dart';
 
 /// 开关项的统一形状：hover 高亮带圆角。
 /// contentPadding 保持 EdgeInsets.zero，让 title 与上方
@@ -28,6 +30,7 @@ class OtherSettingsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(autoRetrySettingsProvider);
     final fontSizeSettings = ref.watch(fontSizeSettingsProvider);
+    final fontController = ref.read(fontSizeSettingsProvider.notifier);
     final trailingSettings = ref.watch(trailingDirectiveSettingsProvider);
 
     return ListView(
@@ -36,37 +39,86 @@ class OtherSettingsTab extends ConsumerWidget {
         SettingsSectionCard(
           title: '显示',
           maxWidth: AppContentWidths.readable,
-          description: '正文字号应用于聊天消息、Markdown 和界面正文。',
+          description:
+              '界面缩放应用于导航、按钮、表单与列表，并与系统字号缩放叠加；'
+              '正文字号独立应用于聊天消息、Markdown 与作品阅读区；'
+              '基础粗细度会相对平移常规、半粗与加粗字重（最高封顶 900）。',
+          action: TextButton(
+            onPressed: fontSizeSettings.isDefault
+                ? null
+                : () => fontController.save(const FontSizeSettings()),
+            child: const Text('恢复默认'),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Text('正文字号'),
-                  const Spacer(),
-                  Text(
-                    '${fontSizeSettings.bodyFontSize.toInt()}',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ],
-              ),
-              Slider(
-                value: fontSizeSettings.bodyFontSize,
-                min: 12,
-                max: 24,
-                divisions: 12,
-                label: '${fontSizeSettings.bodyFontSize.toInt()}',
+              _DisplaySliderRow(
+                sliderKey: const ValueKey('display-ui-font-scale-slider'),
+                title: '界面缩放',
+                valueText: '${(fontSizeSettings.uiFontScale * 100).round()}%',
+                value: fontSizeSettings.uiFontScale.clamp(
+                  FontSizeSettings.minUiFontScale,
+                  FontSizeSettings.maxUiFontScale,
+                ),
+                min: FontSizeSettings.minUiFontScale,
+                max: FontSizeSettings.maxUiFontScale,
+                divisions: FontSizeSettings.uiFontScaleDivisions,
                 onChanged: (value) {
-                  ref
-                      .read(fontSizeSettingsProvider.notifier)
-                      .updateLocal(
-                        fontSizeSettings.copyWith(bodyFontSize: value),
-                      );
+                  final rounded = (value * 100).round() / 100;
+                  fontController.updateLocal(
+                    fontSizeSettings.copyWith(uiFontScale: rounded),
+                  );
                 },
-                onChangeEnd: (value) => ref
-                    .read(fontSizeSettingsProvider.notifier)
-                    .save(fontSizeSettings.copyWith(bodyFontSize: value)),
+                onChangeEnd: (value) => fontController.save(
+                  fontSizeSettings.copyWith(
+                    uiFontScale: (value * 100).round() / 100,
+                  ),
+                ),
               ),
+              const SizedBox(height: AppSpacing.xs),
+              _DisplaySliderRow(
+                sliderKey: const ValueKey('display-body-font-size-slider'),
+                title: '正文字号',
+                valueText: '${fontSizeSettings.bodyFontSize.round()}',
+                value: fontSizeSettings.bodyFontSize.clamp(
+                  FontSizeSettings.minBodyFontSize,
+                  FontSizeSettings.maxBodyFontSize,
+                ),
+                min: FontSizeSettings.minBodyFontSize,
+                max: FontSizeSettings.maxBodyFontSize,
+                divisions: FontSizeSettings.bodyFontSizeDivisions,
+                onChanged: (value) {
+                  fontController.updateLocal(
+                    fontSizeSettings.copyWith(bodyFontSize: value),
+                  );
+                },
+                onChangeEnd: (value) => fontController.save(
+                  fontSizeSettings.copyWith(bodyFontSize: value),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _DisplaySliderRow(
+                sliderKey: const ValueKey('display-base-font-weight-slider'),
+                title: '基础粗细度',
+                valueText: _fontWeightLabel(fontSizeSettings.baseFontWeight),
+                value: fontSizeSettings.baseFontWeight.toDouble().clamp(
+                  FontSizeSettings.minBaseFontWeight.toDouble(),
+                  FontSizeSettings.maxBaseFontWeight.toDouble(),
+                ),
+                min: FontSizeSettings.minBaseFontWeight.toDouble(),
+                max: FontSizeSettings.maxBaseFontWeight.toDouble(),
+                divisions: FontSizeSettings.baseFontWeightDivisions,
+                onChanged: (value) {
+                  fontController.updateLocal(
+                    fontSizeSettings.copyWith(baseFontWeight: value.round()),
+                  );
+                },
+                onChangeEnd: (value) => fontController.save(
+                  fontSizeSettings.copyWith(baseFontWeight: value.round()),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              const _TypographyPreview(),
               const Divider(height: 24),
               const _ReduceMotionTile(),
             ],
@@ -207,6 +259,158 @@ class OtherSettingsTab extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+String _fontWeightLabel(int weight) {
+  final name = switch (weight) {
+    <= 300 => '较细',
+    <= 350 => '偏细',
+    <= 400 => '标准',
+    <= 450 => '适中',
+    <= 500 => '偏粗',
+    <= 550 => '较粗',
+    _ => '粗',
+  };
+  return '$name（$weight）';
+}
+
+class _DisplaySliderRow extends StatelessWidget {
+  const _DisplaySliderRow({
+    required this.sliderKey,
+    required this.title,
+    required this.valueText,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.onChanged,
+    required this.onChangeEnd,
+  });
+
+  final Key sliderKey;
+  final String title;
+  final String valueText;
+  final double value;
+  final double min;
+  final double max;
+  final int divisions;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double> onChangeEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(title)),
+            const SizedBox(width: AppSpacing.sm),
+            Text(valueText, style: theme.textTheme.titleMedium),
+          ],
+        ),
+        Slider(
+          key: sliderKey,
+          value: value,
+          min: min,
+          max: max,
+          divisions: divisions,
+          label: valueText,
+          onChanged: onChanged,
+          onChangeEnd: onChangeEnd,
+        ),
+      ],
+    );
+  }
+}
+
+class _TypographyPreview extends StatelessWidget {
+  const _TypographyPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final typography = theme.appTypography;
+    final readingSize = typography.readingFontSize;
+    final readingBase = TextStyle(
+      fontFamily: appSerifFontFamily,
+      fontFamilyFallback: typography.serifFallback,
+      color: colors.onSurface,
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppRadii.sm),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xxs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '界面标签',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                '选中状态',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colors.onSurface,
+                  fontWeight: typography.weight(FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          ReadingTextScope(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '阅读标题',
+                  style: readingBase.copyWith(
+                    fontSize: 20 * (readingSize / 16.0),
+                    fontWeight: typography.weight(FontWeight.w600),
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text.rich(
+                  TextSpan(
+                    style: readingBase.copyWith(
+                      fontSize: readingSize,
+                      fontWeight: typography.weight(FontWeight.w400),
+                      height: 1.65,
+                    ),
+                    children: [
+                      const TextSpan(text: '常规正文与'),
+                      TextSpan(
+                        text: '加粗强调',
+                        style: TextStyle(
+                          fontWeight: typography.weight(FontWeight.bold),
+                        ),
+                      ),
+                      const TextSpan(text: '会同步变化，保持清晰层级。'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

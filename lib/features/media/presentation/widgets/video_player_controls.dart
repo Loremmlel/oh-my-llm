@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
 
 import 'package:oh_my_llm/features/media/presentation/pages/video_playback_state.dart';
@@ -440,6 +441,7 @@ class VideoCenterHint extends StatelessWidget {
     if (!visible) return const SizedBox.shrink();
 
     final feedback = this.feedback;
+    final boldWeight = Theme.of(context).appTypography.weight(FontWeight.bold);
     Widget? content;
     var liveRegion = false;
 
@@ -454,10 +456,10 @@ class VideoCenterHint extends StatelessWidget {
       case VideoSeekPreviewFeedback(:final target):
         content = Text(
           formatVideoDuration(target),
-          style: const TextStyle(
+          style: TextStyle(
             color: Colors.white,
             fontSize: 18,
-            fontWeight: FontWeight.bold,
+            fontWeight: boldWeight,
           ),
         );
       case VideoTemporarySpeedFeedback(:final speed):
@@ -468,10 +470,10 @@ class VideoCenterHint extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               '${speed.toStringAsFixed(1)}x',
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.white,
                 fontSize: 18,
-                fontWeight: FontWeight.bold,
+                fontWeight: boldWeight,
               ),
             ),
           ],
@@ -489,10 +491,10 @@ class VideoCenterHint extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               isMuted ? '已静音' : '${(volume * 100).round()}%',
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,
-                fontWeight: FontWeight.bold,
+                fontWeight: boldWeight,
               ),
             ),
           ],

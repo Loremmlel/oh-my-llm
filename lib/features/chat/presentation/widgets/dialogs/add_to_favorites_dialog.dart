@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_constants.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/theme/app_ui_colors.dart';
 import 'package:oh_my_llm/core/widgets/app_text_field.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_dialog_actions.dart';
@@ -210,7 +211,9 @@ class _CollectionTile extends StatelessWidget {
                   label,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: selected ? theme.colorScheme.onSurface : null,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight: theme.appTypography.weight(
+                      selected ? FontWeight.w600 : FontWeight.normal,
+                    ),
                   ),
                 ),
               ),

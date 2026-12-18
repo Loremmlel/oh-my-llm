@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/app_inline_notice.dart';
 import 'package:oh_my_llm/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:oh_my_llm/core/widgets/notification_bubble/notification_bubble_context_ext.dart';
@@ -173,7 +174,7 @@ class _SyncOperationTabState extends ConsumerState<SyncOperationTab>
                 Text(
                   '${state.isPaired ? '已配对' : '尚未配对，请在连接页输入配对码'}：${state.sourceDeviceName ?? '未知设备'}',
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: theme.appTypography.weight(FontWeight.w600),
                   ),
                 ),
                 if (state.server != null)
@@ -188,7 +189,7 @@ class _SyncOperationTabState extends ConsumerState<SyncOperationTab>
                     '同步出错',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.error,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: theme.appTypography.weight(FontWeight.w600),
                     ),
                   ),
               ],

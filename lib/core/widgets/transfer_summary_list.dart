@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 
 /// 传输确认界面使用的摘要展示项。
 final class TransferSummaryViewItem {
@@ -19,7 +20,8 @@ final class TransferSummaryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -33,7 +35,7 @@ final class TransferSummaryList extends StatelessWidget {
                 Text(
                   item.trailingText,
                   style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: theme.appTypography.weight(FontWeight.bold),
                   ),
                 ),
               ],

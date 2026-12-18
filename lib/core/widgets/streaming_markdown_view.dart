@@ -36,11 +36,13 @@ class StreamingMarkdownView extends StatefulWidget {
   const StreamingMarkdownView({
     required this.content,
     required this.isStreaming,
+    this.fontSize,
     super.key,
   });
 
   final String content;
   final bool isStreaming;
+  final double? fontSize;
 
   @override
   State<StreamingMarkdownView> createState() => _StreamingMarkdownViewState();
@@ -147,7 +149,7 @@ class _StreamingMarkdownViewState extends State<StreamingMarkdownView> {
     final data = normalizedContent.isEmpty && widget.isStreaming
         ? '_正在等待模型返回内容..._'
         : normalizedContent;
-    return ReadingMarkdownView(content: data);
+    return ReadingMarkdownView(content: data, fontSize: widget.fontSize);
   }
 
   // ── 构建 ─────────────────────────────────────────────────────────────────
@@ -175,7 +177,7 @@ class _StreamingMarkdownViewState extends State<StreamingMarkdownView> {
         stream: controller.stream,
         selectable: true,
         contextMenuBuilder: readingMarkdownContextMenuBuilder,
-        styleSheet: readingMarkdownStyle(theme),
+        styleSheet: readingMarkdownStyle(theme, fontSize: widget.fontSize),
         loadingWidget: Text(
           '正在等待模型返回内容...',
           style: theme.textTheme.bodyLarge?.copyWith(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oh_my_llm/core/constants/app_layout_tokens.dart';
+import 'package:oh_my_llm/core/theme/app_typography.dart';
 import 'package:oh_my_llm/core/widgets/app_empty_state.dart';
 import 'package:oh_my_llm/core/widgets/app_grouped_list.dart';
 import 'package:oh_my_llm/core/widgets/app_selectable_surface.dart';
@@ -81,9 +82,12 @@ class ConversationHistoryPanel extends StatelessWidget {
                                 conversation.resolvedTitle,
                                 maxLines: 1,
                                 style: TextStyle(
-                                  fontWeight: isSelected
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
+                                  fontWeight: Theme.of(context).appTypography
+                                      .weight(
+                                        isSelected
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                      ),
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
